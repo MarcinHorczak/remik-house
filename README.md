@@ -16,6 +16,8 @@ Model powstaje z jednego pliku parametrów: [model/parametry.json](model/paramet
 
 Wszystkie drzwi ze skrzydłem albo taflą przesuwną (także w ścianach działowych) są na starcie zamknięte. W Spacerze otwiera się je i zamyka z odległości do ok. 2 m kliknięciem, stuknięciem albo klawiszem `E`. Skrzydło nie zamknie się na kimś, kto stoi w jego zasięgu.
 
+Stolarka (ościeżnice, ramy skrzydeł z fazami, płyciny drzwi, szyby) powstaje z wymiarów otworów, więc zmiana szerokości okna nie zniekształca ram. Klamki i zawiasy to gotowe modele o stałym rozmiarze w [public/wystroj/okucia](public/wystroj/okucia) (CC0, zobacz [LICENCJA.md](public/wystroj/LICENCJA.md)); generuje je `npm run okucia`.
+
 Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srodek` o `0.5`. Gdy otwór nie mieści się w ścianie albo zachodzi na inny otwór, strona i testy pokażą błąd z jego nazwą.
 
 ### Wnętrza parteru

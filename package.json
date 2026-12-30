@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "okolica": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/pobierz-okolice.ts"
+    "okolica": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/pobierz-okolice.ts",
+    "okucia": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/okucia.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

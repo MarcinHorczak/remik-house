@@ -4,9 +4,9 @@
 
 **Blocked by:** 17 (Otwierane drzwi)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Ramy okien i drzwi mają profile widoczne z bliska w Spacerze.
-- [ ] Drzwi mają klamki i zawiasy; klamka obraca się razem ze skrzydłem.
-- [ ] Zmiana szerokości okna w parametrach nie zniekształca ram ani okuć.
-- [ ] Gotowe modele okuć leżą w repozytorium z informacją o licencji CC0.
+- [x] Ramy okien i drzwi mają profile widoczne z bliska w Spacerze.
+- [x] Drzwi mają klamki i zawiasy; klamka obraca się razem ze skrzydłem.
+- [x] Zmiana szerokości okna w parametrach nie zniekształca ram ani okuć.
+- [x] Gotowe modele okuć leżą w repozytorium z informacją o licencji CC0.

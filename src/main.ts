@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -64,6 +66,7 @@ import { materialyElementow, metryczneUV } from "./wyglad";
 import { oswietlWnetrza, uniformyWnetrz, type UniformyWnetrz } from "./oswietlenie";
 import { PrzyciemnienieNaroznikow } from "./przyciemnienie";
 import { swiatloWnetrz } from "./swiatloWnetrz";
+import { ramaOkna, skrzydloDrzwi, skrzydloOkna, type Okucie, type Profil } from "./stolarka";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
 // Na telefonie i tablecie jakość jest niższa od startu, a regulator obniża ją dalej, gdy obraz się tnie.
@@ -240,7 +243,8 @@ let drzwi: {
   skrzydla: SkrzydloDrzwi[];
   stan: ReturnType<typeof stanDrzwi>;
   obiekty: THREE.Object3D[];
-  siatki: THREE.Mesh[];
+  /** Skrzydło z okuciami w każdych drzwiach: to, co wskazuje się kursorem. */
+  siatki: THREE.Object3D[];
   /** Dom, którego ściany zasłaniają drzwi przed kursorem; bez terenu i Okolicy, żeby wskazywanie było szybkie. */
   dom: THREE.Object3D;
 } | null = null;
@@ -272,12 +276,13 @@ function drzwiPodWskaznikiem(x: number, y: number): number {
   promien.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, -((y - top) / height) * 2 + 1), kamera);
   promien.far = ZASIEG_KLIKNIECIA;
   // Najbliższa ściana albo mebel, które zasłaniają drzwi.
-  const zaslona = promien.intersectObject(drzwi.dom, true).find((t) => !drzwi!.siatki.includes(t.object as THREE.Mesh))?.distance ?? Infinity;
+  const wSkrzydle = (obiekt: THREE.Object3D) => drzwi!.siatki.some((s) => s === obiekt || s.getObjectById(obiekt.id));
+  const zaslona = promien.intersectObject(drzwi.dom, true).find((t) => !wSkrzydle(t.object))?.distance ?? Infinity;
   // Skrzydło w obecnym położeniu albo przejście, które zamyka: stuknięcie w puste przejście też je zamyka.
   let najblizsze = -1;
   let odleglosc = Math.min(zaslona, ZASIEG_KLIKNIECIA);
   for (const [i, s] of drzwi.skrzydla.entries()) {
-    const wSkrzydlo = promien.intersectObject(drzwi.siatki[i]!, false)[0]?.distance ?? Infinity;
+    const wSkrzydlo = promien.intersectObject(drzwi.siatki[i]!, true)[0]?.distance ?? Infinity;
     const punkt = promien.ray.intersectBox(new THREE.Box3(new THREE.Vector3(...s.zamkniete.od), new THREE.Vector3(...s.zamkniete.do)), new THREE.Vector3());
     const wPrzejscie = punkt ? punkt.distanceTo(promien.ray.origin) : Infinity;
     const t = Math.min(wSkrzydlo, wPrzejscie);
@@ -382,7 +387,7 @@ for (const przycisk of przyciskiTrybow) {
   });
 }
 
-const niebo = new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2);
+const niebo = new THREE.HemisphereLight(0xffffff, 0x94958c, 1.2);
 scena.add(niebo);
 
 /**
@@ -531,48 +536,78 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): T
   grupa.matrix.makeBasis(new THREE.Vector3(kx, 0, kz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-kz, 0, kx));
   grupa.matrix.setPosition(...s.poczatek);
 
-  // Stolarka osadzona 12 cm za licem zewnętrznym.
+  // Stolarka osadzona 12 cm za licem zewnętrznym; jej układ ma z w stronę wnętrza.
   const doWnetrza = s.licoZewnetrzne === 0 ? 1 : -1;
   const w = s.licoZewnetrzne + doWnetrza * 0.12;
-  const rama = 0.06;
   for (const o of otwory) {
     const [u0, v0] = o.prostokat.od;
     const [u1, v1] = o.prostokat.do;
-    const wypelnienie = o.rodzaj === "drzwi" ? material.stolarka : material.szyby;
-    // W przejściu stoi skrzydło albo tafla przesuwna, które rysuje się osobno, bo się ruszają (zobacz `drzwiDomu`).
+    const stolarka = new THREE.Group();
+    stolarka.position.set(u0, v0, w);
+    stolarka.scale.z = doWnetrza;
+    const czesci: Profil[] = ramaOkna(u1 - u0, v1 - v0);
+    const okuciaOkna: Okucie[] = [];
+    // W przejściu stoi skrzydło albo tafla przesuwna, które rysuje się osobno, bo się ruszają (zobacz `obiektDrzwi`).
     const [p0, p1] = o.przejscie?.zakres ?? [u1, u1];
-    const czesciStale = ([[u0, p0], [p1, u1]] as const).filter(([a, b]) => b - a > 1e-6);
-    for (const [a, b] of czesciStale) grupa.add(prostopadloscian([a, v0, w - 0.01], [b, v1, w + 0.01], wypelnienie));
-    if (o.przejscie) {
-      for (const u of [p0, p1].filter((u) => u > u0 + 1e-6 && u < u1 - 1e-6)) {
-        grupa.add(prostopadloscian([u - rama / 2, v0, w - 0.04], [u + rama / 2, v1, w + 0.04], material.stolarka));
-      }
+    for (const [a, b] of ([[u0, p0], [p1, u1]] as const).filter(([a, b]) => b - a > 1e-6)) {
+      // Część stała przeszklenia albo okno: skrzydło z szybą, w części stałej obok przejścia bez klamki.
+      const skrzydlo = skrzydloOkna(b - a, v1 - v0);
+      czesci.push(...skrzydlo.czesci.map((c) => przesunProfil(c, a - u0)));
+      if (!o.przejscie) okuciaOkna.push(...skrzydlo.okucia);
     }
-    for (const [od, d] of [
-      [[u0, v0], [u0 + rama, v1]],
-      [[u1 - rama, v0], [u1, v1]],
-      [[u0, v1 - rama], [u1, v1]],
-      [[u0, v0], [u1, v0 + rama]],
-    ] as const) {
-      grupa.add(prostopadloscian([od[0], od[1], w - 0.04], [d[0], d[1], w + 0.04], material.stolarka));
+    // Słupek między częścią stałą a przejściem.
+    for (const u of [p0, p1].filter((u) => u > u0 + 1e-6 && u < u1 - 1e-6)) {
+      czesci.push(...ramaOkna(0.07, v1 - v0).slice(0, 1).map((c) => przesunProfil(c, u - u0 - 0.035)));
     }
+    for (const c of czesci) stolarka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : material.stolarka));
+    // Klamka okienna: dźwignia w dół.
+    for (const k of okuciaOkna) stolarka.add(okucie(k, Math.PI / 2));
+    grupa.add(stolarka);
   }
   return grupa;
 }
 
-/** Okno dachowe: rama dookoła i szyba w środku, przez którą (z otworem w połaci) wpada światło na poddasze. */
+const przesunProfil = (p: Profil, dx: number): Profil => ({ ...p, od: [p.od[0] + dx, p.od[1], p.od[2]], do: [p.do[0] + dx, p.do[1], p.do[2]] });
+
+/** Profil stolarki z fazą na krawędziach; z ostrymi krawędziami (np. szyba) jako zwykły prostopadłościan. */
+function siatkaProfilu({ od, do: d, faza }: Profil, mat: THREE.Material): THREE.Mesh {
+  if (faza <= 0) return prostopadloscian(od, d, mat);
+  const [x, y, z] = [d[0] - od[0], d[1] - od[1], d[2] - od[2]];
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(x, y, z, 1, Math.min(faza, x / 2, y / 2, z / 2)), mat);
+  mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
+  return mesh;
+}
+
+/** Gotowe modele okuć (ADR 0002): wczytywane przed budową Modelu, skalowane tylko proporcjonalnie. */
+const okucia: Record<Okucie["model"], THREE.Object3D> = { klamka: new THREE.Group(), zawias: new THREE.Group() };
+
+/**
+ * Okucie w układzie elementu stolarki: klamka z rozetą na licu `strona`, dźwignią obróconą o `obrot` (0 to w stronę
+ * zawiasów, czyli −x); zawias z osią pionową.
+ */
+function okucie(o: Okucie, obrot = 0): THREE.Object3D {
+  const model = okucia[o.model].clone();
+  model.position.set(...o.polozenie);
+  if (o.model === "klamka") {
+    // Model klamki odchodzi od lica wzdłuż +z; na licu −z obraca się o 180° wokół osi y (dźwignia dalej ku zawiasom: lustro w x).
+    if (o.strona < 0) model.scale.set(1, 1, -1);
+    model.rotation.z = obrot;
+  }
+  return model;
+}
+
+/** Okno dachowe: ościeżnica i skrzydło z szybą, przez którą (z otworem w połaci) wpada światło na poddasze. */
 function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   const grupa = new THREE.Group();
-  const [sx, sz, rama] = [o.szerokosc / 2, o.dlugosc / 2, 0.06];
-  for (const [od, d] of [
-    [[-sx, -sz], [sx, -sz + rama]],
-    [[-sx, sz - rama], [sx, sz]],
-    [[-sx, -sz + rama], [-sx + rama, sz - rama]],
-    [[sx - rama, -sz + rama], [sx, sz - rama]],
-  ] as const) {
-    grupa.add(prostopadloscian([od[0], 0, od[1]], [d[0], 0.08, d[1]], material.stolarka));
+  // Układ stolarki: x wzdłuż szerokości, y wzdłuż spadku (z grupy), z w dół połaci, w stronę wnętrza.
+  const stolarka = new THREE.Group();
+  stolarka.matrixAutoUpdate = false;
+  stolarka.matrix.makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0));
+  stolarka.matrix.setPosition(-o.szerokosc / 2, 0.04, -o.dlugosc / 2);
+  for (const c of [...ramaOkna(o.szerokosc, o.dlugosc), ...skrzydloOkna(o.szerokosc, o.dlugosc).czesci]) {
+    stolarka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : material.stolarka));
   }
-  grupa.add(prostopadloscian([-sx + rama, 0.07, -sz + rama], [sx - rama, 0.08, sz - rama], material.szyby));
+  grupa.add(stolarka);
   grupa.position.set(...o.srodek);
   // Na połaci północnej spadek opada ku −z, na południowej ku +z.
   grupa.rotation.x = (o.strona * o.nachylenie * Math.PI) / 180;
@@ -592,7 +627,7 @@ function stopien({ obrys, wierzch }: StopienSchodow, mat: THREE.Material): THREE
 function wnetrza(w: Parter): THREE.Group {
   const grupa = new THREE.Group();
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
-  for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
+  for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
@@ -604,7 +639,7 @@ function wnetrza(w: Parter): THREE.Group {
 function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   const grupa = new THREE.Group();
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
-  for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
+  for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
@@ -624,13 +659,33 @@ function skosy(w: Poddasze): THREE.Group {
  * Skrzydło drzwi jako obiekt, który się rusza: obrotowe obraca się wokół osi zawiasu, a przesuwne przesuwa.
  * Zwraca obiekt do ruszania i siatkę do wskazywania kursorem.
  */
-function skrzydloDrzwi(s: SkrzydloDrzwi): { obiekt: THREE.Object3D; siatka: THREE.Mesh } {
+function obiektDrzwi(s: SkrzydloDrzwi): { obiekt: THREE.Object3D; siatka: THREE.Object3D } {
   const obiekt = new THREE.Group();
-  const siatka = prostopadloscian(s.zamkniete.od, s.zamkniete.do, material[s.element]);
+  const { od, do: d } = s.zamkniete;
+  const [dx, dz] = [d[0] - od[0], d[2] - od[2]];
+  const wzdluzX = dx >= dz;
+  // Skrzydło w układzie stolarki: x od krawędzi z zawiasami (u drzwi przesuwnych: od strony, w którą odjeżdża),
+  // y w górę, z przez grubość skrzydła.
+  const [poczatekX, poczatekZ] =
+    s.ruch.rodzaj === "obrot" ? s.ruch.zawias : wzdluzX ? [s.ruch.przesuniecie[0] > 0 ? d[0] : od[0], od[2]] : [od[0], s.ruch.przesuniecie[1] > 0 ? d[2] : od[2]];
+  const srodek = [(od[0] + d[0]) / 2, (od[2] + d[2]) / 2];
+  const znak = (a: number) => (a >= 0 ? 1 : -1);
+  const osX = wzdluzX ? new THREE.Vector3(znak(srodek[0]! - poczatekX), 0, 0) : new THREE.Vector3(0, 0, znak(srodek[1]! - poczatekZ));
+  const osZ = wzdluzX ? new THREE.Vector3(0, 0, znak(srodek[1]! - poczatekZ)) : new THREE.Vector3(znak(srodek[0]! - poczatekX), 0, 0);
+  const siatka = new THREE.Group();
+  siatka.matrixAutoUpdate = false;
+  siatka.matrix.makeBasis(osX, new THREE.Vector3(0, 1, 0), osZ);
+  siatka.matrix.setPosition(poczatekX, od[1], poczatekZ);
+  const [szerokosc, grubosc] = wzdluzX ? [dx, dz] : [dz, dx];
+  const szklane = s.element === "szyby";
+  const { czesci, okucia: okuciaSkrzydla } = skrzydloDrzwi(szerokosc, d[1] - od[1], grubosc, szklane ? "szklane" : "pelne");
+  const rama = szklane ? material.stolarka : material[s.element];
+  for (const c of czesci) siatka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : rama));
+  for (const o of okuciaSkrzydla) if (o.model === "klamka" || s.ruch.rodzaj === "obrot") siatka.add(okucie(o));
   if (s.ruch.rodzaj === "obrot") {
     const [x, z] = s.ruch.zawias;
     obiekt.position.set(x, 0, z);
-    siatka.position.sub(new THREE.Vector3(x, 0, z));
+    siatka.matrix.setPosition(0, od[1], 0);
   }
   obiekt.add(siatka);
   return { obiekt, siatka };
@@ -709,6 +764,16 @@ let modelGotowy = false;
 try {
   const parametry = wczytajParametry(plikParametrow);
   material = materialyElementow(parametry.wyglad, Math.min(4, anizotropia));
+  const wczytywacz = new GLTFLoader();
+  const modeleOkuc = await Promise.all(
+    (Object.keys(okucia) as Okucie["model"][]).map(async (nazwa) => {
+      const plik = await wczytywacz.loadAsync(`${import.meta.env.BASE_URL}wystroj/okucia/${nazwa}.gltf`).catch(() => {
+        throw new Error(`Nie udało się wczytać modelu okucia „${nazwa}”.`);
+      });
+      return [nazwa, plik.scene] as const;
+    }),
+  );
+  for (const [nazwa, model] of modeleOkuc) okucia[nazwa] = model;
   const b = bryla(parametry);
   const dom = new THREE.Group();
   scena.add(dom);
@@ -740,7 +805,7 @@ try {
   poziomPoddasza = pd.poziom;
   // Na starcie wszystkie drzwi są zamknięte; stan nie jest zapamiętywany między wczytaniami strony.
   const skrzydlaDrzwi = [...wn.drzwi, ...pd.drzwi];
-  const obiektyDrzwi = skrzydlaDrzwi.map(skrzydloDrzwi);
+  const obiektyDrzwi = skrzydlaDrzwi.map(obiektDrzwi);
   for (const [i, { obiekt }] of obiektyDrzwi.entries()) (i < wn.drzwi.length ? dom : zdejmowane.poddasze).add(obiekt);
   drzwi = {
     skrzydla: skrzydlaDrzwi,
@@ -896,6 +961,7 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
+
 
 
 
