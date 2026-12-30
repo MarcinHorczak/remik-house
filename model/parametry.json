@@ -212,5 +212,98 @@
         "zastrzal": 0.5
       }
     }
+  },
+  "rynny": {
+    "srednica": 0.125,
+    "srednicaRury": 0.08,
+    "rurySpustowe": [
+      {
+        "sciana": "polnocna",
+        "srodek": 0.5
+      },
+      {
+        "sciana": "polnocna",
+        "srodek": 11.5
+      },
+      {
+        "sciana": "poludniowa",
+        "srodek": 0.5
+      },
+      {
+        "sciana": "poludniowa",
+        "srodek": 11.5
+      }
+    ]
+  },
+  "okladzina": {
+    "grubosc": 0.025,
+    "poludniowa": {
+      "od": 2.9,
+      "do": 7.6
+    },
+    "szczytyOd": 3.0
+  },
+  "wyglad": {
+    "materialy": {
+      "blachaNaRabek": {
+        "kolor": "#3a3d40",
+        "faktura": "rabek",
+        "rozstaw": 0.5
+      },
+      "blachaGladka": {
+        "kolor": "#3a3d40",
+        "faktura": "gladka"
+      },
+      "tynk": {
+        "kolor": "#f4f2ee",
+        "faktura": "tynk"
+      },
+      "deskaModrzewiowa": {
+        "kolor": "#b98450",
+        "faktura": "deska",
+        "rozstaw": 0.12
+      },
+      "drewnoKonstrukcyjne": {
+        "kolor": "#a8784a",
+        "faktura": "drewno"
+      },
+      "deskaTarasowa": {
+        "kolor": "#a87a4c",
+        "faktura": "deska",
+        "rozstaw": 0.145
+      },
+      "grafit": {
+        "kolor": "#3a3d40",
+        "faktura": "gladka"
+      },
+      "szklo": {
+        "kolor": "#4a5b68",
+        "faktura": "szklo"
+      },
+      "ciemnaCegla": {
+        "kolor": "#4a3b36",
+        "faktura": "cegla",
+        "rozstaw": 0.075
+      },
+      "beton": {
+        "kolor": "#8c8c88",
+        "faktura": "gladka"
+      }
+    },
+    "elementy": {
+      "sciany": "tynk",
+      "okladzina": "deskaModrzewiowa",
+      "dach": "blachaNaRabek",
+      "rynny": "blachaGladka",
+      "stolarka": "grafit",
+      "szyby": "szklo",
+      "podbitka": "deskaModrzewiowa",
+      "wiazar": "drewnoKonstrukcyjne",
+      "komin": "ciemnaCegla",
+      "podesty": "deskaTarasowa",
+      "slupy": "drewnoKonstrukcyjne",
+      "dachTarasu": "blachaNaRabek",
+      "cokol": "beton"
+    }
   }
 }

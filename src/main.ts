@@ -4,14 +4,17 @@ import plikParametrow from "../model/parametry.json";
 import {
   bryla,
   type Belka,
+  type Okladzina,
   type OknoDachoweBryly,
   type OtworBryly,
   type Pryzma,
   type Punkt3,
+  type Rura,
   type ScianaBryly,
 } from "./bryla";
-import { SCIANY, wczytajParametry } from "./parametry";
+import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import type { Taras } from "./tarasy";
+import { materialyElementow, metryczneUV } from "./wyglad";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -42,16 +45,8 @@ const grunt = new THREE.Mesh(
 grunt.rotation.x = -Math.PI / 2;
 scena.add(grunt);
 
-const material = {
-  tynk: new THREE.MeshLambertMaterial({ color: 0xf4f2ee }),
-  blacha: new THREE.MeshLambertMaterial({ color: 0x3a3d40 }),
-  drewno: new THREE.MeshLambertMaterial({ color: 0xb98a5a }),
-  stolarka: new THREE.MeshLambertMaterial({ color: 0x33363a }),
-  szyba: new THREE.MeshLambertMaterial({ color: 0x4a5b68 }),
-  cegla: new THREE.MeshLambertMaterial({ color: 0x4a3b36 }),
-  deska: new THREE.MeshLambertMaterial({ color: 0xa87a4c }),
-  cokol: new THREE.MeshLambertMaterial({ color: 0x8c8c88 }),
-};
+/** Materiał każdego elementu domu; ustawiany z parametrów przed budową Modelu. */
+let material: Record<ElementDomu, THREE.Material>;
 
 /** Wyciąga przekrój (z, y) wzdłuż osi x, z bryłą wyśrodkowaną w x = srodekX. */
 function siatka(pryzma: Pryzma, mat: THREE.Material): THREE.Mesh {
@@ -64,7 +59,8 @@ function siatka(pryzma: Pryzma, mat: THREE.Material): THREE.Mesh {
 }
 
 function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[0] - od[0], d[1] - od[1], d[2] - od[2]), mat);
+  const [x, y, z] = [d[0] - od[0], d[1] - od[1], d[2] - od[2]];
+  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(x, y, z), x, y, z), mat);
   mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
   return mesh;
 }
@@ -72,36 +68,37 @@ function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material): THREE.Mes
 /** Podest, stopnie i zadaszenie tarasu. */
 function taras(t: Taras): THREE.Group {
   const grupa = new THREE.Group();
-  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.deska));
-  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.deska));
+  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.podesty));
+  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.podesty));
   const z = t.zadaszenie;
   if (z) {
     const ksztalt = new THREE.Shape(z.dach.przekroj.map(([x, y]) => new THREE.Vector2(x, y)));
     const dach = new THREE.Mesh(
       new THREE.ExtrudeGeometry(ksztalt, { depth: z.dach.doZ - z.dach.odZ, bevelEnabled: false }),
-      material.blacha,
+      material.dachTarasu,
     );
     dach.position.z = z.dach.odZ;
     grupa.add(dach);
-    for (const s of z.slupy) grupa.add(prostopadloscian(s.od, s.do, material.drewno));
-    for (const element of [z.oczep, ...z.zastrzaly]) grupa.add(belka(element));
+    for (const s of z.slupy) grupa.add(prostopadloscian(s.od, s.do, material.slupy));
+    for (const element of [z.oczep, ...z.zastrzaly]) grupa.add(belka(element, material.slupy));
   }
   return grupa;
 }
 
-function belka({ od, do: d, przekroj }: Belka): THREE.Mesh {
+function belka({ od, do: d, przekroj }: Belka, mat: THREE.Material): THREE.Mesh {
   const a = new THREE.Vector3(...od);
   const kierunek = new THREE.Vector3(...d).sub(a);
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(przekroj, przekroj, kierunek.length()), material.drewno);
+  const dlugosc = kierunek.length();
+  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(przekroj, przekroj, dlugosc), przekroj, przekroj, dlugosc), mat);
   mesh.position.copy(a).addScaledVector(kierunek, 0.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), kierunek.normalize());
   return mesh;
 }
 
-/** Ściana z otworami jako grupa w układzie (u, v, w) lica; w niej też stolarka otworów. */
-function sciana(s: ScianaBryly, otwory: OtworBryly[]): THREE.Group {
-  const ksztalt = new THREE.Shape(s.obrys.map(([u, v]) => new THREE.Vector2(u, v)));
-  for (const { od, do: d } of s.otwory) {
+/** Płyta z wielokąta (u, v) z prostokątnymi otworami, wyciągnięta o `grubosc` wzdłuż w. */
+function plyta(obrys: Okladzina["obrys"], otwory: Okladzina["otwory"], grubosc: number, mat: THREE.Material): THREE.Mesh {
+  const ksztalt = new THREE.Shape(obrys.map(([u, v]) => new THREE.Vector2(u, v)));
+  for (const { od, do: d } of otwory) {
     ksztalt.holes.push(
       new THREE.Path([
         new THREE.Vector2(od[0], od[1]),
@@ -111,8 +108,19 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[]): THREE.Group {
       ]),
     );
   }
+  return new THREE.Mesh(new THREE.ExtrudeGeometry(ksztalt, { depth: grubosc, bevelEnabled: false }), mat);
+}
+
+/** Ściana z otworami jako grupa w układzie (u, v, w) lica; w niej też okładzina i stolarka otworów. */
+function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): THREE.Group {
   const grupa = new THREE.Group();
-  grupa.add(new THREE.Mesh(new THREE.ExtrudeGeometry(ksztalt, { depth: s.grubosc, bevelEnabled: false }), material.tynk));
+  grupa.add(plyta(s.obrys, s.otwory, s.grubosc, material.sciany));
+  for (const o of okladziny) {
+    // Deska na licu zewnętrznym, od strony na zewnątrz ściany.
+    const deska = plyta(o.obrys, o.otwory, o.grubosc, material.okladzina);
+    deska.position.z = s.licoZewnetrzne === 0 ? -o.grubosc : s.licoZewnetrzne;
+    grupa.add(deska);
+  }
 
   const [kx, kz] = s.kierunek;
   grupa.matrixAutoUpdate = false;
@@ -126,7 +134,7 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[]): THREE.Group {
   for (const o of otwory) {
     const [u0, v0] = o.prostokat.od;
     const [u1, v1] = o.prostokat.do;
-    const wypelnienie = o.rodzaj === "drzwi" ? material.stolarka : material.szyba;
+    const wypelnienie = o.rodzaj === "drzwi" ? material.stolarka : material.szyby;
     grupa.add(prostopadloscian([u0, v0, w - 0.01], [u1, v1, w + 0.01], wypelnienie));
     for (const [od, d] of [
       [[u0, v0], [u0 + rama, v1]],
@@ -144,7 +152,7 @@ function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   const grupa = new THREE.Group();
   grupa.add(prostopadloscian([-o.szerokosc / 2, 0, -o.dlugosc / 2], [o.szerokosc / 2, 0.08, o.dlugosc / 2], material.stolarka));
   grupa.add(
-    prostopadloscian([-o.szerokosc / 2 + 0.06, 0.08, -o.dlugosc / 2 + 0.06], [o.szerokosc / 2 - 0.06, 0.09, o.dlugosc / 2 - 0.06], material.szyba),
+    prostopadloscian([-o.szerokosc / 2 + 0.06, 0.08, -o.dlugosc / 2 + 0.06], [o.szerokosc / 2 - 0.06, 0.09, o.dlugosc / 2 - 0.06], material.szyby),
   );
   grupa.position.set(...o.srodek);
   // Na połaci północnej spadek opada ku −z, na południowej ku +z.
@@ -152,17 +160,46 @@ function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   return grupa;
 }
 
+/** Rura jako walce między kolejnymi punktami łamanej, z kulami w załamaniach. */
+function rura({ punkty, srednica }: Rura, mat: THREE.Material): THREE.Group {
+  const grupa = new THREE.Group();
+  const r = srednica / 2;
+  for (const [i, p] of punkty.entries()) {
+    if (i === 0) continue;
+    const a = new THREE.Vector3(...punkty[i - 1]!);
+    const kierunek = new THREE.Vector3(...p).sub(a);
+    const walec = new THREE.Mesh(new THREE.CylinderGeometry(r, r, kierunek.length(), 12), mat);
+    walec.position.copy(a).addScaledVector(kierunek, 0.5);
+    walec.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kierunek.normalize());
+    grupa.add(walec);
+    if (i < punkty.length - 1) {
+      const kolano = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat);
+      kolano.position.set(...p);
+      grupa.add(kolano);
+    }
+  }
+  return grupa;
+}
+
 try {
   const parametry = wczytajParametry(plikParametrow);
+  material = materialyElementow(parametry.wyglad, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
   const b = bryla(parametry);
   for (const nazwa of SCIANY) {
-    scena.add(sciana(b.sciany[nazwa], b.otwory.filter((o) => o.sciana === nazwa)));
+    scena.add(
+      sciana(
+        b.sciany[nazwa],
+        b.otwory.filter((o) => o.sciana === nazwa),
+        b.okladziny.filter((o) => o.sciana === nazwa),
+      ),
+    );
   }
-  for (const polac of b.polacie) scena.add(siatka(polac, material.blacha));
-  for (const podbitka of b.podbitki) scena.add(siatka(podbitka, material.drewno));
+  for (const polac of b.polacie) scena.add(siatka(polac, material.dach));
+  for (const podbitka of b.podbitki) scena.add(siatka(podbitka, material.podbitka));
+  for (const r of [...b.rynny, ...b.rurySpustowe]) scena.add(rura(r, material.rynny));
   for (const o of b.oknaDachowe) scena.add(oknoDachowe(o));
-  scena.add(prostopadloscian(b.komin.od, b.komin.do, material.cegla));
-  for (const element of b.wiazary) scena.add(belka(element));
+  scena.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
+  for (const element of b.wiazary) scena.add(belka(element, material.wiazar));
   for (const t of b.tarasy) scena.add(taras(t));
   grunt.position.y = b.teren;
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.

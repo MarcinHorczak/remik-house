@@ -24,6 +24,15 @@ Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srod
 
 Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy krawędzi, strona i testy pokażą błąd.
 
+### Materiały, okładzina i rynny
+
+- `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska`, `drewno`, `cegla` albo `szklo`. Przy `rabek`, `deska` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły.
+- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`).
+- `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego i w trójkątach szczytów od `szczytyOd` m nad ±0,00.
+- `rynny.rurySpustowe`: rury przy ścianie `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego.
+
+Przykład: żeby dach był czerwony, zmień `wyglad.materialy.blachaNaRabek.kolor`. Żeby ściany były z deski zamiast tynku, ustaw `wyglad.elementy.sciany` na `deskaModrzewiowa`. Gdy krawędź okładziny przecina otwór albo rura spustowa trafia na otwór, strona i testy pokażą błąd.
+
 ## Praca lokalna
 
 ```bash

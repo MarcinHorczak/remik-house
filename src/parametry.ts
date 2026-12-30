@@ -68,6 +68,49 @@ export interface Tarasy {
   };
 }
 
+/** Faktura materiału: `rabek`, `deska` i `cegla` mają powtarzalny wzór co `rozstaw` m. */
+export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "drewno" | "cegla" | "szklo";
+const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "drewno", "cegla", "szklo"];
+const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "cegla"];
+
+/** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski albo wysokość warstwy cegły. */
+export interface Material {
+  kolor: string;
+  faktura: Faktura;
+  rozstaw?: number;
+}
+
+/** Elementy Modelu, z których każdy ma swój materiał. */
+export type ElementDomu =
+  | "sciany"
+  | "okladzina"
+  | "dach"
+  | "rynny"
+  | "stolarka"
+  | "szyby"
+  | "podbitka"
+  | "wiazar"
+  | "komin"
+  | "podesty"
+  | "slupy"
+  | "dachTarasu"
+  | "cokol";
+export const ELEMENTY_DOMU: readonly ElementDomu[] = [
+  "sciany",
+  "okladzina",
+  "dach",
+  "rynny",
+  "stolarka",
+  "szyby",
+  "podbitka",
+  "wiazar",
+  "komin",
+  "podesty",
+  "slupy",
+  "dachTarasu",
+  "cokol",
+];
+
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
 export interface Parametry {
   obrys: { dlugosc: number; szerokosc: number };
@@ -86,6 +129,15 @@ export interface Parametry {
   /** Ozdobny wiązar w szczytach: przekrój kwadratowej belki i odległość jętki pod spodem kalenicy. */
   wiazar: { belka: number; jetkaPodKalenica: number };
   tarasy: Tarasy;
+  /**
+   * Pionowa deska na licu zewnętrznym: fragment ściany południowej od `poludniowa.od` do `poludniowa.do` m
+   * od narożnika zachodniego (od ±0,00 do wierzchu ściany) i trójkąty obu szczytów od `szczytyOd` m nad ±0,00.
+   */
+  /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
+  rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
+  okladzina: { grubosc: number; poludniowa: { od: number; do: number }; szczytyOd: number };
+  /** Materiał każdego elementu, po rozwiązaniu nazw z `wyglad.elementy` na `wyglad.materialy`. */
+  wyglad: Record<ElementDomu, Material>;
 }
 
 type Sprawdzenie = "dodatnia" | "nieujemna";
@@ -199,7 +251,45 @@ export function wczytajParametry(dane: unknown): Parametry {
     },
     wiazar: { belka: c.liczba("wiazar.belka"), jetkaPodKalenica: c.liczba("wiazar.jetkaPodKalenica") },
     tarasy: wczytajTarasy(c),
+    rynny: {
+      srednica: c.liczba("rynny.srednica"),
+      srednicaRury: c.liczba("rynny.srednicaRury"),
+      rurySpustowe: c.lista("rynny.rurySpustowe", (s) => ({
+        sciana: c.jeden(`${s}.sciana`, STRONY_DACHU),
+        srodek: c.liczba(`${s}.srodek`),
+      })),
+    },
+    okladzina: {
+      grubosc: c.liczba("okladzina.grubosc"),
+      poludniowa: { od: c.liczba("okladzina.poludniowa.od"), do: c.liczba("okladzina.poludniowa.do") },
+      szczytyOd: c.liczba("okladzina.szczytyOd"),
+    },
+    wyglad: wczytajWyglad(c),
   };
+}
+
+function wczytajWyglad(c: Czytnik): Record<ElementDomu, Material> {
+  const material = (nazwa: string): Material => {
+    const s = `wyglad.materialy.${nazwa}`;
+    const kolor = c.napis(`${s}.kolor`);
+    if (!/^#[0-9a-f]{6}$/i.test(kolor)) {
+      throw new Error(`Parametr ${s}.kolor musi być kolorem w zapisie #rrggbb, a jest: ${JSON.stringify(kolor)}`);
+    }
+    const faktura = c.jeden(`${s}.faktura`, FAKTURY);
+    return FAKTURY_Z_ROZSTAWEM.includes(faktura)
+      ? { kolor, faktura, rozstaw: c.liczba(`${s}.rozstaw`) }
+      : { kolor, faktura };
+  };
+  const materialy = c.wartosc("wyglad.materialy");
+  if (typeof materialy !== "object" || materialy === null) {
+    throw new Error(`Parametr wyglad.materialy musi być obiektem z materiałami, a jest: ${JSON.stringify(materialy)}`);
+  }
+  // Każdy materiał sprawdzany od razu, także jeszcze nieużywany, żeby błąd wyszedł tam, gdzie powstał.
+  const sprawdzone = new Map(Object.keys(materialy).map((nazwa) => [nazwa, material(nazwa)]));
+  const nazwy = [...sprawdzone.keys()];
+  return Object.fromEntries(
+    ELEMENTY_DOMU.map((element) => [element, sprawdzone.get(c.jeden(`wyglad.elementy.${element}`, nazwy))!]),
+  ) as Record<ElementDomu, Material>;
 }
 
 function wczytajTarasy(c: Czytnik): Tarasy {

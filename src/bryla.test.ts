@@ -377,3 +377,117 @@ describe("tarasy", () => {
   });
 });
 
+
+describe("okładzina z pionowej deski", () => {
+  const okladzina = (b: Bryla, sciana: string) => {
+    const znaleziona = b.okladziny.find((o) => o.sciana === sciana);
+    if (!znaleziona) throw new Error(`Brak okładziny na ścianie ${sciana}`);
+    return znaleziona;
+  };
+
+  it("pokrywa fragment ściany południowej 2,90–7,60 m od narożnika zachodniego, od ±0,00 do wierzchu ściany, z drzwiami na taras", () => {
+    const o = okladzina(bryla(zPliku), "poludniowa");
+
+    const u = o.obrys.map(([u]) => u);
+    const v = o.obrys.map(([, v]) => v);
+    expect([Math.min(...u), Math.max(...u)]).toEqual([2.9, 7.6]);
+    expect([Math.min(...v), Math.max(...v)]).toEqual([0, 3.5]);
+    // drzwi na taras z doświetlem: środek 6,40, szerokość 1,60
+    expect(o.otwory).toEqual([{ od: [5.6, 0], do: [7.2, 2.3] }]);
+  });
+
+  it("pokrywa trójkąty obu szczytów od 3,00 m nad ±0,00 do kalenicy, z oknami w szczycie", () => {
+    const b = bryla(zPliku);
+
+    for (const sciana of ["wschodnia", "zachodnia"]) {
+      const o = okladzina(b, sciana);
+      const v = o.obrys.map(([, v]) => v);
+      expect(Math.min(...v)).toBe(3);
+      expect(Math.max(...v)).toBeCloseTo(3.5 + 3.7);
+      expect(Math.max(...o.obrys.map(([u]) => u))).toBeCloseTo(7.4);
+    }
+    expect(okladzina(b, "wschodnia").otwory).toHaveLength(2);
+    expect(okladzina(b, "zachodnia").otwory).toHaveLength(1);
+  });
+
+  it("leży na licu zewnętrznym ściany i ma grubość deski", () => {
+    const o = okladzina(bryla(zPliku), "poludniowa");
+
+    expect(o.grubosc).toBe(0.025);
+  });
+
+  it("po zmianie zakresu w parametrach obejmuje inny fragment ściany", () => {
+    const b = bryla({ ...zPliku, okladzina: { ...zPliku.okladzina, poludniowa: { od: 3, do: 5 } } });
+
+    expect(okladzina(b, "poludniowa").otwory).toEqual([]);
+  });
+
+  it("odrzuca fragment okładziny, którego krawędź przecina otwór, i podaje jego nazwę", () => {
+    const zla = { ...zPliku, okladzina: { ...zPliku.okladzina, poludniowa: { od: 2.9, do: 6.5 } } };
+
+    expect(() => bryla(zla)).toThrow(/okladzina.*drzwi na taras z doświetlem/);
+  });
+
+  it("odrzuca okładzinę szczytów, której dolna krawędź przecina okno", () => {
+    expect(() => bryla({ ...zPliku, okladzina: { ...zPliku.okladzina, szczytyOd: 3.3 } })).toThrow(/okladzina.*okno biblioteczki/);
+  });
+
+  it("odrzuca fragment okładziny poza ścianą południową", () => {
+    const zla = { ...zPliku, okladzina: { ...zPliku.okladzina, poludniowa: { od: 8, do: 12 } } };
+
+    expect(() => bryla(zla)).toThrow("okladzina.poludniowa");
+  });
+});
+
+describe("rynny i rury spustowe", () => {
+  it("rynny biegną wzdłuż obu okapów na całej długości dachu (12,00 + 2 × 0,40 m), przed krawędzią połaci", () => {
+    const b = bryla(zPliku);
+
+    expect(b.rynny).toHaveLength(2);
+    for (const r of b.rynny) {
+      const [a, z] = r.punkty;
+      expect(Math.abs(z![0] - a![0])).toBeCloseTo(12.8);
+      expect(a![1]).toBeCloseTo(z![1]!);
+      // krawędź okapu 3,70 + 0,50 m od osi domu
+      expect(Math.abs(a![2])).toBeGreaterThan(4.2);
+      // pod krawędzią połaci, która kończy się na 3,50 − 0,50 · tg 45° = 3,00 m
+      expect(a![1]).toBeLessThan(3);
+    }
+    expect(b.rynny.map((r) => Math.sign(r.punkty[0]![2]))).toEqual([-1, 1]);
+  });
+
+  it("rury spustowe schodzą od rynny do wyrównanego terenu, przy licu ściany", () => {
+    const b = bryla(zPliku);
+
+    expect(b.rurySpustowe).toHaveLength(4);
+    for (const r of b.rurySpustowe) {
+      const poczatek = r.punkty[0]!;
+      const koniec = r.punkty.at(-1)!;
+      const rynna = b.rynny.find((g) => Math.sign(g.punkty[0]![2]) === Math.sign(poczatek[2]))!;
+      expect(poczatek[1]).toBeCloseTo(rynna.punkty[0]![1]);
+      expect(poczatek[2]).toBeCloseTo(rynna.punkty[0]![2]);
+      expect(koniec[1]).toBeCloseTo(-0.3);
+      expect(Math.abs(koniec[2]) - 3.7).toBeGreaterThan(0);
+      expect(Math.abs(koniec[2]) - 3.7).toBeLessThan(0.15);
+    }
+  });
+
+  it("rura spustowa stoi tam, gdzie wskazują parametry: 0,50 m od narożnika zachodniego ściany północnej", () => {
+    const b = bryla(zPliku);
+
+    const rura = b.rurySpustowe.find((r) => r.punkty[0]![2] < 0 && r.punkty[0]![0] < 0)!;
+    for (const [x] of rura.punkty) expect(x).toBeCloseTo(-6 + 0.5);
+  });
+
+  it("odrzuca rurę spustową na otworze i podaje nazwę otworu", () => {
+    const zla = { ...zPliku, rynny: { ...zPliku.rynny, rurySpustowe: [{ sciana: "polnocna" as const, srodek: 5.7 }] } };
+
+    expect(() => bryla(zla)).toThrow(/rynny\.rurySpustowe\[0\].*wejście/);
+  });
+
+  it("odrzuca rurę spustową poza ścianą", () => {
+    const zla = { ...zPliku, rynny: { ...zPliku.rynny, rurySpustowe: [{ sciana: "poludniowa" as const, srodek: 12.5 }] } };
+
+    expect(() => bryla(zla)).toThrow("rynny.rurySpustowe[0]");
+  });
+});

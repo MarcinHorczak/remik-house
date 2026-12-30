@@ -118,3 +118,66 @@ describe("tarasy w pliku parametrów", () => {
     expect(() => wczytajParametry(zly)).toThrow("tarasy.wschodni.slupy.liczba");
   });
 });
+
+describe("wygląd w pliku parametrów", () => {
+  it("ma materiały z Wizualizacji: grafitowa blacha na rąbek, biały tynk, deska modrzewiowa, grafitowa stolarka", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.wyglad.dach).toMatchObject({ faktura: "rabek", kolor: "#3a3d40" });
+    expect(p.wyglad.dachTarasu.faktura).toBe("rabek");
+    expect(p.wyglad.sciany).toMatchObject({ faktura: "tynk", kolor: "#f4f2ee" });
+    expect(p.wyglad.okladzina.faktura).toBe("deska");
+    expect(p.wyglad.stolarka.kolor).toBe(p.wyglad.dach.kolor);
+    expect(p.wyglad.podesty.faktura).toBe("deska");
+    expect(p.wyglad.slupy.faktura).toBe("drewno");
+  });
+
+  it("zmiana koloru materiału zmienia wygląd wszystkich elementów z tego materiału", () => {
+    const inny = structuredClone(plik) as Record<string, any>;
+    inny.wyglad.materialy.blachaNaRabek.kolor = "#7a2f2a";
+
+    const p = wczytajParametry(inny);
+
+    expect(p.wyglad.dach.kolor).toBe("#7a2f2a");
+    expect(p.wyglad.dachTarasu.kolor).toBe("#7a2f2a");
+  });
+
+  it("podmiana materiału elementu zmienia jego wygląd", () => {
+    const inny = structuredClone(plik) as Record<string, any>;
+    inny.wyglad.elementy.sciany = "deskaModrzewiowa";
+
+    const p = wczytajParametry(inny);
+
+    expect(p.wyglad.sciany).toEqual(p.wyglad.okladzina);
+  });
+
+  it("odrzuca element z nieistniejącym materiałem i podaje oba", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.wyglad.elementy.komin = "granit";
+
+    expect(() => wczytajParametry(zly)).toThrow(/wyglad\.elementy\.komin.*granit/);
+  });
+
+  it("odrzuca kolor, który nie jest zapisem #rrggbb", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.wyglad.materialy.tynk.kolor = "biały";
+
+    expect(() => wczytajParametry(zly)).toThrow("wyglad.materialy.tynk.kolor");
+  });
+
+  it("odrzuca nieznaną fakturę", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.wyglad.materialy.tynk.faktura = "marmur";
+
+    expect(() => wczytajParametry(zly)).toThrow("wyglad.materialy.tynk.faktura");
+  });
+});
+
+describe("materiały bez elementu", () => {
+  it("odrzuca błędny kolor także w materiale, którego żaden element nie używa", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.wyglad.materialy.zapasowy = { kolor: "red", faktura: "gladka" };
+
+    expect(() => wczytajParametry(zly)).toThrow("wyglad.materialy.zapasowy.kolor");
+  });
+});

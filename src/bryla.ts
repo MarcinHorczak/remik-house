@@ -76,13 +76,33 @@ export interface Belka {
   przekroj: number;
 }
 
+/** Okładzina z deski na licu zewnętrznym ściany `sciana`: wielokąt w układzie (u, v) tej ściany, z otworami. */
+export interface Okladzina {
+  sciana: Sciana;
+  obrys: PunktSciany[];
+  otwory: Prostokat[];
+  grubosc: number;
+}
+
+/** Rura o średnicy `srednica` biegnąca łamaną przez `punkty`. */
+export interface Rura {
+  punkty: Punkt3[];
+  srednica: number;
+}
+
 export interface Bryla {
   /** Szczyty biegną przez całą szerokość domu, ściany podłużne między nimi. */
   sciany: Record<Sciana, ScianaBryly>;
   otwory: OtworBryly[];
   polacie: [Polac, Polac];
+  /** Pionowa deska na fragmencie ściany południowej i w trójkątach szczytów. */
+  okladziny: Okladzina[];
   /** Deski pod okapami: poziome wzdłuż ścian podłużnych, pochyłe pod wysięgiem dachu przy szczytach. */
   podbitki: Pryzma[];
+  /** Rynny wzdłuż okapów: najpierw północna, potem południowa. */
+  rynny: Rura[];
+  /** Rury spustowe od rynny pod okapem do ściany i wzdłuż niej do wyrównanego terenu. */
+  rurySpustowe: Rura[];
   oknaDachowe: OknoDachoweBryly[];
   /** Trzon komina od ±0,00 (kominek na parterze) ponad dach. */
   komin: Prostopadloscian;
@@ -180,6 +200,8 @@ export function bryla(p: Parametry): Bryla {
   });
   sprawdzZachodzenie(p.otwory);
 
+  const okladziny = okladzinyBryly(p, otwory, wierzchSciany, szczyt);
+
   const { wzdluzScian: wysiegBok, przySzczytach: wysiegSzczyt, gruboscPodbitki } = p.okap;
   const krawedzOkapu: Punkt = [pol + wysiegBok, wierzchSciany - wysiegBok * tg];
   const dlugoscDachu = dlugosc + 2 * wysiegSzczyt;
@@ -223,6 +245,48 @@ export function bryla(p: Parametry): Bryla {
   };
   const podbitki = wysiegBok > 0 ? [podbitkaPodOkapem(-1), podbitkaPodOkapem(1)] : [];
   if (wysiegSzczyt > 0) podbitki.push(podbitkaPrzySzczycie(-1), podbitkaPrzySzczycie(1));
+
+  // Rynna wisi przed krawędzią okapu, wierzchem na wysokości spodu połaci przy krawędzi.
+  const r = p.rynny.srednica / 2;
+  const R = p.rynny.srednicaRury / 2;
+  const yRynny = krawedzOkapu[1] - r;
+  const zRynny = krawedzOkapu[0] + r;
+  const rynny = ([-1, 1] as const).map(
+    (strona): Rura => ({
+      punkty: [
+        [zaokraglij(-dlugoscDachu / 2), zaokraglij(yRynny), zaokraglij(strona * zRynny)],
+        [zaokraglij(dlugoscDachu / 2), zaokraglij(yRynny), zaokraglij(strona * zRynny)],
+      ],
+      srednica: p.rynny.srednica,
+    }),
+  );
+  // Z rynny w dół pod podbitkę, pod kątem 45° do ściany i wzdłuż niej do terenu.
+  const zRury = pol + R + 0.03;
+  const yKolana = krawedzOkapu[1] - gruboscPodbitki - R - 0.05;
+  const rurySpustowe = p.rynny.rurySpustowe.map((rura, i): Rura => {
+    const parametr = `rynny.rurySpustowe[${i}]`;
+    if (rura.srodek - R < -EPS || rura.srodek + R > dlugosc + EPS) {
+      throw new Error(`Parametr ${parametr}.srodek (${rura.srodek} m) umieszcza rurę spustową poza ścianą ${rura.sciana} (0–${dlugosc} m).`);
+    }
+    const naOtworze = p.otwory.find(
+      (o) => o.sciana === rura.sciana && Math.abs(o.srodek - rura.srodek) < o.szerokosc / 2 + R - EPS,
+    );
+    if (naOtworze) {
+      throw new Error(`Parametr ${parametr} umieszcza rurę spustową na otworze „${naOtworze.nazwa}” w ścianie ${rura.sciana}.`);
+    }
+    const strona = rura.sciana === "polnocna" ? -1 : 1;
+    const x = zaokraglij(rura.srodek - dlugosc / 2);
+    const punkt = (y: number, z: number): Punkt3 => [x, zaokraglij(y), zaokraglij(strona * z)];
+    return {
+      punkty: [
+        punkt(yRynny, zRynny),
+        punkt(yKolana, zRynny),
+        punkt(yKolana - (zRynny - zRury), zRury),
+        punkt(-p.parter.nadTerenem, zRury),
+      ],
+      srednica: p.rynny.srednicaRury,
+    };
+  });
 
   const cos = Math.cos((p.dach.kat * Math.PI) / 180);
   const oknaDachowe = p.oknaDachowe.map((o): OknoDachoweBryly => {
@@ -294,7 +358,10 @@ export function bryla(p: Parametry): Bryla {
     sciany,
     otwory,
     polacie: [polac(-1), polac(1)],
+    okladziny,
     podbitki,
+    rynny,
+    rurySpustowe,
     oknaDachowe,
     komin,
     wiazary,
@@ -303,6 +370,71 @@ export function bryla(p: Parametry): Bryla {
     // Spód krokwi wiązara, który stoi najniżej przy szczycie; dalej niż koniec krokwi wiązara jest już tylko okap.
     tarasy: tarasy(p, (z) => osKrokwi(Math.min(Math.abs(z), koniecKrokwi)) - b / 2 / cos),
   };
+}
+
+/**
+ * Okładzina z deski: fragment ściany południowej i trójkąty obu szczytów według `p.okladzina`.
+ * Otwory leżące w okładzinie stają się jej otworami, a otwór przecięty jej krawędzią jest błędem parametru.
+ */
+function okladzinyBryly(
+  p: Parametry,
+  otwory: OtworBryly[],
+  wierzchSciany: number,
+  szczyt: number,
+): Okladzina[] {
+  const { grubosc, poludniowa, szczytyOd } = p.okladzina;
+  const t = p.sciany.grubosc;
+  if (poludniowa.od >= poludniowa.do || poludniowa.od < t - EPS || poludniowa.do > p.obrys.dlugosc - t + EPS) {
+    throw new Error(
+      `Parametr okladzina.poludniowa (${poludniowa.od}–${poludniowa.do} m) musi być zakresem w ścianie południowej, ${t}–${zaokraglij(p.obrys.dlugosc - t)} m.`,
+    );
+  }
+  if (szczytyOd > wierzchSciany + EPS) {
+    throw new Error(`Parametr okladzina.szczytyOd (${szczytyOd} m) nie może być wyżej niż wierzch ściany (${zaokraglij(wierzchSciany)} m).`);
+  }
+
+  const otworyW = (sciana: Sciana, parametr: string, od: PunktSciany, d: PunktSciany): Prostokat[] =>
+    otwory
+      .filter((o) => o.sciana === sciana)
+      .filter((o) => {
+        const { od: a, do: b } = o.prostokat;
+        const rozlaczne = b[0] <= od[0] + EPS || a[0] >= d[0] - EPS || b[1] <= od[1] + EPS || a[1] >= d[1] - EPS;
+        if (rozlaczne) return false;
+        const wewnatrz = a[0] >= od[0] - EPS && b[0] <= d[0] + EPS && a[1] >= od[1] - EPS && b[1] <= d[1] + EPS;
+        if (!wewnatrz) throw new Error(`Parametr ${parametr} przecina krawędzią okładziny otwór „${o.nazwa}” w ścianie ${sciana}.`);
+        return true;
+      })
+      .map((o) => o.prostokat);
+
+  const { od, do: d } = poludniowa;
+  const szer = p.obrys.szerokosc;
+  const trojkat = (sciana: Sciana): Okladzina => ({
+    sciana,
+    obrys: [
+      [0, szczytyOd],
+      [szer, szczytyOd],
+      [szer, wierzchSciany],
+      [szer / 2, szczyt],
+      [0, wierzchSciany],
+    ].map(([u, v]) => [zaokraglij(u!), zaokraglij(v!)] as PunktSciany),
+    otwory: otworyW(sciana, "okladzina.szczytyOd", [0, szczytyOd], [szer, szczyt]),
+    grubosc,
+  });
+  return [
+    {
+      sciana: "poludniowa",
+      obrys: [
+        [od, 0],
+        [d, 0],
+        [d, zaokraglij(wierzchSciany)],
+        [od, zaokraglij(wierzchSciany)],
+      ],
+      otwory: otworyW("poludniowa", "okladzina.poludniowa", [od, 0], [d, wierzchSciany]),
+      grubosc,
+    },
+    trojkat("wschodnia"),
+    trojkat("zachodnia"),
+  ];
 }
 
 /** Otwór musi leżeć w części ściany między licami wewnętrznymi sąsiednich ścian i pod dachem. */
