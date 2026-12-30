@@ -3,6 +3,9 @@
     "dlugosc": 12.0,
     "szerokosc": 7.4
   },
+  "sciany": {
+    "grubosc": 0.35
+  },
   "parter": {
     "wysokoscWSwietle": 2.7
   },
@@ -15,5 +18,164 @@
   "dach": {
     "kat": 45,
     "grubosc": 0.35
+  },
+  "okap": {
+    "wzdluzScian": 0.5,
+    "przySzczytach": 0.4,
+    "gruboscPodbitki": 0.025
+  },
+  "otwory": [
+    {
+      "nazwa": "drzwi kotłowni",
+      "rodzaj": "drzwi",
+      "sciana": "polnocna",
+      "srodek": 1.45,
+      "szerokosc": 0.8,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "okno łazienki",
+      "rodzaj": "okno",
+      "sciana": "polnocna",
+      "srodek": 3.5,
+      "szerokosc": 0.6,
+      "parapet": 1.5,
+      "wysokosc": 0.8
+    },
+    {
+      "nazwa": "wejście",
+      "rodzaj": "drzwi",
+      "sciana": "polnocna",
+      "srodek": 5.7,
+      "szerokosc": 0.9,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "okno kuchni",
+      "rodzaj": "okno",
+      "sciana": "polnocna",
+      "srodek": 9.9,
+      "szerokosc": 1.4,
+      "parapet": 1.05,
+      "wysokosc": 1.25
+    },
+    {
+      "nazwa": "okno pokoju",
+      "rodzaj": "przeszklenie",
+      "sciana": "poludniowa",
+      "srodek": 1.8,
+      "szerokosc": 1.4,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "drzwi na taras z doświetlem",
+      "rodzaj": "przeszklenie",
+      "sciana": "poludniowa",
+      "srodek": 6.4,
+      "szerokosc": 1.6,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "przeszklenie salonu na taras",
+      "rodzaj": "przeszklenie",
+      "sciana": "poludniowa",
+      "srodek": 10.2,
+      "szerokosc": 2.3,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "przeszklenie na taras zadaszony",
+      "rodzaj": "przeszklenie",
+      "sciana": "wschodnia",
+      "srodek": 5.35,
+      "szerokosc": 2.6,
+      "parapet": 0,
+      "wysokosc": 2.3
+    },
+    {
+      "nazwa": "okno biblioteczki północne",
+      "rodzaj": "okno",
+      "sciana": "wschodnia",
+      "srodek": 2.75,
+      "szerokosc": 0.95,
+      "parapet": 3.2,
+      "wysokosc": 2.1
+    },
+    {
+      "nazwa": "okno biblioteczki południowe",
+      "rodzaj": "okno",
+      "sciana": "wschodnia",
+      "srodek": 4.65,
+      "szerokosc": 0.95,
+      "parapet": 3.2,
+      "wysokosc": 2.1
+    },
+    {
+      "nazwa": "okno sypialni",
+      "rodzaj": "okno",
+      "sciana": "zachodnia",
+      "srodek": 3.7,
+      "szerokosc": 0.95,
+      "parapet": 3.6,
+      "wysokosc": 1.5
+    }
+  ],
+  "oknaDachowe": [
+    {
+      "nazwa": "okno dachowe sypialni północne",
+      "polac": "polnocna",
+      "srodek": 1.95,
+      "odSciany": 1.4,
+      "szerokosc": 0.78,
+      "dlugosc": 1.4
+    },
+    {
+      "nazwa": "okno dachowe schowka",
+      "polac": "polnocna",
+      "srodek": 6.6,
+      "odSciany": 1.4,
+      "szerokosc": 0.78,
+      "dlugosc": 1.4
+    },
+    {
+      "nazwa": "okno dachowe biblioteczki",
+      "polac": "polnocna",
+      "srodek": 9.95,
+      "odSciany": 1.4,
+      "szerokosc": 0.78,
+      "dlugosc": 1.4
+    },
+    {
+      "nazwa": "okno dachowe sypialni południowe",
+      "polac": "poludniowa",
+      "srodek": 1.95,
+      "odSciany": 1.4,
+      "szerokosc": 0.78,
+      "dlugosc": 1.4
+    },
+    {
+      "nazwa": "okno dachowe przy WC",
+      "polac": "poludniowa",
+      "srodek": 6.6,
+      "odSciany": 1.4,
+      "szerokosc": 0.78,
+      "dlugosc": 1.4
+    }
+  ],
+  "komin": {
+    "srodek": 7.9,
+    "odScianyPolnocnej": 2.45,
+    "szerokosc": 0.5,
+    "glebokosc": 0.6,
+    "nadKalenice": 0.4
+  },
+  "wiazar": {
+    "belka": 0.16,
+    "jetkaPodKalenica": 1.5
   }
 }

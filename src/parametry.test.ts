@@ -34,3 +34,62 @@ describe("plik parametrów", () => {
     expect(() => wczytajParametry(plaski)).toThrow("dach.kat");
   });
 });
+
+describe("otwory w pliku parametrów", () => {
+  it("parter ma otwory z Rzutu: wejście i dwa inne od północy, przeszklenia na oba tarasy", () => {
+    const p = wczytajParametry(plik);
+    const parter = p.otwory.filter((o) => o.parapet < p.parter.wysokoscWSwietle);
+    const na = (sciana: string) => parter.filter((o) => o.sciana === sciana);
+
+    expect(na("polnocna").map((o) => o.nazwa)).toEqual([
+      "drzwi kotłowni",
+      "okno łazienki",
+      "wejście",
+      "okno kuchni",
+    ]);
+    expect(na("polnocna").find((o) => o.nazwa === "wejście")).toMatchObject({ rodzaj: "drzwi", parapet: 0 });
+    expect(na("zachodnia")).toEqual([]);
+    expect(na("wschodnia")).toEqual([expect.objectContaining({ rodzaj: "przeszklenie", szerokosc: 2.6 })]);
+    expect(na("poludniowa").filter((o) => o.rodzaj === "przeszklenie" && o.parapet === 0)).toHaveLength(3);
+  });
+
+  it("szczyt wschodni ma dwa wysokie okna, a zachodni jedno", () => {
+    const p = wczytajParametry(plik);
+    const wSzczycie = (sciana: string) =>
+      p.otwory.filter((o) => o.sciana === sciana && o.parapet > p.parter.wysokoscWSwietle);
+
+    expect(wSzczycie("wschodnia")).toHaveLength(2);
+    for (const okno of wSzczycie("wschodnia")) expect(okno.wysokosc).toBeGreaterThanOrEqual(2);
+    expect(wSzczycie("zachodnia")).toHaveLength(1);
+  });
+
+  it("odrzuca otwór w nieistniejącej ścianie i podaje jego nazwę", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.otwory[0].sciana = "północno-zachodnia";
+
+    expect(() => wczytajParametry(zly)).toThrow(/otwory\[0\]\.sciana.*drzwi kotłowni/);
+  });
+
+  it("odrzuca otwór bez szerokości", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    delete zly.otwory[1].szerokosc;
+
+    expect(() => wczytajParametry(zly)).toThrow("otwory[1].szerokosc");
+  });
+});
+
+describe("okna dachowe w pliku parametrów", () => {
+  it("są trzy w połaci północnej i dwa w południowej, jak na Rzucie poddasza", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.oknaDachowe.filter((o) => o.polac === "polnocna")).toHaveLength(3);
+    expect(p.oknaDachowe.filter((o) => o.polac === "poludniowa")).toHaveLength(2);
+  });
+
+  it("odrzuca okno dachowe w nieistniejącej połaci", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.oknaDachowe[0].polac = "wschodnia";
+
+    expect(() => wczytajParametry(zly)).toThrow("oknaDachowe[0].polac");
+  });
+});
