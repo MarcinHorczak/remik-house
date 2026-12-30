@@ -272,8 +272,9 @@ describe("wnętrza parteru w pliku parametrów", () => {
       expect.arrayContaining(["drzwi łazienki", "drzwi wiatrołapu", "drzwi pokoju"]),
     );
     expect(p.parter.meble.map((m) => m.rodzaj)).toEqual(
-      expect.arrayContaining(["lozko", "sofa", "stol", "zabudowa", "kominek", "prysznic", "wc"]),
+      expect.arrayContaining(["lozko", "sofa", "stol", "hoker", "kominek", "prysznic", "wc"]),
     );
+    expect(p.parter.kuchnia.ciagi.map((c) => c.nazwa)).toEqual(["ciąg północny", "ciąg wschodni", "półwysep"]);
     expect(p.parter.schody.stopnieWBiegu).toBeGreaterThan(0);
   });
 
@@ -346,5 +347,28 @@ describe("wnętrza poddasza w pliku parametrów", () => {
     delete zle.poddasze.skosy.jetki;
 
     expect(() => wczytajParametry(zle)).toThrow("poddasze.skosy.jetki");
+  });
+});
+
+describe("kuchnia w pliku parametrów", () => {
+  it("odrzuca Ciąg kuchenny, w którym szerokości Modułów nie sumują się do jego długości, i podaje jego nazwę", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.parter.kuchnia.ciagi[0].moduly[0].szerokosc = 0.4;
+
+    expect(() => wczytajParametry(zly)).toThrow(/parter\.kuchnia\.ciagi\[0\]\.moduly.*ciąg północny/);
+  });
+
+  it("odrzuca szafki górne, których szerokości nie sumują się do ich zakresu", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.parter.kuchnia.ciagi[1].gorne.do = 2.4;
+
+    expect(() => wczytajParametry(zly)).toThrow(/parter\.kuchnia\.ciagi\[1\]\.gorne.*ciąg wschodni/);
+  });
+
+  it("odrzuca podziały słupka, które nie rosną od cokołu", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.parter.kuchnia.slupki[0].podzialy = [2.06, 0.86];
+
+    expect(() => wczytajParametry(zly)).toThrow(/slupki\[0\]\.podzialy.*słupek lodówki/);
   });
 });

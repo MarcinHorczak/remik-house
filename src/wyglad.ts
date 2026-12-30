@@ -45,6 +45,7 @@ function utworz(m: Material, anizotropia: number): THREE.Material {
 /** Szorstkość faktur: tynk i kruszywo matowe, drewno i blacha z lekkimi odbiciami. */
 const SZORSTKOSC: Record<Faktura, number> = {
   gladka: 0.55,
+  polysk: 0.15,
   szklo: 0.05,
   tynk: 0.95,
   rabek: 0.5,
@@ -93,6 +94,7 @@ function faktura(m: Material): THREE.CanvasTexture | undefined {
   const rozstaw = m.rozstaw ?? 1;
   switch (m.faktura) {
     case "gladka":
+    case "polysk":
     case "szklo":
       return undefined;
     case "tynk": {

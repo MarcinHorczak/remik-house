@@ -94,8 +94,6 @@ export type RodzajMebla =
   | "szafa"
   | "szafka"
   | "stolik"
-  | "zabudowa"
-  | "lodowka"
   | "lozko"
   | "sofa"
   | "fotel"
@@ -113,8 +111,6 @@ const RODZAJE_MEBLI: readonly RodzajMebla[] = [
   "szafa",
   "szafka",
   "stolik",
-  "zabudowa",
-  "lodowka",
   "lozko",
   "sofa",
   "fotel",
@@ -140,6 +136,62 @@ export interface Mebel {
   do: PunktRzutuParteru;
   tyl?: StronaSwiata;
   wysokosc?: number;
+}
+
+/** Przeznaczenie Modułu pod blatem; `slepy` to narożnik zasłonięty sąsiednim Ciągiem kuchennym, bez frontu. */
+export type RodzajModulu = "szuflady" | "drzwi" | "cargo" | "zmywarka" | "zlew" | "plyta" | "slepy";
+const RODZAJE_MODULOW: readonly RodzajModulu[] = ["szuflady", "drzwi", "cargo", "zmywarka", "zlew", "plyta", "slepy"];
+/** Przeznaczenie szafki górnej; `przerwa` to miejsce bez szafki (np. okno), z okładziną nad blatem do `okladzinaDo`. */
+export type RodzajGornego = "drzwi" | "przeszklona" | "okap" | "przerwa";
+const RODZAJE_GORNYCH: readonly RodzajGornego[] = ["drzwi", "przeszklona", "okap", "przerwa"];
+
+export interface Modul {
+  rodzaj: RodzajModulu;
+  szerokosc: number;
+}
+export interface ModulGorny {
+  rodzaj: RodzajGornego;
+  szerokosc: number;
+  okladzinaDo?: number;
+}
+
+/**
+ * Ciąg kuchenny: blat w prostokącie od `od` do `do` na Rzucie, z frontami od strony `przod`. Moduły stoją kolejno
+ * od zachodu (fronty od północy albo południa) albo od północy (fronty od wschodu albo zachodu), a ich szerokości
+ * sumują się do długości ciągu. Szafki górne wiszą przy tylnej krawędzi w zakresie od `gorne.od` do `gorne.do`
+ * (u albo v na Rzucie, wzdłuż ciągu), który może wychodzić poza blat, np. w narożnik.
+ */
+export interface CiagKuchenny {
+  nazwa: string;
+  od: PunktRzutuParteru;
+  do: PunktRzutuParteru;
+  przod: StronaSwiata;
+  moduly: Modul[];
+  gorne?: { od: number; do: number; moduly: ModulGorny[] };
+}
+
+/** Słupek do sufitu (np. z lodówką do zabudowy) z frontami podzielonymi na wysokościach `podzialy` nad podłogą. */
+export interface Slupek {
+  nazwa: string;
+  od: PunktRzutuParteru;
+  do: PunktRzutuParteru;
+  przod: StronaSwiata;
+  podzialy: number[];
+}
+
+/**
+ * Kuchnia z Ciągów kuchennych i słupków. Pod korpusami jest cokół wysokości `cokol`, korpus ma głębokość
+ * `glebokoscKorpusu` od przodu blatu (reszta blatu to nawis), a szafki górne wiszą od `gorne.spod` do sufitu.
+ * W prostokącie `posadzka` na Rzucie podłoga ma jasne płytki zamiast deski.
+ */
+export interface Kuchnia {
+  posadzka: { od: PunktRzutuParteru; do: PunktRzutuParteru };
+  cokol: number;
+  blat: { wierzch: number; grubosc: number };
+  glebokoscKorpusu: number;
+  gorne: { spod: number; glebokosc: number };
+  ciagi: CiagKuchenny[];
+  slupki: Slupek[];
 }
 
 /** Połać dachu według strony świata, w którą jest zwrócona. */
@@ -193,8 +245,8 @@ export interface Tarasy {
 }
 
 /** Faktura materiału: `rabek`, `deska`, `deskaTarasowa`, `cegla` i `plytki` mają powtarzalny wzór co `rozstaw` m. */
-export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo" | "kruszywo" | "tkanina" | "plytki";
-const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo", "kruszywo", "tkanina", "plytki"];
+export type Faktura = "gladka" | "polysk" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo" | "kruszywo" | "tkanina" | "plytki";
+const FAKTURY: readonly Faktura[] = ["gladka", "polysk", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo", "kruszywo", "tkanina", "plytki"];
 const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "deskaTarasowa", "cegla", "plytki"];
 
 /** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski, wysokość warstwy cegły albo bok płytki. */
@@ -230,6 +282,11 @@ export type ElementDomu =
   | "akcenty"
   | "fronty"
   | "blat"
+  | "frontyKuchni"
+  | "zlew"
+  | "plyta"
+  | "led"
+  | "posadzkaKuchni"
   | "plytki"
   | "dywan"
   | "abazur"
@@ -260,6 +317,11 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "akcenty",
   "fronty",
   "blat",
+  "frontyKuchni",
+  "zlew",
+  "plyta",
+  "led",
+  "posadzkaKuchni",
   "plytki",
   "dywan",
   "abazur",
@@ -323,6 +385,7 @@ export interface Parametry {
     drzwi: DrzwiWewnetrzne[];
     schody: SchodyParteru;
     meble: Mebel[];
+    kuchnia: Kuchnia;
   };
   /**
    * Wnętrza z Rzutu poddasza, na wierzchu stropu: ściany działowe aż pod skosy, drzwi w nich i meble (punkty jak na Rzucie
@@ -712,6 +775,79 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
     drzwi,
     schody: { od: wczytajPunkt(c, "parter.schody.od"), do: wczytajPunkt(c, "parter.schody.do"), stopnieWBiegu: schodyStopnie },
     meble,
+    kuchnia: wczytajKuchnie(c),
+  };
+}
+
+function wczytajKuchnie(c: Czytnik): Kuchnia {
+  const k = "parter.kuchnia";
+  /** Sprawdza, że szerokości sumują się do długości `dlugosc`. */
+  const sumaSzerokosci = (s: string, szerokosci: number[], dlugosc: number, opis: string) => {
+    const suma = szerokosci.reduce((a, b) => a + b, 0);
+    if (Math.abs(suma - dlugosc) > 1e-3) {
+      throw new Error(`Szerokości w parametrze ${s}${opis} sumują się do ${suma.toFixed(3)} m, a powinny do ${dlugosc.toFixed(3)} m.`);
+    }
+  };
+  const prostokat = (s: string, opis: string) => {
+    const r = { od: wczytajPunkt(c, `${s}.od`), do: wczytajPunkt(c, `${s}.do`) };
+    if (r.od[0] >= r.do[0] || r.od[1] >= r.do[1]) throw new Error(`Parametr ${s}${opis} musi mieć \`od\` na północny zachód od \`do\`.`);
+    return r;
+  };
+  const ciagi = c.lista(`${k}.ciagi`, (s): CiagKuchenny => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const opis = ` (${nazwa})`;
+    const r = prostokat(s, opis);
+    const przod = c.jeden(`${s}.przod`, STRONY_SWIATA, opis);
+    const os = przod === "polnoc" || przod === "poludnie" ? 0 : 1;
+    const moduly = c.lista(`${s}.moduly`, (m): Modul => ({
+      rodzaj: c.jeden(`${m}.rodzaj`, RODZAJE_MODULOW, opis),
+      szerokosc: c.liczba(`${m}.szerokosc`, "dodatnia", opis),
+    }));
+    sumaSzerokosci(`${s}.moduly`, moduly.map((m) => m.szerokosc), r.do[os] - r.od[os], opis);
+    const ciag: CiagKuchenny = { nazwa, ...r, przod, moduly };
+    if (c.wartosc(`${s}.gorne`) !== undefined) {
+      const [od, d] = [c.liczba(`${s}.gorne.od`, "dodatnia", opis), c.liczba(`${s}.gorne.do`, "dodatnia", opis)];
+      const gorne = c.lista(`${s}.gorne.moduly`, (m): ModulGorny => {
+        const rodzaj = c.jeden(`${m}.rodzaj`, RODZAJE_GORNYCH, opis);
+        const modul: ModulGorny = { rodzaj, szerokosc: c.liczba(`${m}.szerokosc`, "dodatnia", opis) };
+        if (rodzaj === "przerwa") modul.okladzinaDo = c.liczba(`${m}.okladzinaDo`, "dodatnia", opis);
+        return modul;
+      });
+      sumaSzerokosci(`${s}.gorne`, gorne.map((m) => m.szerokosc), d - od, opis);
+      ciag.gorne = { od, do: d, moduly: gorne };
+    }
+    return ciag;
+  });
+  const slupki = c.lista(`${k}.slupki`, (s): Slupek => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const opis = ` (${nazwa})`;
+    return {
+      nazwa,
+      ...prostokat(s, opis),
+      przod: c.jeden(`${s}.przod`, STRONY_SWIATA, opis),
+      podzialy: c.lista(`${s}.podzialy`, (p) => c.liczba(p, "dodatnia", opis)),
+    };
+  });
+  const cokol = c.liczba(`${k}.cokol`);
+  const wierzch = c.liczba(`${k}.blat.wierzch`);
+  for (const [i, s] of slupki.entries()) {
+    if (!s.podzialy.every((p, j) => p > (j === 0 ? cokol : s.podzialy[j - 1]!))) {
+      throw new Error(`Parametr ${k}.slupki[${i}].podzialy (${s.nazwa}) musi rosnąć od wysokości cokołu.`);
+    }
+  }
+  for (const [i, ciag] of ciagi.entries()) {
+    if (ciag.gorne?.moduly.some((m) => m.okladzinaDo !== undefined && m.okladzinaDo <= wierzch)) {
+      throw new Error(`Parametr okladzinaDo w ${k}.ciagi[${i}].gorne (${ciag.nazwa}) musi być nad wierzchem blatu.`);
+    }
+  }
+  return {
+    posadzka: prostokat(`${k}.posadzka`, ""),
+    cokol,
+    blat: { wierzch, grubosc: c.liczba(`${k}.blat.grubosc`) },
+    glebokoscKorpusu: c.liczba(`${k}.glebokoscKorpusu`),
+    gorne: { spod: c.liczba(`${k}.gorne.spod`), glebokosc: c.liczba(`${k}.gorne.glebokosc`) },
+    ciagi,
+    slupki,
   };
 }
 

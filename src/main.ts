@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -479,10 +480,12 @@ function ustawSlonce(geo: Geografia, obrot: number) {
   niebo.intensity = swiatlo.niebo;
   wnetrzaSwiatlo?.uNiebo.value.copy(niebo.color).multiplyScalar(swiatlo.niebo);
   wnetrzaSwiatlo?.uSwiatloLamp.value.copy(KOLOR_LAMP).multiplyScalar(MOC_LAMP * swiatlo.lampy);
-  // Abażury świecą razem z lampami.
-  const abazur = material.abazur as THREE.MeshStandardMaterial;
-  abazur.emissive.copy(KOLOR_LAMP);
-  abazur.emissiveIntensity = 0.9 * swiatlo.lampy;
+  // Abażury i listwy LED w kuchni świecą razem z lampami.
+  for (const [element, jasnosc] of [["abazur", 0.9], ["led", 2]] as const) {
+    const m = material[element] as THREE.MeshStandardMaterial;
+    m.emissive.copy(KOLOR_LAMP);
+    m.emissiveIntensity = jasnosc * swiatlo.lampy;
+  }
   (scena.background as THREE.Color).setRGB(...swiatlo.tlo, THREE.SRGBColorSpace);
   renderer.shadowMap.needsUpdate = true;
 }
@@ -627,14 +630,45 @@ function siatkaProfilu({ od, do: d, faza }: Profil, mat: THREE.Material): THREE.
   return mesh;
 }
 
-/** Część mebla albo posadzki; zaokrąglona, gdy ma promień zaokrąglenia (np. poduszki, materac). */
-function czescWnetrza(c: CzescWnetrza): THREE.Mesh {
-  const mat = material[c.element];
-  if (!c.zaokraglenie) return prostopadloscian(c.od, c.do, mat, c.element === "plytki" || c.element === "podloga" ? "x" : undefined);
+/**
+ * Geometria części mebla albo posadzki w miejscu części; zaokrąglona, gdy ma promień zaokrąglenia (np. poduszki,
+ * materac), a przy drobnej fazie (fronty, listwy) z jednym segmentem łuku. Płytki i podłoga mają deski wzdłuż x,
+ * a blat i dębowe listwy kuchni usłojenie wzdłuż dłuższego boku.
+ */
+function geometriaCzesci(c: CzescWnetrza): THREE.BufferGeometry {
   const [x, y, z] = [c.do[0] - c.od[0], c.do[1] - c.od[1], c.do[2] - c.od[2]];
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(x, y, z, 3, Math.min(c.zaokraglenie, x / 2, y / 2, z / 2)), mat);
-  mesh.position.set((c.od[0] + c.do[0]) / 2, (c.od[1] + c.do[1]) / 2, (c.od[2] + c.do[2]) / 2);
-  return mesh;
+  const geometria = c.zaokraglenie
+    ? new RoundedBoxGeometry(x, y, z, c.zaokraglenie <= 0.005 ? 1 : 3, Math.min(c.zaokraglenie, x / 2, y / 2, z / 2))
+    : metryczneUV(
+        new THREE.BoxGeometry(x, y, z),
+        x,
+        y,
+        z,
+        c.element === "plytki" || c.element === "podloga" || c.element === "posadzkaKuchni" ? "x" : c.element === "blat" ? (x >= z ? "x" : "z") : undefined,
+      );
+  return geometria.translate((c.od[0] + c.do[0]) / 2, (c.od[1] + c.do[1]) / 2, (c.od[2] + c.do[2]) / 2);
+}
+
+function czescWnetrza(c: CzescWnetrza): THREE.Mesh {
+  return new THREE.Mesh(geometriaCzesci(c), material[c.element]);
+}
+
+/** Części wnętrza scalone w jedną siatkę na materiał: meble z setek części (kuchnia) rysują się kilkoma wywołaniami. */
+function scaloneCzesci(czesci: CzescWnetrza[]): THREE.Group {
+  const wedlugElementu = new Map<ElementDomu, THREE.BufferGeometry[]>();
+  for (const c of czesci) {
+    const lista = wedlugElementu.get(c.element) ?? [];
+    // Zaokrąglone części nie mają indeksu wierzchołków, a scala się tylko geometrie jednego rodzaju.
+    const g = geometriaCzesci(c);
+    lista.push(g.index ? g.toNonIndexed() : g);
+    wedlugElementu.set(c.element, lista);
+  }
+  const grupa = new THREE.Group();
+  for (const [element, geometrie] of wedlugElementu) {
+    grupa.add(new THREE.Mesh(mergeGeometries(geometrie), material[element]));
+    for (const g of geometrie) g.dispose();
+  }
+  return grupa;
 }
 
 /** Gotowe modele okuć (ADR 0002): wczytywane przed budową Modelu, skalowane tylko proporcjonalnie. */
@@ -723,9 +757,10 @@ function wnetrza(w: Parter): THREE.Group {
   for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
-  for (const m of w.meble) for (const c of m.czesci) grupa.add(czescWnetrza(c));
+  grupa.add(scaloneCzesci(w.meble.flatMap((m) => m.czesci)));
   for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
   for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
+  for (const r of w.rury) grupa.add(rura(r, material.akcenty));
   return grupa;
 }
 
@@ -735,7 +770,7 @@ function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
   for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
-  for (const m of w.meble) for (const c of m.czesci) grupa.add(czescWnetrza(c));
+  grupa.add(scaloneCzesci(w.meble.flatMap((m) => m.czesci)));
   for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
   return grupa;
@@ -861,6 +896,7 @@ try {
   material = materialyElementow(parametry.wyglad, Math.min(4, anizotropia));
   // Abażury świecą po zmroku: mają własną kopię materiału, żeby nie świeciło nic, co dzieli z nimi wygląd.
   material.abazur = material.abazur.clone();
+  material.led = material.led.clone();
   const wczytywacz = new GLTFLoader();
   const modeleOkuc = await Promise.all(
     (Object.keys(okucia) as Okucie["model"][]).map(async (nazwa) => {
@@ -982,9 +1018,10 @@ try {
   // Wnętrza oświetla światło nieba z okien ich pomieszczeń, a nie równe światło nieba sceny.
   const sw = swiatloWnetrz(parametry, b);
   // Lampy z Wystroju oświetlają po zmroku tylko swoje pomieszczenie, bez cieni.
-  const lampy = [...ws.parter, ...ws.poddasze].flatMap((e): LampaWnetrza[] =>
-    e.swiatlo ? [{ punkt: e.swiatlo, pomieszczenie: sw.pomieszczenieW(e.swiatlo) }] : [],
-  );
+  const lampy = [
+    ...[...ws.parter, ...ws.poddasze].flatMap((e): LampaWnetrza[] => (e.swiatlo ? [{ punkt: e.swiatlo, pomieszczenie: sw.pomieszczenieW(e.swiatlo) }] : [])),
+    ...wn.swiatla.map((punkt): LampaWnetrza => ({ punkt, pomieszczenie: sw.pomieszczenieW(punkt) })),
+  ];
   wnetrzaSwiatlo = uniformyWnetrz(sw, lampy.filter((l) => l.pomieszczenie >= 0));
   otoczenieWnetrz = wnetrzaSwiatlo.uOtoczenieWnetrz.value;
   pomieszczenieOczu = sw.pomieszczenieW;

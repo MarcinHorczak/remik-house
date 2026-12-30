@@ -1,4 +1,5 @@
-import type { Bryla, Prostopadloscian, PunktSciany, ScianaBryly } from "./bryla";
+import type { Bryla, Prostopadloscian, Punkt3, PunktSciany, Rura, ScianaBryly } from "./bryla";
+import { kuchnia } from "./kuchnia";
 import type {
   DrzwiWewnetrzne,
   ElementDomu,
@@ -76,6 +77,10 @@ export interface Parter extends Wnetrze {
   schody: StopienSchodow[];
   /** Podest przed wejściem na wysokości ±0,00 i stopnie od najwyższego, każdy od terenu w górę. */
   przedWejsciem: Prostopadloscian[];
+  /** Czarne baterie zlewów w kuchni. */
+  rury: Rura[];
+  /** Miejsca, z których listwy LED pod szafkami górnymi kuchni świecą po zmroku. */
+  swiatla: Punkt3[];
 }
 
 const EPS = 1e-6;
@@ -225,6 +230,12 @@ export function parter(p: Parametry, b: Bryla): Parter {
   }
 
   const w = wnetrze(p, p.parter, { poziom: 0, wysokosc: () => wysokosc, sufit: "stropem" });
+  const k = kuchnia(p, wysokosc);
+  for (const m of k.meble) {
+    if (!m.obrys.every(wewnatrzDomu(p))) throw new Error(`Kuchnia: „${m.nazwa}” wychodzi poza wnętrze domu.`);
+    const [dol, gora] = [Math.min(...m.czesci.map((c) => c.od[1])), Math.max(...m.czesci.map((c) => c.do[1]))];
+    scianyWRzucie.push({ obrys: m.obrys, dol, gora });
+  }
   return {
     scianyDzialowe: w.scianyDzialowe,
     oscieznice: w.oscieznice,
@@ -233,9 +244,11 @@ export function parter(p: Parametry, b: Bryla): Parter {
     podloga: bryla3(-L / 2 + t, 0, -W / 2 + t, L / 2 - t, 0.01, W / 2 - t),
     strop: wokolSchodow(p, wysokosc, wysokosc + p.strop.grubosc),
     schody: schody(p, naRzutDomu(p), wewnatrzDomu(p)),
-    meble: w.meble,
-    posadzki: w.posadzki,
+    meble: [...w.meble, ...k.meble],
+    posadzki: [...w.posadzki, k.posadzka],
     przedWejsciem: przedWejsciem(p, b, teren),
+    rury: k.rury,
+    swiatla: k.swiatla,
   };
 }
 
@@ -532,10 +545,6 @@ function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): 
       return [...nogi(0.08, 0.03, "akcenty", 0.03), czesc(caly, 0.08, h(0.5), "meble", 0.012)];
     case "stolik":
       return [...nogi(h(0.45) - 0.04, 0.03, "akcenty", 0.04), czesc(caly, h(0.45) - 0.04, h(0.45), "meble", 0.015)];
-    case "zabudowa":
-      return [czesc(wglab(0.04), 0, 0.1, "akcenty"), czesc(caly, 0.1, h(0.9) - 0.04, "fronty", 0.004), czesc(caly, h(0.9) - 0.04, h(0.9), "blat", 0.004)];
-    case "lodowka":
-      return [czesc(wglab(0.04), 0, 0.1, "akcenty"), czesc(caly, 0.1, h(2.0), "fronty", 0.004)];
     case "kominek":
       return [czesc(caly, 0, h(1.1), "komin")];
     case "piec":
@@ -588,11 +597,16 @@ function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): 
       ];
     }
     case "hoker": {
-      const [sx, sz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      // Hoker do blatu kuchni: cztery stalowe nogi z podnóżkiem między nimi i dębowe siedzisko.
+      const [noga, wciecie, podnozek] = [0.022, 0.025, 0.24];
+      const [a, b, c, d] = [x0 + wciecie, z0 + wciecie, x1 - wciecie, z1 - wciecie];
       return [
-        czesc(wglab(0.035), 0, 0.02, "akcenty"),
-        czesc([sx - 0.02, sz - 0.02, sx + 0.02, sz + 0.02], 0.02, h(0.75) - 0.05, "akcenty"),
-        czesc(caly, h(0.75) - 0.05, h(0.75), "meble", 0.02),
+        ...nogi(h(0.65) - 0.035, noga, "akcenty", wciecie),
+        czesc([a + noga, b, c - noga, b + 0.014], podnozek, podnozek + 0.014, "akcenty"),
+        czesc([a + noga, d - 0.014, c - noga, d], podnozek, podnozek + 0.014, "akcenty"),
+        czesc([a, b + noga, a + 0.014, d - noga], podnozek, podnozek + 0.014, "akcenty"),
+        czesc([c - 0.014, b + noga, c, d - noga], podnozek, podnozek + 0.014, "akcenty"),
+        czesc(caly, h(0.65) - 0.035, h(0.65), "blat", 0.012),
       ];
     }
     case "prysznic":

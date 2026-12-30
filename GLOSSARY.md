@@ -30,6 +30,14 @@ _Avoid_: dekoracje, aranżacja, wyposażenie
 Otwór w ścianie działowej bez skrzydła drzwi, którym przechodzi się między pomieszczeniami. **Drzwi** mają zawsze skrzydło.
 _Avoid_: framuga, otwór, drzwi bez skrzydła
 
+**Ciąg kuchenny**:
+Rząd szafek kuchennych z **Rzutu** pod wspólnym blatem, przy ścianie albo jako półwysep. Składa się z **Modułów**.
+_Avoid_: zabudowa, kuchnia, blat
+
+**Moduł**:
+Pojedyncza szafka **Ciągu kuchennego** o jednej szerokości i jednym przeznaczeniu (szuflady, drzwi, zlew, płyta, zmywarka, przeszklenie).
+_Avoid_: segment, szafka, element
+
 **Przekrój**:
 Wybór, ile domu widać: całość, dom bez dachu (widać poddasze) albo dom bez dachu i poddasza (widać parter).
 _Avoid_: piętro, warstwa, cięcie

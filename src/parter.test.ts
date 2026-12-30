@@ -125,9 +125,9 @@ describe("styl wnętrz i meble", () => {
     expect(Math.max(...oparcie.map((c) => c.do[2]))).toBeLessThan(mebel("krzesło północno-zachodnie").obrys[2]![1] - 0.2);
   });
 
-  it("zabudowa kuchenna ma matowe fronty, blat i cokół", () => {
-    expect(elementy("zabudowa kuchenna północna")).toEqual(new Set(["fronty", "blat", "akcenty"]));
-    expect(elementy("lodówka")).toEqual(new Set(["fronty", "akcenty"]));
+  it("kuchnia ma fronty w kolorze szałwii, czarne uchwyty, dębowy blat i przeszklone szafki górne", () => {
+    expect(elementy("ciąg północny")).toEqual(new Set(["frontyKuchni", "akcenty", "blat", "zlew", "szyby", "led"]));
+    expect(elementy("słupek lodówki")).toEqual(new Set(["frontyKuchni", "akcenty", "blat"]));
   });
 });
 
@@ -135,7 +135,86 @@ describe("posadzki", () => {
   it("łazienka, kotłownia i wiatrołap mają płytki zamiast deski", () => {
     const { posadzki } = parter(zPliku, bryla(zPliku));
 
-    expect(posadzki.map((p) => p.nazwa).sort()).toEqual(["kotłownia", "wiatrołap", "łazienka"]);
-    expect(posadzki.every((p) => p.czesci.every((c) => c.od[1] >= 0.01 && c.element === "plytki"))).toBe(true);
+    const zPlytkami = posadzki.filter((p) => p.nazwa !== "kuchnia");
+    expect(zPlytkami.map((p) => p.nazwa).sort()).toEqual(["kotłownia", "wiatrołap", "łazienka"]);
+    expect(zPlytkami.every((p) => p.czesci.every((c) => c.od[1] >= 0.01 && c.element === "plytki"))).toBe(true);
+  });
+
+  it("kuchnia ma jasne płytki na podłodze pod ciągami, półwyspem i hokerami", () => {
+    const { posadzki } = parter(zPliku, bryla(zPliku));
+    const kuchnia = posadzki.find((p) => p.nazwa === "kuchnia")!;
+    const [L, W] = [zPliku.obrys.dlugosc, zPliku.obrys.szerokosc];
+    const pod = (u: number, v: number) => kuchnia.czesci.some((c) => c.od[0] < u - L / 2 && u - L / 2 < c.do[0] && c.od[2] < v - W / 2 && v - W / 2 < c.do[2]);
+
+    expect(kuchnia.czesci.every((c) => c.element === "posadzkaKuchni" && c.od[1] >= 0.01)).toBe(true);
+    expect(pod(9.9, 1.5)).toBe(true);
+    expect(pod(10.9, 3.3)).toBe(true);
+    expect(pod(6.0, 5.0)).toBe(false);
+  });
+});
+
+describe("kuchnia na parterze", () => {
+  const { meble } = parter(zPliku, bryla(zPliku));
+  const ciag = (nazwa: string) => meble.find((m) => m.nazwa === nazwa)!;
+  const [L, W] = [zPliku.obrys.dlugosc, zPliku.obrys.szerokosc];
+  /** Czy część zawiera punkt (x, y, z) Rzutu: x i z liczone jak na Rzucie, y nad podłogą. */
+  const zawiera = (c: { od: number[]; do: number[] }, [u, y, v]: [number, number, number]) => {
+    const [x, z] = [u - L / 2, v - W / 2];
+    return c.od[0]! < x && x < c.do[0]! && c.od[1]! < y && y < c.do[1]! && c.od[2]! < z && z < c.do[2]!;
+  };
+
+  it("ma zlew pod środkiem okna kuchni, w otworze blatu", () => {
+    const polnocny = ciag("ciąg północny");
+    const zlew = polnocny.czesci.filter((c) => c.element === "zlew");
+    const srodekZlewu = (Math.min(...zlew.map((c) => c.od[0])) + Math.max(...zlew.map((c) => c.do[0]))) / 2;
+
+    expect(srodekZlewu + L / 2).toBeCloseTo(9.9, 2);
+    expect(Math.max(...zlew.map((c) => c.do[1]))).toBeLessThanOrEqual(0.9 + 1e-9);
+    // W środku komory zlewu, tuż pod wierzchem blatu, nie ma blatu.
+    expect(polnocny.czesci.some((c) => zawiera(c, [9.9, 0.88, 0.65]))).toBe(false);
+    expect(polnocny.czesci.some((c) => c.element === "blat" && zawiera(c, [9.0, 0.88, 0.65]))).toBe(true);
+  });
+
+  it("ma uchwyty dolnych szafek od strony kuchni, przed licem frontów", () => {
+    const uchwyty = (nazwa: string) => ciag(nazwa).czesci.filter((c) => c.element === "akcenty" && c.do[1] < 0.86);
+    // Lico frontów jest 2 cm za przednią krawędzią blatu.
+    const [poludniowaKrawedz, zachodniaKrawedz, polnocnaKrawedz] = [0.95 - W / 2, 11.05 - L / 2, 2.3 - W / 2];
+
+    expect(uchwyty("ciąg północny").length).toBeGreaterThan(0);
+    expect(uchwyty("ciąg północny").every((c) => c.do[2] > poludniowaKrawedz - 0.02)).toBe(true);
+    expect(uchwyty("ciąg wschodni").every((c) => c.od[0] < zachodniaKrawedz + 0.02)).toBe(true);
+    expect(uchwyty("półwysep").every((c) => c.od[2] < polnocnaKrawedz + 0.02)).toBe(true);
+  });
+
+  it("ma szafki górne i słupek lodówki do sufitu", () => {
+    for (const nazwa of ["ciąg północny", "ciąg wschodni", "słupek lodówki"]) {
+      expect(Math.max(...ciag(nazwa).czesci.map((c) => c.do[1]))).toBeCloseTo(zPliku.parter.wysokoscWSwietle);
+    }
+    expect(Math.max(...ciag("półwysep").czesci.map((c) => c.do[1]))).toBeCloseTo(0.9);
+  });
+
+  it("ma półwysep złączony z ciągiem wschodnim wspólnym blatem", () => {
+    const blat = (nazwa: string) => ciag(nazwa).czesci.filter((c) => c.element === "blat" && c.do[1] === 0.9);
+
+    expect(Math.min(...blat("półwysep").map((c) => c.od[2]))).toBeCloseTo(Math.max(...blat("ciąg wschodni").map((c) => c.do[2])));
+    expect(Math.max(...blat("półwysep").map((c) => c.do[0]))).toBeCloseTo(Math.max(...blat("ciąg wschodni").map((c) => c.do[0])));
+  });
+
+  it("świeci listwami LED spod szafek górnych każdego ciągu, między blatem a szafkami", () => {
+    const { swiatla } = parter(zPliku, bryla(zPliku));
+
+    expect(swiatla).toHaveLength(2);
+    expect(swiatla.every(([, y]) => y > 0.9 && y < zPliku.parter.kuchnia.gorne.spod)).toBe(true);
+  });
+
+  it("odrzuca szafki górne, które nie mieszczą się pod stropem", () => {
+    expect(() => zmien((d) => (d.parter.kuchnia.gorne.spod = 2.65))).toThrow(/nie mieszczą się pod stropem/);
+  });
+
+  it("odrzuca ciąg, który wychodzi poza wnętrze domu", () => {
+    // Przesunięty o 25 cm na wschód, z tą samą długością.
+    const przesun = (d: Record<string, any>) => Object.assign(d.parter.kuchnia.ciagi[2], { od: [9.9, 2.3], do: [11.9, 3.2] });
+
+    expect(() => zmien(przesun)).toThrow(/Kuchnia: „półwysep” wychodzi poza wnętrze domu/);
   });
 });

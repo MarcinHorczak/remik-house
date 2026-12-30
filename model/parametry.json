@@ -59,13 +59,10 @@
       { "nazwa": "szafka nocna północna", "rodzaj": "szafka", "od": [0.35, 4.1], "do": [0.8, 4.5] },
       { "nazwa": "szafka nocna południowa", "rodzaj": "szafka", "od": [0.35, 6.2], "do": [0.8, 6.6] },
       { "nazwa": "szafka RTV w pokoju", "rodzaj": "szafka", "od": [2.6, 4.6], "do": [2.96, 6.1] },
-      { "nazwa": "lodówka", "rodzaj": "lodowka", "od": [8.14, 0.35], "do": [8.72, 1.0] },
-      { "nazwa": "zabudowa kuchenna północna", "rodzaj": "zabudowa", "od": [8.72, 0.35], "do": [11.05, 0.95] },
-      { "nazwa": "zabudowa kuchenna wschodnia", "rodzaj": "zabudowa", "od": [11.05, 0.35], "do": [11.65, 2.3] },
-      { "nazwa": "wyspa kuchenna", "rodzaj": "zabudowa", "od": [9.65, 2.45], "do": [11.65, 3.35] },
-      { "nazwa": "hoker zachodni", "rodzaj": "hoker", "od": [9.78, 3.4], "do": [10.13, 3.75] },
-      { "nazwa": "hoker środkowy", "rodzaj": "hoker", "od": [10.33, 3.4], "do": [10.68, 3.75] },
-      { "nazwa": "hoker wschodni", "rodzaj": "hoker", "od": [10.88, 3.4], "do": [11.23, 3.75] },
+      { "nazwa": "hoker zachodni", "rodzaj": "hoker", "od": [9.725, 3.0], "do": [10.075, 3.35] },
+      { "nazwa": "hoker środkowo-zachodni", "rodzaj": "hoker", "od": [10.205, 3.0], "do": [10.555, 3.35] },
+      { "nazwa": "hoker środkowo-wschodni", "rodzaj": "hoker", "od": [10.685, 3.0], "do": [11.035, 3.35] },
+      { "nazwa": "hoker wschodni", "rodzaj": "hoker", "od": [11.165, 3.0], "do": [11.515, 3.35] },
       { "nazwa": "piec kuchenny", "rodzaj": "piec", "od": [8.15, 2.05], "do": [8.75, 3.2] },
       { "nazwa": "kominek", "rodzaj": "kominek", "od": [7.05, 2.81], "do": [8.0, 3.41] },
       { "nazwa": "stół", "rodzaj": "stol", "od": [9.55, 5.0], "do": [10.8, 5.87] },
@@ -79,7 +76,70 @@
       { "nazwa": "fotel", "rodzaj": "fotel", "od": [6.3, 4.15], "do": [7.0, 4.9], "tyl": "polnoc" },
       { "nazwa": "stolik kawowy", "rodzaj": "stolik", "od": [6.55, 5.35], "do": [7.1, 6.4] },
       { "nazwa": "szafka RTV w salonie", "rodzaj": "szafka", "od": [4.98, 4.85], "do": [5.33, 6.75] }
-    ]
+    ],
+    "kuchnia": {
+      "posadzka": { "od": [8.14, 0.35], "do": [11.65, 3.65] },
+      "cokol": 0.1,
+      "blat": { "wierzch": 0.9, "grubosc": 0.04 },
+      "glebokoscKorpusu": 0.6,
+      "gorne": { "spod": 1.45, "glebokosc": 0.35 },
+      "ciagi": [
+        {
+          "nazwa": "ciąg północny",
+          "od": [8.72, 0.35],
+          "do": [11.05, 0.95],
+          "przod": "poludnie",
+          "moduly": [
+            { "rodzaj": "cargo", "szerokosc": 0.33 },
+            { "rodzaj": "zmywarka", "szerokosc": 0.45 },
+            { "rodzaj": "zlew", "szerokosc": 0.8 },
+            { "rodzaj": "szuflady", "szerokosc": 0.75 }
+          ],
+          "gorne": {
+            "od": 8.72,
+            "do": 11.65,
+            "moduly": [
+              { "rodzaj": "przeszklona", "szerokosc": 0.48 },
+              { "rodzaj": "przerwa", "szerokosc": 1.4, "okladzinaDo": 1.05 },
+              { "rodzaj": "przeszklona", "szerokosc": 0.45 },
+              { "rodzaj": "drzwi", "szerokosc": 0.6 }
+            ]
+          }
+        },
+        {
+          "nazwa": "ciąg wschodni",
+          "od": [11.05, 0.35],
+          "do": [11.65, 2.3],
+          "przod": "zachod",
+          "moduly": [
+            { "rodzaj": "slepy", "szerokosc": 0.6 },
+            { "rodzaj": "plyta", "szerokosc": 0.6 },
+            { "rodzaj": "szuflady", "szerokosc": 0.75 }
+          ],
+          "gorne": {
+            "od": 0.7,
+            "do": 2.3,
+            "moduly": [
+              { "rodzaj": "drzwi", "szerokosc": 0.25 },
+              { "rodzaj": "okap", "szerokosc": 0.6 },
+              { "rodzaj": "drzwi", "szerokosc": 0.75 }
+            ]
+          }
+        },
+        {
+          "nazwa": "półwysep",
+          "od": [9.65, 2.3],
+          "do": [11.65, 3.2],
+          "przod": "polnoc",
+          "moduly": [
+            { "rodzaj": "drzwi", "szerokosc": 0.7 },
+            { "rodzaj": "szuflady", "szerokosc": 0.7 },
+            { "rodzaj": "slepy", "szerokosc": 0.6 }
+          ]
+        }
+      ],
+      "slupki": [{ "nazwa": "słupek lodówki", "od": [8.14, 0.35], "do": [8.72, 1.0], "przod": "poludnie", "podzialy": [0.86, 2.06] }]
+    }
   },
   "poddasze": {
     "pomieszczenia": [
@@ -491,7 +551,13 @@
       "juta": { "kolor": "#bfa47c", "faktura": "tkanina" },
       "abazur": { "kolor": "#f1e6cf", "faktura": "tkanina" },
       "lustro": { "kolor": "#c3ccce", "faktura": "gladka" },
-      "szalwia": { "kolor": "#a9b39a", "faktura": "tkanina" }
+      "szalwia": { "kolor": "#a9b39a", "faktura": "tkanina" },
+      "szalwiaMat": { "kolor": "#a7b59c", "faktura": "gladka" },
+      "dabBlatu": { "kolor": "#c99a62", "faktura": "drewno" },
+      "granitCzarny": { "kolor": "#262626", "faktura": "gladka" },
+      "czarneSzklo": { "kolor": "#101112", "faktura": "polysk" },
+      "swiatloLed": { "kolor": "#fff3dc", "faktura": "gladka" },
+      "jasneKafle": { "kolor": "#efece7", "faktura": "plytki", "rozstaw": 0.6 }
     },
     "elementy": {
       "sciany": "tynk",
@@ -517,7 +583,12 @@
       "posciel": "bielLnu",
       "akcenty": "czern",
       "fronty": "matowyFront",
-      "blat": "deskaDebowa",
+      "blat": "dabBlatu",
+      "frontyKuchni": "szalwiaMat",
+      "zlew": "granitCzarny",
+      "plyta": "czarneSzklo",
+      "led": "swiatloLed",
+      "posadzkaKuchni": "jasneKafle",
       "plytki": "plytki",
       "dywan": "juta",
       "abazur": "abazur",
