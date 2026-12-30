@@ -1,0 +1,19 @@
+{
+  "obrys": {
+    "dlugosc": 12.0,
+    "szerokosc": 7.4
+  },
+  "parter": {
+    "wysokoscWSwietle": 2.7
+  },
+  "strop": {
+    "grubosc": 0.3
+  },
+  "scianaKolankowa": {
+    "wysokosc": 0.5
+  },
+  "dach": {
+    "kat": 45,
+    "grubosc": 0.35
+  }
+}

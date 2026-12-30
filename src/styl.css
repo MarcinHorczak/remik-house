@@ -1,0 +1,42 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #dfe8ef;
+  font-family: system-ui, sans-serif;
+}
+
+#scena {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.podpis {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  pointer-events: none;
+  color: #1f2a33;
+}
+
+.podpis h1 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+
+.podpis p {
+  margin: 0;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.podpis .blad {
+  margin-top: 8px;
+  color: #a4161a;
+  opacity: 1;
+  font-weight: 600;
+}

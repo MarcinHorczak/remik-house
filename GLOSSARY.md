@@ -1,0 +1,49 @@
+# Remek House
+
+Trójwymiarowa symulacja planowanego domu na jego działce i w okolicy, udostępniana klientowi do oglądania i komentowania.
+
+## Źródła
+
+**Projekt**:
+Komplet materiałów, z których powstaje **Model**: **Rzuty** i **Wizualizacje**.
+_Avoid_: dokumentacja, plany
+
+**Rzut**:
+Rysunek kondygnacji w skali. Rozstrzyga o geometrii: wymiarach, układzie ścian i położeniu otworów.
+_Avoid_: plan, projekt 2D
+
+**Wizualizacja**:
+Poglądowy obraz domu z **Projektu**. Rozstrzyga o wyglądzie (materiały, kolory, detale), a nie o wymiarach.
+_Avoid_: render, zdjęcie
+
+## Symulacja
+
+**Model**:
+Trójwymiarowe odwzorowanie planowanego domu, z bryłą i wnętrzami, które można zmieniać.
+_Avoid_: model 3D, makieta, bryła
+
+**Działka**:
+Działka ewidencyjna, na której ma stanąć dom.
+_Avoid_: parcela, posesja, teren
+
+**Okolica**:
+Obszar ok. 100 m w każdą stronę od **Działki**: rzeczywisty teren, zdjęcie lotnicze i sąsiednie budynki.
+_Avoid_: otoczenie, sąsiedztwo, kontekst
+
+**Dojazd**:
+Planowana droga do **Działki**, która jeszcze nie istnieje w danych o **Okolicy**. Biegnie wzdłuż południowo-zachodniej granicy od ul. Długiej.
+_Avoid_: droga, wjazd, podjazd
+
+**Punkt widokowy**:
+Zapisane ujęcie **Modelu** z konkretnego miejsca, np. z drogi, z narożnika **Działki** albo z tarasu.
+_Avoid_: kamera, ujęcie, widok
+
+## Współpraca
+
+**Klient**:
+Osoba, dla której powstaje **Model**. Ogląda go przez link i zgłasza **Uwagi**.
+_Avoid_: inwestor, użytkownik
+
+**Uwaga**:
+Komentarz **Klienta** do **Modelu**, na podstawie którego **Model** jest zmieniany.
+_Avoid_: feedback, komentarz, poprawka
