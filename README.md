@@ -38,12 +38,15 @@ Przykład: żeby dach był czerwony, zmień `wyglad.materialy.blachaNaRabek.kolo
 - `posadowienie.wschod` i `posadowienie.polnoc`: środek obrysu domu w układzie PL-1992 (EPSG:2180), w metrach. Te same współrzędne pokazuje np. Geoportal.
 - `posadowienie.obrot`: azymut kalenicy od szczytu zachodniego do wschodniego z Rzutu, w stopniach od północy. Przy 125° kalenica jest równoległa do granic Działki, a ściana południowa z Rzutu i taras patrzą na południowy zachód.
 - ±0,00 parteru to średnia wysokość terenu z NMT pod obrysem domu + `parter.nadTerenem`. Teren pod domem i tarasami jest wyrównany z zapasem `wyrownanie.margines` m, a dalej na szerokości `wyrownanie.skarpa` m łagodnie przechodzi w teren z NMT.
+- `posadowienie.buforDrzew`: drzew nie ma w obrysie domu i tarasów ani bliżej niż tyle metrów od niego. Po przesunięciu domu drzewa znikają w nowym miejscu, a w starym wracają.
 
 Przykład: żeby przesunąć dom o 5 m na północ, zwiększ `posadowienie.polnoc` o `5`. Gdy dom albo taras wyjdzie poza Działkę, strona i testy pokażą błąd.
 
 ## Dane Okolicy
 
-Teren (NMT z LiDAR), ortofotomapa i granica Działki leżą jako statyczne pliki w [model/okolica/](model/okolica/). Strona nie łączy się z żadnym API. Pliki tworzy jednorazowo skrypt [scripts/pobierz-okolice.ts](scripts/pobierz-okolice.ts), który pobiera dane z GUGiK (ULDK, WCS NMT, WMS ortofotomapy):
+Teren (NMT z LiDAR), ortofotomapa, granica Działki i drzewa leżą jako statyczne pliki w [model/okolica/](model/okolica/). Strona nie łączy się z żadnym API. Pliki tworzy jednorazowo skrypt [scripts/pobierz-okolice.ts](scripts/pobierz-okolice.ts), który pobiera dane z GUGiK (ULDK, WCS NMT, WCS NMPT, WMS ortofotomapy).
+
+Drzewa (`drzewa.json`: wschód, północ, wysokość nad terenem i promień korony) skrypt wykrywa z NMPT na tle NMT ([scripts/wykrywanieDrzew.ts](scripts/wykrywanieDrzew.ts)): drzewo stoi w najwyższym punkcie korony, a gładkie płaty dachów razem z pasem 2 m wokół nich są pomijane.
 
 ```bash
 npm run okolica

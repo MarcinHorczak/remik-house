@@ -120,9 +120,16 @@ export interface Parametry {
    * Dom na Działce: środek obrysu domu w układzie PL-1992 (EPSG:2180), `wschod` i `polnoc` w metrach,
    * oraz `obrot`, czyli azymut kalenicy od szczytu zachodniego do wschodniego (90° to kalenica wschód–zachód jak na Rzucie).
    * Teren pod domem i tarasami jest wyrównany z `wyrownanie.margines` m zapasu, a dalej łagodnie przechodzi
-   * w teren z NMT na szerokości `wyrownanie.skarpa` m.
+   * w teren z NMT na szerokości `wyrownanie.skarpa` m. Drzew nie ma w obrysie domu i tarasów ani bliżej niż
+   * `buforDrzew` m od niego.
    */
-  posadowienie: { wschod: number; polnoc: number; obrot: number; wyrownanie: { margines: number; skarpa: number } };
+  posadowienie: {
+    wschod: number;
+    polnoc: number;
+    obrot: number;
+    wyrownanie: { margines: number; skarpa: number };
+    buforDrzew: number;
+  };
   obrys: { dlugosc: number; szerokosc: number };
   sciany: { grubosc: number };
   /** `nadTerenem`: ±0,00 parteru nad wyrównanym terenem pod domem i tarasami. */
@@ -230,6 +237,7 @@ export function wczytajParametry(dane: unknown): Parametry {
         margines: c.liczba("posadowienie.wyrownanie.margines", "nieujemna"),
         skarpa: c.liczba("posadowienie.wyrownanie.skarpa"),
       },
+      buforDrzew: c.liczba("posadowienie.buforDrzew", "nieujemna"),
     },
     obrys: { dlugosc: c.liczba("obrys.dlugosc"), szerokosc: c.liczba("obrys.szerokosc") },
     sciany: { grubosc: c.liczba("sciany.grubosc") },

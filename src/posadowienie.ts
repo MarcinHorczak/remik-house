@@ -1,5 +1,5 @@
 import type { Bryla } from "./bryla";
-import { srodekKomorki, wWielokacie, wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
+import { odlegloscOdWielokata, srodekKomorki, wWielokacie, wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
 import type { Parametry } from "./parametry";
 import type { PunktRzutu, Taras } from "./tarasy";
 
@@ -105,19 +105,4 @@ function wyrownaj(
     }
   }
   return teren;
-}
-
-/** Odległość punktu od wielokąta: 0 wewnątrz, poza nim odległość od najbliższej krawędzi. */
-function odlegloscOdWielokata(punkt: Punkt2180, wielokat: Punkt2180[]): number {
-  if (wWielokacie(punkt, wielokat)) return 0;
-  const [px, py] = punkt;
-  let min = Infinity;
-  for (let i = 0, j = wielokat.length - 1; i < wielokat.length; j = i++) {
-    const [ax, ay] = wielokat[j]!;
-    const [bx, by] = wielokat[i]!;
-    const [vx, vy] = [bx - ax, by - ay];
-    const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)));
-    min = Math.min(min, Math.hypot(px - ax - t * vx, py - ay - t * vy));
-  }
-  return min;
 }

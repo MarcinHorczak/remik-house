@@ -2,7 +2,8 @@
   "zrodla": {
     "granica": "ULDK GUGiK, działka 247001_1.0003.1448",
     "teren": "NMT GUGiK z LiDAR (DTM_PL-KRON86-NH_TIFF), siatka 1 m",
-    "ortofotomapa": "Ortofotomapa GUGiK (HighResolution)"
+    "ortofotomapa": "Ortofotomapa GUGiK (HighResolution)",
+    "drzewa": "NMPT GUGiK z LiDAR (DSM_PL-KRON86-NH), siatka 0,5 m, na tle NMT; rodzaj z ortofotomap 2017-11 i 2022-04"
   },
   "dzialka": "247001_1.0003.1448",
   "uklad": "PL-1992 (EPSG:2180): [wschód, północ] w metrach; wysokości PL-KRON86-NH",
@@ -57,5 +58,10 @@
     "plik": "ortofotomapa.jpg",
     "szerokosc": 4096,
     "wysokosc": 4096
+  },
+  "drzewa": {
+    "plik": "drzewa.json",
+    "format": "[wschód, północ, wysokość nad terenem, promień korony] w metrach, rodzaj: iglaste albo lisciaste",
+    "liczba": 2979
   }
 }

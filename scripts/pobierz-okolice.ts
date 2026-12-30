@@ -1,13 +1,19 @@
 /**
  * Jednorazowy skrypt danych Okolicy, uruchamiany lokalnie: `npm run okolica`.
  *
- * Pobiera z GUGiK granicę Działki (ULDK), numeryczny model terenu z LiDAR (NMT, siatka 1 m)
- * i ortofotomapę dla Okolicy w promieniu 200 m od granic Działki i zapisuje je w model/okolica/
- * jako statyczne pliki. Strona korzysta tylko z tych plików, bez łączenia się z API.
+ * Pobiera z GUGiK granicę Działki (ULDK), numeryczny model terenu z LiDAR (NMT, siatka 1 m),
+ * ortofotomapę i numeryczny model pokrycia terenu (NMPT, siatka 0,5 m) dla Okolicy w promieniu 200 m
+ * od granic Działki. Z NMPT wykrywa drzewa, a ich rodzaj (iglaste albo liściaste) rozpoznaje z archiwalnych
+ * ortofotomap: jesiennej i bezlistnej. Wynik zapisuje w model/okolica/ jako statyczne pliki.
+ * Strona korzysta tylko z tych plików, bez łączenia się z API.
  *
  * Każde uruchomienie dla tych samych danych GUGiK tworzy te same pliki.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
+import { okolica, wysokoscTerenu } from "../src/okolica.ts";
+import { odczytajPng } from "./png.ts";
+import { rozpoznajRodzaje } from "./rodzajDrzew.ts";
+import { wykryjDrzewa, type Nmpt } from "./wykrywanieDrzew.ts";
 
 const DZIALKA = "247001_1.0003.1448";
 /** Promień Okolicy od granic Działki, w metrach; prostokąt Okolicy obejmuje go z każdej strony. */
@@ -21,7 +27,13 @@ const KATALOG = new URL("../model/okolica/", import.meta.url);
 const ULDK = "https://uldk.gugik.gov.pl/";
 const NMT_WCS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WCS/DigitalTerrainModelFormatTIFF";
 const NMT_POKRYCIE = "DTM_PL-KRON86-NH_TIFF";
+const NMPT_WCS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMPT/GRID1/WCS/DigitalSurfaceModel";
+const NMPT_POKRYCIE = "DSM_PL-KRON86-NH";
 const ORTO_WMS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution";
+/** Archiwalne ortofotomapy z datą nalotu; daty to najbliższe dostępne nad Działką zdjęcia jesienne i bez liści. */
+const ORTO_ARCHIWUM_WMS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolutionTime";
+const ORTO_JESIEN = "2017-11-01";
+const ORTO_BEZ_LISCI = "2022-04-01";
 
 type Punkt = [wschod: number, polnoc: number];
 interface Zasieg {
@@ -106,6 +118,34 @@ function odczytajNmt(tiff: Buffer, z: Zasieg): { kolumny: number; wiersze: numbe
   return { kolumny, wiersze, wysokosci };
 }
 
+/**
+ * Odczytuje NMPT z siatki ESRI ASCII (image/x-aaigrid) zwracanej przez WCS GUGiK w odpowiedzi multipart.
+ * Sprawdza, że lewy dolny róg i rozmiar zgadzają się z zamówionym zasięgiem.
+ */
+function odczytajNmpt(odpowiedz: Buffer, z: Zasieg): Nmpt {
+  const tekst = odpowiedz.toString("latin1");
+  const naglowek = (klucz: string) => {
+    const wartosc = tekst.match(new RegExp(`^${klucz}\\s+(\\S+)`, "m"))?.[1];
+    if (wartosc === undefined) throw new Error(`NMPT: brak ${klucz} w odpowiedzi WCS: ${tekst.slice(0, 300)}`);
+    return Number(wartosc);
+  };
+  const [kolumny, wiersze, krok] = [naglowek("ncols"), naglowek("nrows"), naglowek("cellsize")];
+  if (naglowek("xllcorner") !== z.zachod || naglowek("yllcorner") !== z.poludnie) {
+    throw new Error("NMPT: róg siatki nie zgadza się z zasięgiem Okolicy");
+  }
+  if (kolumny * krok !== z.wschod - z.zachod || wiersze * krok !== z.polnoc - z.poludnie) {
+    throw new Error(`NMPT: rozmiar ${kolumny} × ${wiersze} po ${krok} m nie zgadza się z zasięgiem Okolicy`);
+  }
+  const poczatek = tekst.indexOf("\n", tekst.search(/^cellsize/m));
+  const koniec = tekst.indexOf("--wcs", poczatek);
+  const wartosci = tekst.slice(poczatek, koniec < 0 ? undefined : koniec).trim().split(/\s+/).map(Number);
+  if (wartosci.length !== kolumny * wiersze) throw new Error(`NMPT: odczytano ${wartosci.length} z ${kolumny * wiersze} wartości`);
+  for (const h of wartosci) {
+    if (!(h > 0 && h < 2000)) throw new Error(`NMPT: nieprawidłowa wysokość ${h}`);
+  }
+  return { zachod: z.zachod, polnoc: z.polnoc, kolumny, wiersze, krok, wysokosci: Float32Array.from(wartosci) };
+}
+
 const granica = await granicaDzialki(DZIALKA);
 const zasieg = zasiegOkolicy(granica);
 const { zachod, poludnie, wschod, polnoc } = zasieg;
@@ -127,11 +167,39 @@ const ortofotomapa = await pobierz(
 );
 if (ortofotomapa.toString("latin1", 0, 2) !== "\xff\xd8") throw new Error("Ortofotomapa: WMS nie zwrócił obrazu JPEG");
 
+const nmpt = odczytajNmpt(
+  await pobierz(
+    `${NMPT_WCS}?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=${NMPT_POKRYCIE}&FORMAT=image/x-aaigrid` +
+      `&SUBSET=x(${zachod},${wschod})&SUBSET=y(${poludnie},${polnoc})`,
+  ),
+  zasieg,
+);
+const teren = okolica({ zasieg, granica, teren: { kolumny: nmt.kolumny, wiersze: nmt.wiersze, krok: 1 } }, nmt.wysokosci);
+/** Archiwalna ortofotomapa Okolicy z danego miesiąca jako PNG po 0,5 m/px. */
+const archiwalna = async (data: string) =>
+  odczytajPng(
+    await pobierz(
+      `${ORTO_ARCHIWUM_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Image&STYLES=&SRS=EPSG:2180` +
+        `&BBOX=${zachod},${poludnie},${wschod},${polnoc}&WIDTH=${(wschod - zachod) * 2}&HEIGHT=${(polnoc - poludnie) * 2}` +
+        `&FORMAT=image/png&TIME=${data}T00:00:00.000Z`,
+    ),
+  );
+const wykryte = wykryjDrzewa(nmpt, (e, n) => wysokoscTerenu(teren, [e, n]));
+const rodzaje = rozpoznajRodzaje(wykryte, { jesien: await archiwalna(ORTO_JESIEN), bezLisci: await archiwalna(ORTO_BEZ_LISCI) }, zasieg);
+const drzewa = wykryte.map(([e, n, wysokosc, promien], i) => [
+  Math.round(e * 100) / 100,
+  Math.round(n * 100) / 100,
+  Math.round(wysokosc * 10) / 10,
+  Math.round(promien * 10) / 10,
+  rodzaje[i]!,
+]);
+
 const opis = {
   zrodla: {
     granica: `ULDK GUGiK, działka ${DZIALKA}`,
     teren: `NMT GUGiK z LiDAR (${NMT_POKRYCIE}), siatka 1 m`,
     ortofotomapa: "Ortofotomapa GUGiK (HighResolution)",
+    drzewa: `NMPT GUGiK z LiDAR (${NMPT_POKRYCIE}), siatka 0,5 m, na tle NMT; rodzaj z ortofotomap ${ORTO_JESIEN.slice(0, 7)} i ${ORTO_BEZ_LISCI.slice(0, 7)}`,
   },
   dzialka: DZIALKA,
   uklad: "PL-1992 (EPSG:2180): [wschód, północ] w metrach; wysokości PL-KRON86-NH",
@@ -145,10 +213,20 @@ const opis = {
     krok: 1,
   },
   ortofotomapa: { plik: "ortofotomapa.jpg", szerokosc: szerokoscPx, wysokosc: wysokoscPx },
+  drzewa: {
+    plik: "drzewa.json",
+    format: "[wschód, północ, wysokość nad terenem, promień korony] w metrach, rodzaj: iglaste albo lisciaste",
+    liczba: drzewa.length,
+  },
 };
 
 mkdirSync(KATALOG, { recursive: true });
 writeFileSync(new URL("okolica.json", KATALOG), `${JSON.stringify(opis, null, 2)}\n`);
 writeFileSync(new URL("teren.bin", KATALOG), new Uint8Array(nmt.wysokosci.buffer));
 writeFileSync(new URL("ortofotomapa.jpg", KATALOG), ortofotomapa);
-console.log(`Zapisano model/okolica/: okolica.json, teren.bin (${nmt.kolumny} × ${nmt.wiersze}), ortofotomapa.jpg (${szerokoscPx} × ${wysokoscPx} px)`);
+writeFileSync(new URL("drzewa.json", KATALOG), `[\n${drzewa.map((d) => JSON.stringify(d)).join(",\n")}\n]\n`);
+console.log(
+  `Zapisano model/okolica/: okolica.json, teren.bin (${nmt.kolumny} × ${nmt.wiersze}), ` +
+    `ortofotomapa.jpg (${szerokoscPx} × ${wysokoscPx} px), drzewa.json (${drzewa.length} drzew, ` +
+    `iglastych ${rodzaje.filter((r) => r === "iglaste").length})`,
+);

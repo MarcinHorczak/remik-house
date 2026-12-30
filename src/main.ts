@@ -15,6 +15,8 @@ import {
 import opisOkolicy from "../model/okolica/okolica.json";
 import ortofotomapaUrl from "../model/okolica/ortofotomapa.jpg";
 import terenUrl from "../model/okolica/teren.bin?url";
+import plikDrzew from "../model/okolica/drzewa.json";
+import { drzewaPozaDomem, type Drzewo } from "./drzewa";
 import { okolica } from "./okolica";
 import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
@@ -218,7 +220,9 @@ try {
   ]);
   ortofotomapa.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const o = okolica(opisOkolicy, new Float32Array(terenBin));
-  scena.add(scenaOkolicy(o, posadowienie(parametry, b, o), ortofotomapa));
+  const d = posadowienie(parametry, b, o);
+  const drzewa = drzewaPozaDomem(plikDrzew as Drzewo[], d.obrysy, parametry.posadowienie.buforDrzew);
+  scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa));
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));

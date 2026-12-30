@@ -6,7 +6,8 @@
     "wyrownanie": {
       "margines": 1.0,
       "skarpa": 3.0
-    }
+    },
+    "buforDrzew": 2.0
   },
   "obrys": {
     "dlugosc": 12.0,
