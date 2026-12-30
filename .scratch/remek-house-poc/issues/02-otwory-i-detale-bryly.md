@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Pierwsza bryła domu pod publicznym linkiem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Okna i drzwi parteru zgadzają się z Rzutem parteru (ściana, położenie, szerokość), łącznie z wejściem od północy i przeszkleniami na tarasy.
-- [ ] Szczyt wschodni ma dwa wysokie okna, szczyt zachodni jedno.
-- [ ] Okna dachowe leżą w połaciach zgodnie z Rzutem poddasza.
-- [ ] Okap ma ok. 0,5 m wzdłuż ścian i ok. 0,4 m przy szczytach, z podbitką.
-- [ ] Szczyty mają ozdobny wiązar, a komin stoi w północnej połaci nad kominkiem.
-- [ ] Przesunięcie okna w parametrach przesuwa otwór w Modelu.
+- [x] Okna i drzwi parteru zgadzają się z Rzutem parteru (ściana, położenie, szerokość), łącznie z wejściem od północy i przeszkleniami na tarasy.
+- [x] Szczyt wschodni ma dwa wysokie okna, szczyt zachodni jedno.
+- [x] Okna dachowe leżą w połaciach zgodnie z Rzutem poddasza.
+- [x] Okap ma ok. 0,5 m wzdłuż ścian i ok. 0,4 m przy szczytach, z podbitką.
+- [x] Szczyty mają ozdobny wiązar, a komin stoi w północnej połaci nad kominkiem.
+- [x] Przesunięcie okna w parametrach przesuwa otwór w Modelu.

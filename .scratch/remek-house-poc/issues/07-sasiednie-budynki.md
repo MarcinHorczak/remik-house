@@ -10,3 +10,4 @@
 - [ ] Budynki z LOD2 mają kształty dachów, a pozostałe są bryłami o wysokości z NMPT.
 - [ ] Budynki stoją na terenie, bez zawieszenia nad nim i bez zapadania się w nim.
 - [ ] Budynki są szare i bez tekstur.
+- [ ] Na telefonie strona nadal płynnie reaguje na obracanie, mimo wszystkich budynków w promieniu 200 m.

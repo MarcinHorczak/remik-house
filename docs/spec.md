@@ -4,7 +4,7 @@ Pojęcia pisane wielką literą (Model, Działka, Okolica, Dojazd, Klient, Uwaga
 
 ## Cel
 
-Interaktywna, trójwymiarowa symulacja **jednego** planowanego domu typu nowoczesna stodoła, stojącego na Działce **247001_1.0003.1472** (Mysłowice, obręb Dziećkowice), razem z Okolicą ok. 100 m w każdą stronę.
+Interaktywna, trójwymiarowa symulacja **jednego** planowanego domu typu nowoczesna stodoła, stojącego na Działce **247001_1.0003.1448** (Mysłowice, obręb Dziećkowice), razem z Okolicą w promieniu 200 m.
 
 - To POC: publiczny link bez logowania i bez hasła.
 - Interfejs tylko po polsku. Model działa na komputerze i na telefonie.
@@ -55,29 +55,37 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
 
 ## Ustawienie na Działce
 
-- Działka ma ok. 2 420 m² i kształt wydłużonego czworokąta, ok. 35 × 55–60 m. Dłuższa oś biegnie z północnego wschodu na południowy zachód.
+- Działka ma ok. 2 360 m².
+  - Główna część to czworokąt ok. 35 × 65 m. Dłuższa oś biegnie z południowego zachodu na północny wschód (ok. 35°).
+  - Od północnego wschodu odchodzi wąski klin Działki: ok. 6 m szerokości przy głównej części i ok. 36 m długości. Dochodzi do ul. Długiej.
+- Sąsiedztwo:
+  - od południowego zachodu działka 1472 ze stromym, zalesionym stokiem (do ok. 259,7 m n.p.m.);
+  - od północnego zachodu domy sąsiadów.
 - Teren według NMT z GUGiK:
-  - narożnik południowy: ok. 259,7 m n.p.m.;
-  - środek oraz narożniki zachodni i wschodni: ok. 251–253 m.
-  - Południowa część to stromy, zalesiony stok. Północna część jest prawie płaska.
-- Dom stoi na płaskiej, dolnej (północnej) części Działki.
+  - narożnik południowy: ok. 252,9 m n.p.m.;
+  - narożnik zachodni: ok. 246,6 m;
+  - narożnik północny: ok. 244,4 m;
+  - narożnik wschodni: ok. 245,6 m;
+  - koniec klina przy ul. Długiej: ok. 242,9 m.
+  - Działka opada równomiernie z południa na północ, o ok. 8–9 m na długości (ok. 13%). Nie ma na niej płaskiej części.
+- Dom stoi w północno-wschodniej połowie głównej części Działki, blisko klina dojazdowego.
 - Kalenica biegnie równolegle do granic Działki (ok. 125°/305°). Taras jest od południowego zachodu.
-- Zalesiony stok od południa zostaje za domem razem z prawdziwymi drzewami.
+- Zalesiony stok na sąsiedniej działce od południowego zachodu jest widoczny za domem, razem z prawdziwymi drzewami.
 - Na Działce:
   - drzewa w obrysie domu i tarasów, z buforem 2 m, są usunięte; pozostałe drzewa zostają;
-  - w granicach Działki zamiast zdjęcia lotniczego jest trawnik;
+  - w granicach Działki widać zdjęcie lotnicze, tak jak w Okolicy (bez trawnika);
   - granica Działki jest zaznaczona na terenie.
 - Ogrodzenie, podjazd i reszta zagospodarowania dojdą później.
 
 ## Dojazd
 
 - Droga z kruszywa szerokości 5 m.
-- Zaczyna się w najbardziej wysuniętym na południe punkcie Działki i biegnie wzdłuż granicy południowo-zachodniej.
-- Dalszy przebieg do ul. Długiej jest przybliżony i można go później dopracować.
+- Dojazd prowadzi z ul. Długiej wąskim klinem Działki od północnego wschodu do domu.
+- Przebieg jest parametrem i można go później dopracować.
 
 ## Okolica
 
-Obszar ok. 200 × 200 m wokół Działki.
+Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
 
 - **Teren**: numeryczny model terenu z LiDAR (GUGiK). Stok jest pokazany dokładnie według danych, bez upiększania.
 - **Zdjęcie lotnicze**: ortofotomapa nałożona na teren.
@@ -100,6 +108,7 @@ Obszar ok. 200 × 200 m wokół Działki.
 - **Słońce**: suwak daty i godziny z prawdziwym położeniem słońca dla Działki i z cieniami.
 - **Przełączanie trybów**: między Orbitą, Punktami widokowymi i Spacerem.
 - **Widok startowy**: ujęcie z miejsca zdjęcia, skierowane na dom.
+- **Bez tytułu na ekranie**: Model nie ma nad sobą żadnego napisu z tytułem (np. „Dom na Działce”) w rogu ekranu. Tytuł może zostać tylko na karcie przeglądarki.
 - **Realizm**: umiarkowany. Prawdziwe materiały (tekstury blachy, deski i tynku), cienie i niebo, bez fotorealistycznego renderingu. Na telefonie jakość automatycznie spada.
 
 ## Technika

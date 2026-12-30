@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 (Otwory i detale bryły), 03 (Tarasy)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Dach ma teksturę blachy na rąbek w kolorze grafitowym, z rynnami i rurami spustowymi.
-- [ ] Ściany mają biały tynk, a fragment ściany południowej i szczyty pionową deskę.
-- [ ] Stolarka jest grafitowa, podesty i słupy tarasów drewniane.
-- [ ] Zmiana koloru lub materiału w parametrach zmienia wygląd Modelu.
-- [ ] Na telefonie strona nadal płynnie reaguje na obracanie.
+- [x] Dach ma teksturę blachy na rąbek w kolorze grafitowym, z rynnami i rurami spustowymi.
+- [x] Ściany mają biały tynk, a fragment ściany południowej i szczyty pionową deskę.
+- [x] Stolarka jest grafitowa, podesty i słupy tarasów drewniane.
+- [x] Zmiana koloru lub materiału w parametrach zmienia wygląd Modelu.
+- [x] Na telefonie strona nadal płynnie reaguje na obracanie.

@@ -6,10 +6,10 @@ Do opublikowania potrzebne jest publiczne repozytorium na GitHubie, które zakł
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Plik parametrów zawiera wymiary obrysu, wysokość parteru, strop, ściankę kolankową i kąt dachu (wartości ze specyfikacji).
-- [ ] Bryła ma wymiary 12,00 × 7,40 m, kalenicę wzdłuż dłuższej osi i dach 45° z kalenicą ok. 8 m nad ±0,00.
-- [ ] Orbita działa myszą: obracanie, przybliżanie, przesuwanie.
-- [ ] Zmiana kąta dachu w parametrach i ponowna publikacja zmieniają bryłę pod linkiem.
-- [ ] Strona działa pod publicznym adresem GitHub Pages bez logowania.
+- [x] Plik parametrów zawiera wymiary obrysu, wysokość parteru, strop, ściankę kolankową i kąt dachu (wartości ze specyfikacji).
+- [x] Bryła ma wymiary 12,00 × 7,40 m, kalenicę wzdłuż dłuższej osi i dach 45° z kalenicą ok. 8 m nad ±0,00.
+- [x] Orbita działa myszą: obracanie, przybliżanie, przesuwanie.
+- [x] Zmiana kąta dachu w parametrach i ponowna publikacja zmieniają bryłę pod linkiem.
+- [x] Strona działa pod publicznym adresem GitHub Pages bez logowania.

@@ -27,11 +27,11 @@ Działka ewidencyjna, na której ma stanąć dom.
 _Avoid_: parcela, posesja, teren
 
 **Okolica**:
-Obszar ok. 100 m w każdą stronę od **Działki**: rzeczywisty teren, zdjęcie lotnicze i sąsiednie budynki.
+Obszar w promieniu 200 m od **Działki**: rzeczywisty teren, zdjęcie lotnicze i sąsiednie budynki.
 _Avoid_: otoczenie, sąsiedztwo, kontekst
 
 **Dojazd**:
-Planowana droga do **Działki**, która jeszcze nie istnieje w danych o **Okolicy**. Biegnie wzdłuż południowo-zachodniej granicy od ul. Długiej.
+Planowana droga z ul. Długiej do domu na **Działce**, której jeszcze nie ma w danych o **Okolicy**.
 _Avoid_: droga, wjazd, podjazd
 
 **Punkt widokowy**:

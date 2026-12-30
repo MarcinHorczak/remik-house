@@ -4,9 +4,9 @@
 
 **Blocked by:** 01 (Pierwsza bryła domu pod publicznym linkiem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Taras południowy ma obrys zgodny z Rzutem parteru i nie ma zadaszenia.
-- [ ] Taras wschodni ma 2,05 × 6,80 m i dach jednospadowy na 4 słupach z zastrzałami.
-- [ ] Podesty leżą 0,30 m nad terenem i mają schodki.
-- [ ] Obrysy tarasów są dostępne jako dane dla innych elementów, np. do usuwania drzew w ticketcie 06.
+- [x] Taras południowy ma obrys zgodny z Rzutem parteru i nie ma zadaszenia.
+- [x] Taras wschodni ma 2,05 × 6,80 m i dach jednospadowy na 4 słupach z zastrzałami.
+- [x] Podesty leżą 0,30 m nad terenem i mają schodki.
+- [x] Obrysy tarasów są dostępne jako dane dla innych elementów, np. do usuwania drzew w ticketcie 06.
