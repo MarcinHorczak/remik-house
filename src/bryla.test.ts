@@ -113,6 +113,35 @@ describe("okapy", () => {
     }
   });
 
+  it("połacie mają otwory na okna dachowe, a poza nimi są pełne", () => {
+    const b = bryla(zPliku);
+    const przykrywa = (x: number, z: number) =>
+      b.polacieZOtworami.some((pas) => {
+        const zs = pas.przekroj.map(([z]) => z);
+        return Math.abs(x - (pas.srodekX ?? 0)) < pas.dlugosc / 2 && z > Math.min(...zs) && z < Math.max(...zs);
+      });
+
+    for (const o of b.oknaDachowe) expect(przykrywa(o.srodek[0], o.srodek[2])).toBe(false);
+    // Pod oknem dachowym sypialni północnym, bliżej okapu, i na krawędziach okapu przy szczytach.
+    expect(przykrywa(1.95 - 6, -3.6)).toBe(true);
+    expect(przykrywa(-6.3, 4)).toBe(true);
+    expect(przykrywa(6.3, -0.1)).toBe(true);
+  });
+
+  it("dwa okna dachowe jedno nad drugim w tej samej połaci mają osobne otwory", () => {
+    const nad = { ...zPliku.oknaDachowe[0]!, nazwa: "okno nad", srodek: 2.1, odSciany: 2.9, dlugosc: 1.0 };
+    const b = bryla({ ...zPliku, oknaDachowe: [zPliku.oknaDachowe[0]!, nad] });
+    const przykrywa = (x: number, z: number) =>
+      b.polacieZOtworami.some((pas) => {
+        const zs = pas.przekroj.map(([z]) => z);
+        return Math.abs(x - (pas.srodekX ?? 0)) < pas.dlugosc / 2 && z > Math.min(...zs) && z < Math.max(...zs);
+      });
+
+    for (const o of b.oknaDachowe) expect(przykrywa(o.srodek[0], o.srodek[2])).toBe(false);
+    // Między oknami połać jest pełna.
+    expect(przykrywa(2.0 - 6, -(3.7 - 2.15))).toBe(true);
+  });
+
   it("mają podbitkę od lica ściany do krawędzi okapu po obu stronach i przy obu szczytach", () => {
     const b = bryla(zPliku);
 

@@ -4,9 +4,9 @@
 
 **Blocked by:** 13 (Wnętrza parteru)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Schodami da się wejść na poddasze w trybie Spaceru.
-- [ ] Ściany działowe i meble zgadzają się z Rzutem poddasza.
-- [ ] Skosy mają krokwie, jętki i obicie z desek. Okna dachowe i okna w szczytach wpuszczają światło.
-- [ ] Kamera nie wchodzi tam, gdzie skos jest niższy niż ok. 1,6 m.
+- [x] Schodami da się wejść na poddasze w trybie Spaceru.
+- [x] Ściany działowe i meble zgadzają się z Rzutem poddasza.
+- [x] Skosy mają krokwie, jętki i obicie z desek. Okna dachowe i okna w szczytach wpuszczają światło.
+- [x] Kamera nie wchodzi tam, gdzie skos jest niższy niż ok. 1,6 m.

@@ -26,6 +26,7 @@ import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
 import { parter, type Parter, type StopienSchodow } from "./parter";
+import { poddasze, type Poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
 import { celOrbity, SRODEK_DOMU, STEROWANIE_ORBITY, type Tryb } from "./tryby";
@@ -427,12 +428,19 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): T
   return grupa;
 }
 
+/** Okno dachowe: rama dookoła i szyba w środku, przez którą (z otworem w połaci) wpada światło na poddasze. */
 function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   const grupa = new THREE.Group();
-  grupa.add(prostopadloscian([-o.szerokosc / 2, 0, -o.dlugosc / 2], [o.szerokosc / 2, 0.08, o.dlugosc / 2], material.stolarka));
-  grupa.add(
-    prostopadloscian([-o.szerokosc / 2 + 0.06, 0.08, -o.dlugosc / 2 + 0.06], [o.szerokosc / 2 - 0.06, 0.09, o.dlugosc / 2 - 0.06], material.szyby),
-  );
+  const [sx, sz, rama] = [o.szerokosc / 2, o.dlugosc / 2, 0.06];
+  for (const [od, d] of [
+    [[-sx, -sz], [sx, -sz + rama]],
+    [[-sx, sz - rama], [sx, sz]],
+    [[-sx, -sz + rama], [-sx + rama, sz - rama]],
+    [[sx - rama, -sz + rama], [sx, sz - rama]],
+  ] as const) {
+    grupa.add(prostopadloscian([od[0], 0, od[1]], [d[0], 0.08, d[1]], material.stolarka));
+  }
+  grupa.add(prostopadloscian([-sx + rama, 0.07, -sz + rama], [sx - rama, 0.08, sz - rama], material.szyby));
   grupa.position.set(...o.srodek);
   // Na połaci północnej spadek opada ku −z, na południowej ku +z.
   grupa.rotation.x = (o.strona * o.nachylenie * Math.PI) / 180;
@@ -459,10 +467,29 @@ function wnetrza(w: Parter): THREE.Group {
   const sufit = (material.sciany as THREE.MeshLambertMaterial).clone();
   sufit.color.multiplyScalar(0.35);
   sufit.emissive = new THREE.Color(0xa4a4a0);
-  grupa.add(prostopadloscian(w.strop.od, w.strop.do, sufit));
+  for (const s of w.strop) grupa.add(prostopadloscian(s.od, s.do, sufit));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
   for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
+  return grupa;
+}
+
+/** Wnętrza poddasza: ściany działowe pod skosy, drzwi, podłoga, meble, schody z barierką i skosy z krokwiami i jętkami. */
+function wnetrzaPoddasza(w: Poddasze): THREE.Group {
+  const grupa = new THREE.Group();
+  for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
+  for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
+  for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
+  for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
+  for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
+  grupa.add(prostopadloscian(w.sciankaSchodow.od, w.sciankaSchodow.do, material.sciany));
+  for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
+  for (const k of w.kliny) grupa.add(siatka(k, material.sciany));
+  // Obicie od spodu oświetla głównie światło nieba; jak strop parteru dostaje trochę świecenia, żeby deska nie była szara.
+  const obicie = (material.obicieSkosow as THREE.MeshLambertMaterial).clone();
+  obicie.emissive = new THREE.Color(obicie.color).multiplyScalar(0.25);
+  for (const pas of w.obicie) grupa.add(siatka(pas, obicie));
+  for (const belkaDachu of [...w.krokwie, ...w.jetki]) grupa.add(belka(belkaDachu, material.krokwie));
   return grupa;
 }
 
@@ -538,7 +565,7 @@ try {
       ),
     );
   }
-  for (const polac of b.polacie) scena.add(siatka(polac, material.dach));
+  for (const pas of b.polacieZOtworami) scena.add(siatka(pas, material.dach));
   for (const podbitka of b.podbitki) scena.add(siatka(podbitka, material.podbitka));
   for (const r of [...b.rynny, ...b.rurySpustowe]) scena.add(rura(r, material.rynny));
   for (const o of b.oknaDachowe) scena.add(oknoDachowe(o));
@@ -547,6 +574,8 @@ try {
   for (const t of b.tarasy) scena.add(taras(t));
   const wn = parter(parametry, b);
   scena.add(wnetrza(wn));
+  const pd = poddasze(parametry, b);
+  scena.add(wnetrzaPoddasza(pd));
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
   const [terenBin, ortofotomapa] = await Promise.all([
     fetch(terenUrl).then((odpowiedz) => {
@@ -571,8 +600,8 @@ try {
   );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
-  // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach, po parterze (wchodzi się przez otwory z przejściem) i w granicach Okolicy, ale nie przez ściany i budynki.
-  const domSpaceru = opisDomu(parametry, b, wn);
+  // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach, po parterze (wchodzi się przez otwory z przejściem), schodami na poddasze i w granicach Okolicy, ale nie przez ściany i budynki.
+  const domSpaceru = opisDomu(parametry, b, wn, pd);
   const { zachod, poludnie, wschod, polnoc } = o.zasieg;
   swiat = swiatSpaceru({
     teren: (x, z) => wysokoscTerenu(o, d.doSwiata([x, z]), d.teren) - d.poziomZero,
@@ -580,6 +609,7 @@ try {
     przeszkody: [...domSpaceru.przeszkody, ...budynki.map((budynek) => budynek.obrys.map(d.zeSwiata))],
     podesty: domSpaceru.podesty,
     stropy: domSpaceru.stropy,
+    skosy: domSpaceru.skosy,
   });
   // Strona otwiera się w Orbicie z Widoku startowego, czyli z narożnika wschodniego Działki.
   start = widokStartowy(parametry.widokStartowy, o, d);

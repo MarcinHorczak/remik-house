@@ -16,14 +16,15 @@ const zmien = (zmiana: (dane: Record<string, any>) => void) => {
 describe("schody na parterze", () => {
   const { schody } = parter(zPliku, bryla(zPliku));
 
-  it("mają równe stopnie, na które się wchodzi, i kończą się na stropie", () => {
+  it("mają równe stopnie, na które się wchodzi, a ostatnie podniesienie prowadzi na podłogę poddasza", () => {
     // 2 biegi po 7 stopni i 4 zabiegowe; 19. podniesienie prowadzi na poddasze, 3,00 m nad ±0,00.
     expect(schody).toHaveLength(18);
     expect(schody[0]!.wierzch).toBeCloseTo(3 / 19);
     for (const [i, s] of schody.slice(1).entries()) {
-      expect(s.wierzch - schody[i]!.wierzch).toBeLessThanOrEqual(NAJWYZSZY_STOPIEN);
+      expect(s.wierzch - schody[i]!.wierzch).toBeCloseTo(3 / 19);
     }
-    expect(schody.at(-1)!.wierzch).toBe(zPliku.parter.wysokoscWSwietle);
+    expect(3 - schody.at(-1)!.wierzch).toBeCloseTo(3 / 19);
+    expect(3 / 19).toBeLessThanOrEqual(NAJWYZSZY_STOPIEN);
   });
 
   it("zaczynają się od północy w biegu wschodnim, a kończą od północy w biegu zachodnim", () => {

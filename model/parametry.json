@@ -72,6 +72,45 @@
       { "nazwa": "szafka RTV w salonie", "rodzaj": "szafka", "od": [4.98, 4.85], "do": [5.33, 6.75] }
     ]
   },
+  "poddasze": {
+    "scianyDzialowe": [
+      { "nazwa": "sypialnia–schody i korytarz", "od": [3.025, 0.35], "do": [3.025, 7.05], "grubosc": 0.13 },
+      { "nazwa": "korytarz–schowek", "od": [3.025, 2.27], "do": [8.07, 2.27], "grubosc": 0.12 },
+      { "nazwa": "szafy–schowek", "od": [4.84, 0.35], "do": [4.84, 2.27], "grubosc": 0.12 },
+      { "nazwa": "schody–WC", "od": [4.84, 4.06], "do": [4.84, 7.05], "grubosc": 0.12 },
+      { "nazwa": "korytarz–WC", "od": [4.84, 4.12], "do": [8.07, 4.12], "grubosc": 0.12 },
+      { "nazwa": "WC–schowek południowy", "od": [4.84, 5.45], "do": [8.07, 5.45], "grubosc": 0.12 },
+      { "nazwa": "korytarz i WC–biblioteczka", "od": [8.07, 0.35], "do": [8.07, 7.05], "grubosc": 0.13 }
+    ],
+    "drzwi": [
+      { "nazwa": "drzwi sypialni", "sciana": "sypialnia–schody i korytarz", "srodek": 3.39, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "poludnie", "otwieraDo": "zachod" } },
+      { "nazwa": "drzwi WC", "sciana": "korytarz–WC", "srodek": 6.6, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "wschod", "otwieraDo": "poludnie" } },
+      { "nazwa": "drzwi biblioteczki", "sciana": "korytarz i WC–biblioteczka", "srodek": 3.39, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "poludnie", "otwieraDo": "wschod" } }
+    ],
+    "meble": [
+      { "nazwa": "łóżko", "rodzaj": "lozko", "od": [1.15, 0.38], "do": [2.6, 2.45], "tyl": "polnoc", "wysokosc": 0.55 },
+      { "nazwa": "szafka nocna zachodnia", "rodzaj": "szafka", "od": [0.7, 0.38], "do": [1.1, 0.78], "wysokosc": 0.45 },
+      { "nazwa": "szafka nocna wschodnia", "rodzaj": "szafka", "od": [2.62, 0.38], "do": [2.95, 0.78], "wysokosc": 0.45 },
+      { "nazwa": "szafa w sypialni", "rodzaj": "szafa", "od": [2.45, 4.1], "do": [2.955, 5.3] },
+      { "nazwa": "biurko w sypialni", "rodzaj": "stol", "od": [0.55, 6.15], "do": [1.8, 6.7] },
+      { "nazwa": "krzesło w sypialni", "rodzaj": "krzeslo", "od": [0.95, 5.65], "do": [1.35, 6.05], "tyl": "polnoc" },
+      { "nazwa": "szafa w korytarzu zachodnia", "rodzaj": "szafa", "od": [3.09, 2.33], "do": [4.78, 2.82] },
+      { "nazwa": "szafa w korytarzu wschodnia", "rodzaj": "szafa", "od": [4.9, 2.33], "do": [7.6, 2.82] },
+      { "nazwa": "umywalka w WC", "rodzaj": "umywalka", "od": [4.91, 4.4], "do": [5.36, 5.0] },
+      { "nazwa": "WC na poddaszu", "rodzaj": "wc", "od": [7.43, 4.4], "do": [8.0, 4.8], "tyl": "wschod" },
+      { "nazwa": "szafa w biblioteczce północna", "rodzaj": "szafa", "od": [8.14, 2.1], "do": [8.7, 2.82] },
+      { "nazwa": "szafa w biblioteczce południowa", "rodzaj": "szafa", "od": [8.14, 4.0], "do": [8.7, 5.3] },
+      { "nazwa": "fotel", "rodzaj": "fotel", "od": [10.5, 1.8], "do": [11.3, 2.6], "tyl": "wschod" },
+      { "nazwa": "biurko w biblioteczce", "rodzaj": "stol", "od": [9.3, 6.15], "do": [10.8, 6.7] },
+      { "nazwa": "krzesło w biblioteczce", "rodzaj": "krzeslo", "od": [9.85, 5.65], "do": [10.25, 6.05], "tyl": "polnoc" }
+    ],
+    "barierka": { "wysokosc": 0.9, "grubosc": 0.05 },
+    "skosy": {
+      "obicie": 0.02,
+      "krokwie": { "przekroj": 0.12, "maksRozstaw": 0.9 },
+      "jetki": { "przekroj": 0.12, "nadPodloga": 2.6 }
+    }
+  },
   "strop": {
     "grubosc": 0.3
   },
@@ -407,6 +446,11 @@
       "kruszywo": {
         "kolor": "#a39d92",
         "faktura": "kruszywo"
+      },
+      "deskaSosnowa": {
+        "kolor": "#d6b383",
+        "faktura": "deska",
+        "rozstaw": 0.12
       }
     },
     "elementy": {
@@ -427,7 +471,9 @@
       "podloga": "deskaDebowa",
       "meble": "jasneDrewno",
       "tapicerka": "tkaninaSzara",
-      "ceramika": "biel"
+      "ceramika": "biel",
+      "obicieSkosow": "deskaSosnowa",
+      "krokwie": "drewnoKonstrukcyjne"
     }
   }
 }

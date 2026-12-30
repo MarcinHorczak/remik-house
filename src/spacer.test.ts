@@ -159,6 +159,7 @@ describe("Spacer po parterze", () => {
     for (let i = 0; i < kroki; i++) stopy = krok(swiat, stopy, ruch);
     return stopy;
   };
+  const poziomPoddasza = p.parter.wysokoscWSwietle + p.strop.grubosc;
 
   it("drzwiami wejściowymi wchodzi się po schodku z terenu do wiatrołapu", () => {
     const wWiatrolapie = idz(naRzucie(5.7, -3, teren), 45, [0, 0.1]);
@@ -174,6 +175,13 @@ describe("Spacer po parterze", () => {
     expect(wSalonie.y).toBeCloseTo(0);
   });
 
+  it("otwarte na zewnątrz skrzydło drzwi wejściowych zatrzymuje idącego wzdłuż ściany", () => {
+    // Skrzydło z zawiasem od zachodu (u = 5,25) otwiera się na północ, nad schodek.
+    const przedWejsciem = idz(naRzucie(4.5, -0.5, 0), 20, [0.1, 0]);
+
+    expect(przedWejsciem.x + p.obrys.dlugosc / 2).toBeLessThan(5.25);
+  });
+
   it("przez drzwi kotłowni się nie wchodzi, bo nie mają przejścia", () => {
     expect(v(idz(naRzucie(1.45, -2, teren), 40, [0, 0.1]))).toBeLessThan(0);
   });
@@ -183,11 +191,41 @@ describe("Spacer po parterze", () => {
     expect(v(idz(naRzucie(3.62, 3.6, 0), 20, [0, -0.1]))).toBeLessThan(2.4);
   });
 
-  it("schodami wchodzi się w górę, aż strop nad głową nie pozwala iść dalej", () => {
-    const naSchodach = idz(naRzucie(4.36, 3.6, 0), 60, [0, 0.1]);
+  it("schodami wchodzi się z holu na poddasze, do korytarza", () => {
+    const poBieguWschodnim = idz(naRzucie(4.36, 3.6, 0), 40, [0, 0.1]);
+    const naZabiegowych = idz(poBieguWschodnim, 15, [-0.1, 0]);
+    const naPoddaszu = idz(naZabiegowych, 40, [0, -0.1]);
 
-    expect(naSchodach.y).toBeGreaterThan(0.4);
-    expect(naSchodach.y + WYSOKOSC_OCZU).toBeLessThan(p.parter.wysokoscWSwietle - 0.15);
+    expect(naPoddaszu.y).toBeCloseTo(poziomPoddasza);
+    expect(v(naPoddaszu)).toBeLessThan(4);
+  });
+
+  it("z korytarza poddasza wchodzi się drzwiami do sypialni i biblioteczki, a barierka nie puszcza nad bieg wschodni", () => {
+    const wKorytarzu = naRzucie(6, 3.4, poziomPoddasza);
+    const u = (stopy: Stopy) => stopy.x + p.obrys.dlugosc / 2;
+
+    expect(u(idz(wKorytarzu, 50, [-0.1, 0]))).toBeLessThan(2.9);
+    expect(u(idz(wKorytarzu, 40, [0.1, 0]))).toBeGreaterThan(8.2);
+    const przyBarierce = idz(naRzucie(4.36, 3.4, poziomPoddasza), 20, [0, 0.1]);
+    expect(v(przyBarierce)).toBeLessThan(4.09);
+    expect(przyBarierce.y).toBeCloseTo(poziomPoddasza);
+    // Ściana WC zatrzymuje na poddaszu, choć na parterze pod nią jest salon, a drzwiami WC się wchodzi.
+    expect(v(idz(naRzucie(5.5, 3.4, poziomPoddasza), 20, [0, 0.1]))).toBeLessThan(4.06);
+    expect(v(idz(naRzucie(6.6, 3.4, poziomPoddasza), 20, [0, 0.1]))).toBeGreaterThan(4.3);
+  });
+
+  it("na poddaszu pod skos niższy niż ok. 1,6 m się nie wchodzi", () => {
+    // Spód krokwi: 7,20 m w kalenicy (ściany 3,50 + 3,70 przy 45°) minus obicie 0,02 i krokiew 0,12 w pionie;
+    // 1,6 m nad podłogą poddasza wypada 1,30 m od lica ściany północnej i 6,10 m od niego przy ścianie południowej.
+    const wBiblioteczce = naRzucie(9.5, 3.4, poziomPoddasza);
+    const podPolnocnym = idz(wBiblioteczce, 40, [0, -0.1]);
+    const podPoludniowym = idz(wBiblioteczce, 40, [0, 0.1]);
+
+    expect(v(podPolnocnym)).toBeGreaterThan(1.3);
+    expect(v(podPolnocnym)).toBeLessThan(1.75);
+    expect(v(podPoludniowym)).toBeLessThan(6.1);
+    expect(v(podPoludniowym)).toBeGreaterThan(5.65);
+    expect(podPolnocnym.y).toBeCloseTo(poziomPoddasza);
   });
 
   it("w meble się nie wchodzi", () => {

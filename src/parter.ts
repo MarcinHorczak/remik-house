@@ -1,5 +1,6 @@
-import type { Bryla, Prostopadloscian, ScianaBryly } from "./bryla";
-import type { ElementDomu, Mebel, Parametry, PunktRzutuParteru, Sciana, Skrzydlo, StronaSwiata } from "./parametry";
+import type { Bryla, Prostopadloscian, PunktSciany, ScianaBryly } from "./bryla";
+import type { DrzwiWewnetrzne, ElementDomu, Mebel, Parametry, PunktRzutuParteru, Sciana, ScianaDzialowa, Skrzydlo, StronaSwiata } from "./parametry";
+import type { Przeszkoda } from "./spacer";
 import type { PunktRzutu } from "./tarasy";
 
 /** Część bryły mebla albo innego elementu wnętrza z materiałem elementu domu. */
@@ -20,22 +21,38 @@ export interface StopienSchodow {
   wierzch: number;
 }
 
-/** Wnętrza parteru i schodek przed wejściem, w układzie lokalnym bryły (x na wschód, z na południe, y w górę od ±0,00). */
-export interface Parter {
+/** Ściany działowe z drzwiami i meble jednej kondygnacji, w układzie lokalnym bryły. */
+export interface Wnetrze {
   /** Ściany działowe jako płyty z otworami drzwi, do rysowania tak jak ściany zewnętrzne. */
   scianyDzialowe: ScianaBryly[];
   /** Ościeżnice drzwi w ścianach działowych. */
   oscieznice: Prostopadloscian[];
+  /** Otwarte skrzydła drzwi. */
+  skrzydla: CzescWnetrza[];
+  /** Ściany w rzucie z zakresem wysokości, bez przejść i drzwi: przez nie nie przechodzi się w Spacerze. */
+  scianyWRzucie: Przeszkoda[];
+  meble: MebelParteru[];
+}
+
+/** Kondygnacja, na której stoją ściany działowe i meble. */
+export interface Kondygnacja {
+  /** Podłoga nad ±0,00. */
+  poziom: number;
+  /** Wysokość w świetle nad podłogą w punkcie rzutu o współrzędnej z (np. pod skosem zależy od odległości od kalenicy). */
+  wysokosc(z: number): number;
+  /** Co jest nad kondygnacją, w komunikatach: „stropem”, „skosem”. */
+  sufit: string;
+}
+
+/** Wnętrza parteru i schodek przed wejściem, w układzie lokalnym bryły (x na wschód, z na południe, y w górę od ±0,00). */
+export interface Parter extends Wnetrze {
   /** Otwarte skrzydła drzwi wewnętrznych i przejść w ścianach zewnętrznych. */
   skrzydla: CzescWnetrza[];
-  /** Ściany zewnętrzne i działowe w rzucie, bez przejść i drzwi: przez nie nie przechodzi się w Spacerze. */
-  scianyWRzucie: PunktRzutu[][];
   podloga: Prostopadloscian;
-  /** Strop nad parterem: spód na wysokości parteru w świetle. */
-  strop: Prostopadloscian;
-  /** Stopnie od najniższego; ostatnie, które sięgałyby ponad strop, kończą się na nim. */
+  /** Strop nad parterem: spód na wysokości parteru w świetle, z otworem nad schodami. */
+  strop: Prostopadloscian[];
+  /** Stopnie od najniższego; ostatnie podniesienie prowadzi z najwyższego na podłogę poddasza. */
   schody: StopienSchodow[];
-  meble: MebelParteru[];
   /** Podest przed wejściem na wysokości ±0,00 i stopnie od najwyższego, każdy od terenu w górę. */
   przedWejsciem: Prostopadloscian[];
 }
@@ -87,17 +104,23 @@ function prostokatPasa({ os, poprzek: [c0, c1] }: PasSciany, a: number, b: numbe
 const ZNAK: Record<StronaSwiata, 1 | -1> = { polnoc: -1, poludnie: 1, wschod: 1, zachod: -1 };
 
 /** Skrzydło otwarte o 90°: przy zawiasie na końcu zakresu [a, b], prostopadle do pasa, po stronie `otwieraDo`. */
-function skrzydlo(pas: PasSciany, [a, b]: [number, number], s: Skrzydlo, wysokosc: number): Prostopadloscian {
+function skrzydlo(pas: PasSciany, [a, b]: [number, number], s: Skrzydlo, poziom: number, wysokosc: number): Prostopadloscian {
   const h = ZNAK[s.zawias] < 0 ? a : b;
   const [u0, u1] = ZNAK[s.zawias] < 0 ? [h, h + GRUBOSC_SKRZYDLA] : [h - GRUBOSC_SKRZYDLA, h];
   const szerokosc = b - a;
   const [c0, c1] = pas.poprzek;
   const [w0, w1] = ZNAK[s.otwieraDo] > 0 ? [c1, c1 + szerokosc] : [c0 - szerokosc, c0];
-  return pas.os === "x" ? bryla3(u0, 0, w0, u1, wysokosc, w1) : bryla3(w0, 0, u0, w1, wysokosc, u1);
+  const [y0, y1] = [poziom, poziom + wysokosc];
+  return pas.os === "x" ? bryla3(u0, y0, w0, u1, y1, w1) : bryla3(w0, y0, u0, w1, y1, u1);
 }
 
 /** Obrys prostopadłościanu w rzucie, np. skrzydła drzwi jako przeszkody w Spacerze. */
 export const wRzucie = ({ od, do: d }: Prostopadloscian): PunktRzutu[] => prostokat(od[0], od[2], d[0], d[2]);
+
+/** Punkt Rzutu (u od lica ściany zachodniej, v od lica północnej) w rzucie bryły. */
+const naRzutDomu = (p: Parametry) => ([u, v]: PunktRzutuParteru): PunktRzutu => [u - p.obrys.dlugosc / 2, v - p.obrys.szerokosc / 2];
+const wewnatrzDomu = (p: Parametry) => ([x, z]: PunktRzutu) =>
+  Math.abs(x) <= p.obrys.dlugosc / 2 - p.sciany.grubosc + EPS && Math.abs(z) <= p.obrys.szerokosc / 2 - p.sciany.grubosc + EPS;
 
 /**
  * Parter z parametrów: ściany działowe z drzwiami, przejścia przez ściany zewnętrzne, podłoga, strop, schody,
@@ -107,12 +130,9 @@ export function parter(p: Parametry, b: Bryla): Parter {
   const [L, W, t] = [p.obrys.dlugosc, p.obrys.szerokosc, p.sciany.grubosc];
   const wysokosc = p.parter.wysokoscWSwietle;
   const teren = -p.parter.nadTerenem;
-  /** Punkt Rzutu (u od lica ściany zachodniej, v od lica północnej) w rzucie bryły. */
-  const naRzut = ([u, v]: PunktRzutuParteru): PunktRzutu => [u - L / 2, v - W / 2];
-  const wewnatrz = ([x, z]: PunktRzutu) => Math.abs(x) <= L / 2 - t + EPS && Math.abs(z) <= W / 2 - t + EPS;
 
   // Ściany zewnętrzne: przejścia z otworów, ze skrzydłami.
-  const scianyWRzucie: PunktRzutu[][] = [];
+  const scianyWRzucie: Przeszkoda[] = [];
   const skrzydla: Parter["skrzydla"] = [];
   const pasZewnetrzny: Record<Sciana, PasSciany> = {
     polnocna: { os: "x", od: -L / 2, do: L / 2, poprzek: [-W / 2, -W / 2 + t] },
@@ -132,16 +152,64 @@ export function parter(p: Parametry, b: Bryla): Parter {
     for (const o of przejscia) {
       const s = o.przejscie!.skrzydlo;
       if (s) skrzydla.push({
-        ...skrzydlo(pas, zakresPrzejscia(sciana, ...o.przejscie!.zakres), s, o.prostokat.do[1]),
+        ...skrzydlo(pas, zakresPrzejscia(sciana, ...o.przejscie!.zakres), s, 0, o.prostokat.do[1]),
         element: o.rodzaj === "przeszklenie" ? "szyby" : "stolarka",
       });
     }
   }
 
-  // Ściany działowe z drzwiami.
+  const w = wnetrze(p, p.parter, { poziom: 0, wysokosc: () => wysokosc, sufit: "stropem" });
+  return {
+    scianyDzialowe: w.scianyDzialowe,
+    oscieznice: w.oscieznice,
+    skrzydla: [...skrzydla, ...w.skrzydla],
+    scianyWRzucie: [
+      ...scianyWRzucie,
+      ...skrzydla.map((s) => ({ obrys: wRzucie(s), dol: s.od[1], gora: s.do[1] })),
+      ...w.scianyWRzucie,
+    ],
+    podloga: bryla3(-L / 2 + t, 0, -W / 2 + t, L / 2 - t, 0.01, W / 2 - t),
+    strop: wokolSchodow(p, wysokosc, wysokosc + p.strop.grubosc),
+    schody: schody(p, naRzutDomu(p), wewnatrzDomu(p)),
+    meble: w.meble,
+    przedWejsciem: przedWejsciem(p, b, teren),
+  };
+}
+
+/** Otwór nad schodami z parametru parter.schody w rzucie: [x0, z0, x1, z1]. */
+export function otworSchodow(p: Parametry): [number, number, number, number] {
+  const [x0, z0] = naRzutDomu(p)(p.parter.schody.od);
+  const [x1, z1] = naRzutDomu(p)(p.parter.schody.do);
+  return [x0, z0, x1, z1];
+}
+
+/** Płyta przez całe wnętrze domu od `y0` do `y1`, z otworem nad schodami: trzy prostopadłościany. */
+export function wokolSchodow(p: Parametry, y0: number, y1: number): Prostopadloscian[] {
+  const [X, Z] = [p.obrys.dlugosc / 2 - p.sciany.grubosc, p.obrys.szerokosc / 2 - p.sciany.grubosc];
+  const [x0, z0, x1] = otworSchodow(p);
+  return [bryla3(-X, y0, -Z, x0, y1, Z), bryla3(x1, y0, -Z, X, y1, Z), bryla3(x0, y0, -Z, x1, y1, z0)];
+}
+
+/**
+ * Ściany działowe z drzwiami i meble kondygnacji `k`. Ściana sięga od podłogi do sufitu (pod skosem jej góra biegnie
+ * wzdłuż skosu). Rzuca błąd z nazwą elementu, który nie mieści się w domu albo pod sufitem.
+ */
+export function wnetrze(
+  p: Parametry,
+  { scianyDzialowe: sciany, drzwi: wszystkieDrzwi, meble: mebleKondygnacji }: { scianyDzialowe: ScianaDzialowa[]; drzwi: DrzwiWewnetrzne[]; meble: Mebel[] },
+  k: Kondygnacja,
+): Wnetrze {
+  const [L, W] = [p.obrys.dlugosc, p.obrys.szerokosc];
+  const naRzut = naRzutDomu(p);
+  const wewnatrz = wewnatrzDomu(p);
+  /** Najmniejsza wysokość w świetle w pasie rzutu od z0 do z1 (sufit jest płaski albo najwyżej w kalenicy). */
+  const wysokoscW = (z0: number, z1: number) => Math.min(k.wysokosc(z0), k.wysokosc(z1));
+
   const scianyDzialowe: ScianaBryly[] = [];
   const oscieznice: Prostopadloscian[] = [];
-  for (const sd of p.parter.scianyDzialowe) {
+  const skrzydla: CzescWnetrza[] = [];
+  const scianyWRzucie: Przeszkoda[] = [];
+  for (const sd of sciany) {
     const [a, c] = [naRzut(sd.od), naRzut(sd.do)];
     if (!wewnatrz(a) || !wewnatrz(c)) {
       throw new Error(`Ściana działowa „${sd.nazwa}” wychodzi poza wnętrze domu.`);
@@ -151,39 +219,47 @@ export function parter(p: Parametry, b: Bryla): Parter {
     const [od, d] = [Math.min(a[i]!, c[i]!), Math.max(a[i]!, c[i]!)];
     const srodek = a[j]!;
     const pas: PasSciany = { os, od, do: d, poprzek: [srodek - sd.grubosc / 2, srodek + sd.grubosc / 2] };
-    const drzwi = p.parter.drzwi
+    const [c0, c1] = pas.poprzek;
+    /** Wysokość ściany w świetle w zakresie [u0, u1] wzdłuż niej. */
+    const wysokoscSciany = (u0: number, u1: number) => (os === "x" ? wysokoscW(c0, c1) : wysokoscW(u0, u1));
+    const drzwi = wszystkieDrzwi
       .filter((dr) => dr.sciana === sd.nazwa)
       .map((dr) => {
         const s = dr.srodek - (os === "x" ? L / 2 : W / 2);
         const zakres: [number, number] = [zaokraglij(s - dr.szerokosc / 2), zaokraglij(s + dr.szerokosc / 2)];
         if (zakres[0] < od - EPS || zakres[1] > d + EPS) throw new Error(`Drzwi „${dr.nazwa}” wychodzą poza ścianę „${sd.nazwa}”.`);
-        if (dr.wysokosc > wysokosc + EPS) throw new Error(`Drzwi „${dr.nazwa}” są wyższe niż parter w świetle.`);
+        if (dr.wysokosc > wysokoscSciany(...zakres) + EPS) throw new Error(`Drzwi „${dr.nazwa}” nie mieszczą się pod ${k.sufit}.`);
         return { ...dr, zakres };
       });
-    for (const [k, x] of drzwi.entries()) {
-      for (const y of drzwi.slice(k + 1)) {
+    for (const [n, x] of drzwi.entries()) {
+      for (const y of drzwi.slice(n + 1)) {
         if (x.zakres[0] < y.zakres[1] - EPS && y.zakres[0] < x.zakres[1] - EPS) {
           throw new Error(`Drzwi „${x.nazwa}” i „${y.nazwa}” w ścianie „${sd.nazwa}” zachodzą na siebie.`);
         }
       }
     }
-    scianyWRzucie.push(...odcinki(pas, drzwi.map((dr) => dr.zakres)));
+    const najwyzej = os === "x" ? wysokoscSciany(od, d) : Math.max(k.wysokosc(od), k.wysokosc(d), od < 0 && d > 0 ? k.wysokosc(0) : 0);
+    for (const obrys of odcinki(pas, drzwi.map((dr) => dr.zakres))) {
+      scianyWRzucie.push({ obrys, dol: k.poziom, gora: zaokraglij(k.poziom + najwyzej) });
+    }
 
     // Płyta w układzie (u, v, w): u wzdłuż ściany od `od`, w = u × v (dla u wzdłuż x to +z, wzdłuż z to −x).
-    const [c0, c1] = pas.poprzek;
+    // Góra ściany biegnie pod sufitem; w poprzek kalenicy załamuje się w niej.
+    const gora: PunktSciany[] =
+      os === "x"
+        ? [
+            [d - od, wysokoscSciany(od, d)],
+            [0, wysokoscSciany(od, d)],
+          ]
+        : [[d - od, k.wysokosc(d)], ...(od < 0 && d > 0 ? [[-od, k.wysokosc(0)] as PunktSciany] : []), [0, k.wysokosc(od)]];
     scianyDzialowe.push({
-      obrys: [
-        [0, 0],
-        [zaokraglij(d - od), 0],
-        [zaokraglij(d - od), wysokosc],
-        [0, wysokosc],
-      ],
+      obrys: ([[0, 0], [d - od, 0], ...gora] as PunktSciany[]).map(([u, v]) => [zaokraglij(u), zaokraglij(v)] as PunktSciany),
       otwory: drzwi.map((dr) => ({
         od: [zaokraglij(dr.zakres[0] - od), 0],
         do: [zaokraglij(dr.zakres[1] - od), dr.wysokosc],
       })),
       grubosc: sd.grubosc,
-      poczatek: os === "x" ? [od, 0, zaokraglij(c0)] : [zaokraglij(c1), 0, od],
+      poczatek: os === "x" ? [od, k.poziom, zaokraglij(c0)] : [zaokraglij(c1), k.poziom, od],
       kierunek: os === "x" ? [1, 0] : [0, 1],
       licoZewnetrzne: 0,
     });
@@ -197,30 +273,31 @@ export function parter(p: Parametry, b: Bryla): Parter {
         [u1 - s, u1, 0, dr.wysokosc],
         [u0, u1, dr.wysokosc - s, dr.wysokosc],
       ] as const) {
-        oscieznice.push(os === "x" ? bryla3(a0, y0, w0, a1, y1, w1) : bryla3(w0, y0, a0, w1, y1, a1));
+        const [g0, g1] = [k.poziom + y0, k.poziom + y1];
+        oscieznice.push(os === "x" ? bryla3(a0, g0, w0, a1, g1, w1) : bryla3(w0, g0, a0, w1, g1, a1));
       }
-      if (dr.skrzydlo) skrzydla.push({ ...skrzydlo(pas, [u0 + s, u1 - s], dr.skrzydlo, dr.wysokosc - s), element: "meble" });
+      if (dr.skrzydlo) skrzydla.push({ ...skrzydlo(pas, [u0 + s, u1 - s], dr.skrzydlo, k.poziom, dr.wysokosc - s), element: "meble" });
     }
   }
 
-  const meble = p.parter.meble.map((m): MebelParteru => {
+  const meble = mebleKondygnacji.map((m): MebelParteru => {
     const [x0, z0] = naRzut(m.od);
     const [x1, z1] = naRzut(m.do);
     if (!wewnatrz([x0, z0]) || !wewnatrz([x1, z1])) throw new Error(`Mebel „${m.nazwa}” wychodzi poza wnętrze domu.`);
-    return { nazwa: m.nazwa, obrys: prostokat(x0, z0, x1, z1), czesci: czesciMebla(m, x0, z0, x1, z1) };
+    const czesci = czesciMebla(m, x0, z0, x1, z1);
+    for (const c of czesci) {
+      if (c.do[1] > wysokoscW(c.od[2], c.do[2]) + EPS) throw new Error(`Mebel „${m.nazwa}” nie mieści się pod ${k.sufit}.`);
+      c.od[1] = zaokraglij(c.od[1] + k.poziom);
+      c.do[1] = zaokraglij(c.do[1] + k.poziom);
+    }
+    return { nazwa: m.nazwa, obrys: prostokat(x0, z0, x1, z1), czesci };
   });
+  for (const m of meble) {
+    scianyWRzucie.push({ obrys: m.obrys, dol: Math.min(...m.czesci.map((c) => c.od[1])), gora: Math.max(...m.czesci.map((c) => c.do[1])) });
+  }
+  for (const s of skrzydla) scianyWRzucie.push({ obrys: wRzucie(s), dol: s.od[1], gora: s.do[1] });
 
-  return {
-    scianyDzialowe,
-    oscieznice,
-    skrzydla,
-    scianyWRzucie,
-    podloga: bryla3(-L / 2 + t, 0, -W / 2 + t, L / 2 - t, 0.01, W / 2 - t),
-    strop: bryla3(-L / 2 + t, wysokosc, -W / 2 + t, L / 2 - t, wysokosc + p.strop.grubosc, W / 2 - t),
-    schody: schody(p, naRzut, wewnatrz),
-    meble,
-    przedWejsciem: przedWejsciem(p, b, teren),
-  };
+  return { scianyDzialowe, oscieznice, skrzydla, scianyWRzucie, meble };
 }
 
 /** Dwubiegowe schody zabiegowe (zobacz `SchodyParteru`): stopnie od najniższego. */
@@ -254,7 +331,7 @@ function schody(
   ].map((obrys) => obrys.map(([x, z]) => [zaokraglij(x!), zaokraglij(z!)] as PunktRzutu));
   return obrysy.map((obrys, i) => ({
     obrys,
-    wierzch: zaokraglij(Math.min((i + 1) * podniesienie, p.parter.wysokoscWSwietle)),
+    wierzch: zaokraglij((i + 1) * podniesienie),
   }));
 }
 

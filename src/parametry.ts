@@ -208,7 +208,9 @@ export type ElementDomu =
   | "podloga"
   | "meble"
   | "tapicerka"
-  | "ceramika";
+  | "ceramika"
+  | "obicieSkosow"
+  | "krokwie";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -228,6 +230,8 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "meble",
   "tapicerka",
   "ceramika",
+  "obicieSkosow",
+  "krokwie",
 ];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
@@ -260,6 +264,19 @@ export interface Parametry {
     drzwi: DrzwiWewnetrzne[];
     schody: SchodyParteru;
     meble: Mebel[];
+  };
+  /**
+   * Wnętrza z Rzutu poddasza, na wierzchu stropu: ściany działowe aż pod skosy, drzwi w nich i meble (punkty jak na Rzucie
+   * parteru). `barierka` stoi przy otworze schodów nad biegiem wschodnim, a ścianka między biegami sięga jej wierzchu.
+   * Skosy mają obicie z desek grubości `skosy.obicie` pod połaciami i odsłonięte krokwie (rozstaw najwyżej
+   * `skosy.krokwie.maksRozstaw`) z jętkami, których spód jest `skosy.jetki.nadPodloga` m nad podłogą poddasza.
+   */
+  poddasze: {
+    scianyDzialowe: ScianaDzialowa[];
+    drzwi: DrzwiWewnetrzne[];
+    meble: Mebel[];
+    barierka: { wysokosc: number; grubosc: number };
+    skosy: { obicie: number; krokwie: { przekroj: number; maksRozstaw: number }; jetki: { przekroj: number; nadPodloga: number } };
   };
   strop: { grubosc: number };
   scianaKolankowa: { wysokosc: number };
@@ -399,6 +416,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     obrys: { dlugosc: c.liczba("obrys.dlugosc"), szerokosc: c.liczba("obrys.szerokosc") },
     sciany: { grubosc: c.liczba("sciany.grubosc") },
     parter: wczytajParter(c),
+    poddasze: wczytajPoddasze(c),
     strop: { grubosc: c.liczba("strop.grubosc") },
     scianaKolankowa: { wysokosc: c.liczba("scianaKolankowa.wysokosc") },
     dach: { kat, grubosc: c.liczba("dach.grubosc") },
@@ -503,8 +521,9 @@ function wczytajPrzejscie(c: Czytnik, s: string, opis: string): Przejscie {
   return przejscie;
 }
 
-function wczytajParter(c: Czytnik): Parametry["parter"] {
-  const scianyDzialowe = c.lista("parter.scianyDzialowe", (s): ScianaDzialowa => {
+/** Ściany działowe, drzwi w nich i meble kondygnacji `k` (parter albo poddasze). */
+function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "scianyDzialowe" | "drzwi" | "meble"> {
+  const scianyDzialowe = c.lista(`${k}.scianyDzialowe`, (s): ScianaDzialowa => {
     const nazwa = c.napis(`${s}.nazwa`);
     const sciana = { nazwa, od: wczytajPunkt(c, `${s}.od`), do: wczytajPunkt(c, `${s}.do`), grubosc: c.liczba(`${s}.grubosc`, "dodatnia", ` (${nazwa})`) };
     const [pozioma, pionowa] = [sciana.od[1] === sciana.do[1], sciana.od[0] === sciana.do[0]];
@@ -513,7 +532,7 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
     }
     return sciana;
   });
-  const drzwi = c.lista("parter.drzwi", (s): DrzwiWewnetrzne => {
+  const drzwi = c.lista(`${k}.drzwi`, (s): DrzwiWewnetrzne => {
     const nazwa = c.napis(`${s}.nazwa`);
     const opis = ` (${nazwa})`;
     const sciana = c.jeden(`${s}.sciana`, scianyDzialowe.map((sd) => sd.nazwa), opis);
@@ -530,11 +549,7 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
     }
     return d;
   });
-  const schodyStopnie = c.liczba("parter.schody.stopnieWBiegu");
-  if (!Number.isInteger(schodyStopnie)) {
-    throw new Error(`Parametr parter.schody.stopnieWBiegu musi być liczbą całkowitą, a jest: ${schodyStopnie}`);
-  }
-  const meble = c.lista("parter.meble", (s): Mebel => {
+  const meble = c.lista(`${k}.meble`, (s): Mebel => {
     const nazwa = c.napis(`${s}.nazwa`);
     const opis = ` (${nazwa})`;
     const rodzaj = c.jeden(`${s}.rodzaj`, RODZAJE_MEBLI, opis);
@@ -546,6 +561,15 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
     if (c.wartosc(`${s}.wysokosc`) !== undefined) mebel.wysokosc = c.liczba(`${s}.wysokosc`, "dodatnia", opis);
     return mebel;
   });
+  return { scianyDzialowe, drzwi, meble };
+}
+
+function wczytajParter(c: Czytnik): Parametry["parter"] {
+  const schodyStopnie = c.liczba("parter.schody.stopnieWBiegu");
+  if (!Number.isInteger(schodyStopnie)) {
+    throw new Error(`Parametr parter.schody.stopnieWBiegu musi być liczbą całkowitą, a jest: ${schodyStopnie}`);
+  }
+  const { scianyDzialowe, drzwi, meble } = wczytajWnetrze(c, "parter");
   return {
     wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"),
     nadTerenem: c.liczba("parter.nadTerenem", "nieujemna"),
@@ -558,6 +582,18 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
     drzwi,
     schody: { od: wczytajPunkt(c, "parter.schody.od"), do: wczytajPunkt(c, "parter.schody.do"), stopnieWBiegu: schodyStopnie },
     meble,
+  };
+}
+
+function wczytajPoddasze(c: Czytnik): Parametry["poddasze"] {
+  return {
+    ...wczytajWnetrze(c, "poddasze"),
+    barierka: { wysokosc: c.liczba("poddasze.barierka.wysokosc"), grubosc: c.liczba("poddasze.barierka.grubosc") },
+    skosy: {
+      obicie: c.liczba("poddasze.skosy.obicie"),
+      krokwie: { przekroj: c.liczba("poddasze.skosy.krokwie.przekroj"), maksRozstaw: c.liczba("poddasze.skosy.krokwie.maksRozstaw") },
+      jetki: { przekroj: c.liczba("poddasze.skosy.jetki.przekroj"), nadPodloga: c.liczba("poddasze.skosy.jetki.nadPodloga") },
+    },
   };
 }
 

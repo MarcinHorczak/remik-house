@@ -97,6 +97,8 @@ export interface Bryla {
   sciany: Record<Sciana, ScianaBryly>;
   otwory: OtworBryly[];
   polacie: [Polac, Polac];
+  /** Połacie w pasach wzdłuż kalenicy, z otworami na okna dachowe, przez które światło wpada na poddasze. */
+  polacieZOtworami: Pryzma[];
   /** Pionowa deska na fragmencie ściany południowej i w trójkątach szczytów. */
   okladziny: Okladzina[];
   /** Deski pod okapami: poziome wzdłuż ścian podłużnych, pochyłe pod wysięgiem dachu przy szczytach. */
@@ -118,6 +120,94 @@ export interface Bryla {
 
 const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 const EPS = 1e-6;
+
+/** Przekrój dachu: spód połaci przechodzi przez zewnętrzną krawędź wierzchu ściany podłużnej. */
+export interface GeometriaDachu {
+  /** Wierzch ścian podłużnych nad ±0,00 (ścianka kolankowa liczona od wierzchu stropu). */
+  wierzchSciany: number;
+  /** Spód połaci w kalenicy nad ±0,00. */
+  szczyt: number;
+  tg: number;
+  cos: number;
+  /** Spód połaci nad ±0,00 w odległości `z` od kalenicy (w poziomie). */
+  spod(z: number): number;
+}
+
+export function geometriaDachu(p: Parametry): GeometriaDachu {
+  const pol = p.obrys.szerokosc / 2;
+  const rad = (p.dach.kat * Math.PI) / 180;
+  const tg = Math.tan(rad);
+  const wierzchSciany = p.parter.wysokoscWSwietle + p.strop.grubosc + p.scianaKolankowa.wysokosc;
+  const szczyt = wierzchSciany + pol * tg;
+  return { wierzchSciany, szczyt, tg, cos: Math.cos(rad), spod: (z) => szczyt - Math.abs(z) * tg };
+}
+
+/** Prostokąt w rzucie, który pas połaci omija: x wzdłuż kalenicy, z w poziomie od kalenicy (|z|). */
+export interface OtworWPolaci {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/** Pas połaci: od `x0` do `x1` wzdłuż kalenicy i od `z0` do `z1` od kalenicy. */
+export type PasPolaci = OtworWPolaci;
+
+/**
+ * Pasy, które pokrywają prostokąt `x0`–`x1` × `z0`–`z1` z pominięciem otworów. Prostokąt dzieli się w x na krawędziach
+ * otworów, a każdy kawałek w z między otworami, które go przykrywają (otwory mogą leżeć jeden nad drugim).
+ */
+export function pasyZOtworami(x0: number, x1: number, z0: number, z1: number, otwory: OtworWPolaci[]): PasPolaci[] {
+  const krawedzie = [x0, x1, ...otwory.flatMap((o) => [o.x0, o.x1])].filter((x) => x >= x0 && x <= x1).sort((a, b) => a - b);
+  const pasy: PasPolaci[] = [];
+  for (const [i, a] of krawedzie.slice(0, -1).entries()) {
+    const b = krawedzie[i + 1]!;
+    if (b <= a + EPS) continue;
+    let z = z0;
+    for (const o of otwory.filter((o) => o.x0 <= a + EPS && o.x1 >= b - EPS).sort((p, q) => p.z0 - q.z0)) {
+      if (o.z0 > z + EPS) pasy.push({ x0: a, x1: b, z0: z, z1: Math.min(o.z0, z1) });
+      z = Math.max(z, o.z1);
+    }
+    if (z1 > z + EPS) pasy.push({ x0: a, x1: b, z0: z, z1 });
+  }
+  return pasy;
+}
+
+/** Otwory okien dachowych połaci `strona` (−1 północna, 1 południowa) w rzucie, w układzie domu. */
+export function otworyOkienDachowych(p: Parametry, strona: 1 | -1): OtworWPolaci[] {
+  const { cos } = geometriaDachu(p);
+  const pol = p.obrys.szerokosc / 2;
+  return p.oknaDachowe
+    .filter((o) => (o.polac === "polnocna" ? -1 : 1) === strona)
+    .map((o) => {
+      const z = pol - o.odSciany;
+      const zasieg = (o.dlugosc * cos) / 2;
+      return {
+        x0: o.srodek - o.szerokosc / 2 - p.obrys.dlugosc / 2,
+        x1: o.srodek + o.szerokosc / 2 - p.obrys.dlugosc / 2,
+        z0: z - zasieg,
+        z1: z + zasieg,
+      };
+    });
+}
+
+/**
+ * Pryzma pasa warstwy pod (albo nad) spodem połaci `strona`: od `pas.z0` do `pas.z1` od kalenicy, grubości `wPionie`
+ * mierzonej w pionie; `odSpodu` to przesunięcie w pionie spodu warstwy względem linii `spod`.
+ */
+export function pryzmaPasa(pas: PasPolaci, strona: 1 | -1, spod: (z: number) => number, wPionie: number, odSpodu = 0): Pryzma {
+  const y = (z: number) => spod(z) + odSpodu;
+  return {
+    dlugosc: zaokraglij(pas.x1 - pas.x0),
+    srodekX: zaokraglij((pas.x0 + pas.x1) / 2),
+    przekroj: [
+      [zaokraglij(strona * pas.z0), zaokraglij(y(pas.z0))],
+      [zaokraglij(strona * pas.z1), zaokraglij(y(pas.z1))],
+      [zaokraglij(strona * pas.z1), zaokraglij(y(pas.z1) + wPionie)],
+      [zaokraglij(strona * pas.z0), zaokraglij(y(pas.z0) + wPionie)],
+    ],
+  };
+}
 
 /**
  * Bryła domu w układzie lokalnym: x wzdłuż dłuższej osi (kalenicy) na wschód,
@@ -373,6 +463,11 @@ export function bryla(p: Parametry): Bryla {
     sciany,
     otwory,
     polacie: [polac(-1), polac(1)],
+    polacieZOtworami: ([-1, 1] as const).flatMap((strona) =>
+      pasyZOtworami(-dlugoscDachu / 2, dlugoscDachu / 2, 0, krawedzOkapu[0], otworyOkienDachowych(p, strona)).map((pas) =>
+        pryzmaPasa(pas, strona, geometriaDachu(p).spod, gruboscWPionie),
+      ),
+    ),
     okladziny,
     podbitki,
     rynny,

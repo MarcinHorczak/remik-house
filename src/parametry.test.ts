@@ -304,3 +304,28 @@ describe("wnętrza parteru w pliku parametrów", () => {
     expect(() => wczytajParametry(zle)).toThrow("skrzydlo.zawias");
   });
 });
+
+describe("wnętrza poddasza w pliku parametrów", () => {
+  it("mają pomieszczenia z Rzutu poddasza: sypialnię, biblioteczkę i WC, a skosy krokwie i jętki", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.poddasze.drzwi.map((d) => d.nazwa)).toEqual(["drzwi sypialni", "drzwi WC", "drzwi biblioteczki"]);
+    expect(p.poddasze.meble.map((m) => m.rodzaj)).toEqual(expect.arrayContaining(["lozko", "fotel", "stol", "wc", "umywalka"]));
+    expect(p.poddasze.skosy.krokwie.maksRozstaw).toBeGreaterThan(0);
+    expect(p.wyglad.obicieSkosow.faktura).toBe("deska");
+  });
+
+  it("odrzuca mebel poddasza z nieznanym rodzajem i podaje ścieżkę parametru", () => {
+    const zle = structuredClone(plik) as Record<string, any>;
+    zle.poddasze.meble[0].rodzaj = "fortepian";
+
+    expect(() => wczytajParametry(zle)).toThrow("poddasze.meble[0].rodzaj");
+  });
+
+  it("wymaga parametrów skosów", () => {
+    const zle = structuredClone(plik) as Record<string, any>;
+    delete zle.poddasze.skosy.jetki;
+
+    expect(() => wczytajParametry(zle)).toThrow("poddasze.skosy.jetki");
+  });
+});
