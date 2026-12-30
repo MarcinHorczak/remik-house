@@ -123,9 +123,9 @@ describe("siatka budynków", () => {
   const spodSciany = (b: Budynek) => b.sciany[0]![0]!;
 
   it("budynki najbliższego sąsiedztwa mają dach w kolorze z ortofotomapy i jasne ściany", () => {
-    const bliskie = posadzone.filter((b) => odDzialki(b) <= wKolorze.odDzialki);
+    const bliskie = posadzone.filter((b) => odDzialki(b) <= wKolorze.scianyOdDzialki);
 
-    expect(wKolorze.odDzialki).toBe(60);
+    expect(wKolorze.scianyOdDzialki).toBe(60);
     expect(bliskie.length).toBeGreaterThanOrEqual(5);
     // Wśród dachów sąsiadów są czerwone dachówki, a nie tylko szare blachy.
     expect(bliskie.some((b) => new THREE.Color(b.kolorDachu).getHSL({ h: 0, s: 0, l: 0 }).s > 0.3)).toBe(true);
@@ -136,12 +136,12 @@ describe("siatka budynków", () => {
     }
   });
 
-  it("dalsze budynki są szare, żeby dom się wyróżniał", () => {
-    const dalekie = posadzone.filter((b) => odDzialki(b) > wKolorze.odDzialki + 20);
+  it("dalsze budynki też mają dach w kolorze z ortofotomapy, a ściany szare, żeby dom się wyróżniał", () => {
+    const dalekie = posadzone.filter((b) => odDzialki(b) > wKolorze.scianyOdDzialki + 20);
 
     expect(dalekie.length).toBeGreaterThan(50);
-    for (const b of dalekie.slice(0, 10)) {
-      expect([...koloryW(najwyzszyPunktDachu(b))]).toEqual(["#b4b4b4"]);
+    for (const b of dalekie) {
+      expect(koloryW(najwyzszyPunktDachu(b))).toContain(b.kolorDachu);
       expect([...koloryW(spodSciany(b))]).toEqual(["#b4b4b4"]);
     }
   });

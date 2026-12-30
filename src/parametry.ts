@@ -160,8 +160,8 @@ export interface Parametry {
    * a `szerokosc` to szerokość pasu w metrach, liczona od granicy w głąb Działki.
    */
   drzewaPrzyLesie: { granica: [wschod: number, polnoc: number][]; szerokosc: number };
-  /** Sąsiednie budynki do `odDzialki` m od granicy Działki mają dach w kolorze z ortofotomapy i ściany w kolorze `sciany`. */
-  budynkiWKolorze: { odDzialki: number; sciany: string };
+  /** Sąsiednie budynki do `scianyOdDzialki` m od granicy Działki mają ściany w kolorze `sciany`; dachy wszystkich mają kolor z ortofotomapy. */
+  budynkiWKolorze: { scianyOdDzialki: number; sciany: string };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -303,7 +303,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     dojazd: wczytajDojazd(c),
     drzewaPrzyLesie: wczytajDrzewaPrzyLesie(c),
     budynkiWKolorze: {
-      odDzialki: c.liczba("budynkiWKolorze.odDzialki", "nieujemna"),
+      scianyOdDzialki: c.liczba("budynkiWKolorze.scianyOdDzialki", "nieujemna"),
       sciany: wczytajKolor(c, "budynkiWKolorze.sciany"),
     },
     rynny: {

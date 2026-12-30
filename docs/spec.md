@@ -96,7 +96,8 @@ Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
   - modele LOD2 z GUGiK tam, gdzie są dostępne;
   - w pozostałych miejscach obrysy z BDOT10k z wysokością wyliczoną z LiDAR (NMPT);
   - w uproszczonej formie, bez tekstur;
-  - w najbliższym sąsiedztwie (do ok. 60 m od granic Działki) z dachem w kolorze odczytanym z ortofotomapy i jasnymi ścianami, a dalej szare, żeby dom się wyróżniał. Prawdziwych kolorów ścian nie ma w danych GUGiK.
+  - wszystkie z dachem w kolorze odczytanym z ortofotomapy;
+  - w najbliższym sąsiedztwie (do ok. 60 m od granic Działki) z jasnymi ścianami, a dalej ze ścianami szarymi, żeby dom się wyróżniał. Prawdziwych kolorów ścian nie ma w danych GUGiK.
 - **Drzewa**: uproszczone drzewa w prawdziwych miejscach i z prawdziwą wysokością z NMPT.
 
 ## Oglądanie

@@ -61,10 +61,12 @@ Sąsiednie budynki (`budynki.json`) skrypt bierze z paczek powiatu Działki ([sc
 
 ### Budynki w kolorze
 
-- `budynkiWKolorze.odDzialki`: budynki, których obrys jest najwyżej tyle metrów od granicy Działki, mają dach w kolorze z ortofotomapy. Dalsze są szare, żeby dom się wyróżniał.
-- `budynkiWKolorze.sciany`: kolor ścian tych budynków w zapisie `#rrggbb`. Dane GUGiK nie mają kolorów ścian, więc jest jeden wspólny.
+Dachy wszystkich budynków mają kolor z ortofotomapy.
 
-Przykład: żeby pokolorować całą Okolicę, ustaw `budynkiWKolorze.odDzialki` na `250`.
+- `budynkiWKolorze.scianyOdDzialki`: budynki, których obrys jest najwyżej tyle metrów od granicy Działki, mają ściany w kolorze `budynkiWKolorze.sciany`. Ściany dalszych są szare, żeby dom się wyróżniał.
+- `budynkiWKolorze.sciany`: kolor ścian w zapisie `#rrggbb`. Dane GUGiK nie mają kolorów ścian, więc jest jeden wspólny.
+
+Przykład: żeby jasne ściany miała cała Okolica, ustaw `budynkiWKolorze.scianyOdDzialki` na `250`.
 
 ```bash
 npm run okolica

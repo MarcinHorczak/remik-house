@@ -28,12 +28,12 @@ const ZAGLEBIENIE = 0.3;
 const TOLERANCJA_GRUNTU = 0.05;
 /** Krok, co który sprawdza się teren wzdłuż obrysu, w metrach. */
 const KROK_OBRYSU = 1;
-/** Kolor dalszych budynków Okolicy: jasnoszary, żeby dom się wyróżniał. */
+/** Kolor ścian dalszych budynków Okolicy i dachów bez koloru z ortofotomapy: jasnoszary, żeby dom się wyróżniał. */
 const SZARY = "#b4b4b4";
 
-/** Które budynki mają prawdziwe kolory: te do `odDzialki` m od granicy Działki, ze ścianami w kolorze `sciany` (#rrggbb). */
+/** Kolory budynków: ściany w kolorze `sciany` (#rrggbb) mają budynki do `scianyOdDzialki` m od granicy Działki. */
 export interface BudynkiWKolorze {
-  odDzialki: number;
+  scianyOdDzialki: number;
   sciany: string;
 }
 
@@ -60,8 +60,8 @@ export function posadzBudynki(budynki: Budynek[], o: Okolica, teren = o.wysokosc
 
 /**
  * Wszystkie budynki jako jedna siatka bez tekstur, w układzie domu (y od ±0,00 parteru), z kolorami w wierzchołkach.
- * Budynki do `wKolorze.odDzialki` m od granicy Działki mają dach w kolorze z ortofotomapy i ściany `wKolorze.sciany`,
- * a dalsze i te bez koloru dachu są szare. Każda powierzchnia jest płaskim wielokątem, dzielonym na trójkąty
+ * Dachy mają kolor z ortofotomapy (bez niego są szare). Ściany budynków do `wKolorze.scianyOdDzialki` m od granicy Działki
+ * mają kolor `wKolorze.sciany`, a dalszych są szare, żeby dom się wyróżniał. Każda powierzchnia jest płaskim wielokątem, dzielonym na trójkąty
  * w rzucie na płaszczyznę, w której leży.
  */
 export function siatkaBudynkow(budynki: Budynek[], d: Posadowienie, granica: Punkt2180[], wKolorze: BudynkiWKolorze): THREE.Mesh {
@@ -69,8 +69,8 @@ export function siatkaBudynkow(budynki: Budynek[], d: Posadowienie, granica: Pun
   const kolory: number[] = [];
   const kolor = new THREE.Color();
   for (const b of budynki) {
-    const blisko = Math.min(...b.obrys.map((p) => odlegloscOdWielokata(p, granica))) <= wKolorze.odDzialki;
-    const [sciany, dach] = blisko && b.kolorDachu ? [wKolorze.sciany, b.kolorDachu] : [SZARY, SZARY];
+    const blisko = Math.min(...b.obrys.map((p) => odlegloscOdWielokata(p, granica))) <= wKolorze.scianyOdDzialki;
+    const [sciany, dach] = [blisko ? wKolorze.sciany : SZARY, b.kolorDachu ?? SZARY];
     for (const [pierscienie, barwa] of [
       [b.sciany, sciany],
       [b.dachy, dach],
