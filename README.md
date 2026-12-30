@@ -20,6 +20,7 @@ Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srod
 
 Położenia na Rzucie parteru zapisuje się jako `[u, v]`: `u` to odległość od lica zewnętrznego ściany zachodniej na wschód, a `v` od lica ściany północnej na południe, w metrach.
 
+- `parter.pomieszczenia`: pomieszczenia z Rzutu jako lista prostokątów `prostokaty` (`od` to narożnik północno-zachodni, `do` południowo-wschodni), w świetle ścian. Okno oświetla tylko pomieszczenie, do którego wpada, więc światło nie przechodzi przez ściany działowe. Pomieszczenie bez okna (np. kotłownia) dostaje tylko trochę rozproszonego światła.
 - `parter.scianyDzialowe`: ściana od ±0,00 do stropu wzdłuż osi od `od` do `do` (pozioma albo pionowa na Rzucie), grubości `grubosc`.
 - `parter.drzwi`: drzwi w ścianie działowej `sciana` (jej `nazwa`). `srodek` to `u` środka drzwi w ścianie poziomej albo `v` w pionowej. `skrzydlo` jak w `przejscie` otworu; bez niego to samo przejście z ościeżnicą.
 - `parter.schody`: schody dwubiegowe zabiegowe w prostokącie od `od` do `do`. Bieg wschodni zaczyna się od północy i prowadzi na południe, cztery stopnie zabiegowe zawracają przy ścianie południowej, a bieg zachodni prowadzi na północ, na poddasze. Każdy bieg ma `stopnieWBiegu` stopni, a podniesienia są równe; ostatnie prowadzi na podłogę poddasza. Strop i podłoga poddasza mają nad schodami otwór.
@@ -32,7 +33,7 @@ Przykład: żeby przesunąć sofę o 30 cm na wschód, zwiększ o `0.3` oba `u` 
 
 Podłoga poddasza leży na stropie, 3,00 m nad ±0,00. Położenia zapisuje się tak jak na parterze, w `[u, v]` od lic zewnętrznych ścian zachodniej i północnej.
 
-- `poddasze.scianyDzialowe`, `poddasze.drzwi`, `poddasze.meble`: jak na parterze. Ściana działowa sięga od podłogi do obicia skosu, a w poprzek kalenicy załamuje się pod nią. Mebel i drzwi muszą zmieścić się pod obiciem skosu.
+- `poddasze.pomieszczenia`, `poddasze.scianyDzialowe`, `poddasze.drzwi`, `poddasze.meble`: jak na parterze. Ściana działowa sięga od podłogi do obicia skosu, a w poprzek kalenicy załamuje się pod nią. Mebel i drzwi muszą zmieścić się pod obiciem skosu.
 - `poddasze.barierka`: barierka przy otworze schodów nad biegiem wschodnim (`wysokosc` nad podłogą poddasza i `grubosc`); ścianka między biegami schodów sięga od ±0,00 do jej wierzchu.
 - `poddasze.skosy.obicie`: grubość desek pod połaciami, od ścianek kolankowych do kalenicy.
 - `poddasze.skosy.krokwie`: odsłonięte krokwie pod obiciem, o przekroju `przekroj` i w równych odstępach nie większych niż `maksRozstaw`. Na oknach dachowych i na kominie krokwi nie ma.

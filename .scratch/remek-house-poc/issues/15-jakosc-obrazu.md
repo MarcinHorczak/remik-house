@@ -4,10 +4,10 @@
 
 **Blocked by:** 14 (Wnętrza poddasza)
 
-**Status:** todo
+**Status:** done
 
-- [ ] W każdym pomieszczeniu dwie ściany stykające się w narożniku są od siebie odróżnialne.
-- [ ] Narożniki, styki ze stropem i miejsca pod meblami są przyciemnione.
-- [ ] Ściana przy oknie jest w dzień jaśniejsza niż ściana naprzeciw.
-- [ ] Na zewnątrz dom, teren i Okolica nie wyglądają gorzej niż przed zmianą.
-- [ ] Na telefonie obraz pozostaje płynny; regulator jakości ogranicza najpierw przyciemnienie narożników.
+- [x] W każdym pomieszczeniu dwie ściany stykające się w narożniku są od siebie odróżnialne.
+- [x] Narożniki, styki ze stropem i miejsca pod meblami są przyciemnione.
+- [x] Ściana przy oknie jest w dzień jaśniejsza niż ściana naprzeciw.
+- [x] Na zewnątrz dom, teren i Okolica nie wyglądają gorzej niż przed zmianą.
+- [x] Na telefonie obraz pozostaje płynny; regulator jakości ogranicza najpierw przyciemnienie narożników.

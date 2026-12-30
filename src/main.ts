@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import plikParametrow from "../model/parametry.json";
 import {
   bryla,
@@ -57,6 +60,9 @@ import {
   type Geografia,
 } from "./slonce";
 import { materialyElementow, metryczneUV } from "./wyglad";
+import { oswietlWnetrza, uniformyWnetrz, type UniformyWnetrz } from "./oswietlenie";
+import { PrzyciemnienieNaroznikow } from "./przyciemnienie";
+import { swiatloWnetrz } from "./swiatloWnetrz";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
 // Na telefonie i tablecie jakość jest niższa od startu, a regulator obniża ją dalej, gdy obraz się tnie.
@@ -69,10 +75,23 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = jakosc.cienie.miekkie ? THREE.PCFShadowMap : THREE.BasicShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const anizotropia = Math.min(jakosc.anizotropia, renderer.capabilities.getMaxAnisotropy());
-const regulator = regulatorJakosci(jakosc.pikseleNaPunkt);
+const regulator = regulatorJakosci(jakosc);
+// Barwy w zakresie światła słońca i nieba sprowadza do ekranu tone mapping, zamiast przycinać jasne miejsca do bieli.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1;
 
 const scena = new THREE.Scene();
 scena.background = new THREE.Color(0xdfe8ef);
+
+// Obraz powstaje w buforze z głębią: przyciemnienie narożników czyta z niej sąsiednie powierzchnie,
+// a OutputPass dodaje tone mapping i przestrzeń barw ekranu.
+const bufor = new THREE.WebGLRenderTarget(1, 1, {
+  type: THREE.HalfFloatType,
+  samples: jakosc.wygladzanie ? 4 : 0,
+  depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType),
+});
+const kompozytor = new EffectComposer(renderer, bufor);
+kompozytor.setPixelRatio(jakosc.pikseleNaPunkt);
 
 /** Pionowy kąt widzenia kamery w stopniach i najmniejszy poziomy kąt widzenia w radianach. */
 const POLE_WIDZENIA = 45;
@@ -82,6 +101,11 @@ const kamera = new THREE.PerspectiveCamera(POLE_WIDZENIA, 1, 0.1, 1000);
 kamera.position.set(16, 9, 18);
 
 // Orbita działa myszą i dotykiem: jeden palec obraca, dwa przybliżają i przesuwają.
+const przyciemnienie = new PrzyciemnienieNaroznikow(kamera, jakosc.przyciemnienie);
+kompozytor.addPass(new RenderPass(scena, kamera));
+kompozytor.addPass(przyciemnienie);
+kompozytor.addPass(new OutputPass());
+
 const orbita = new OrbitControls(kamera, canvas);
 orbita.target.set(...SRODEK_DOMU);
 orbita.enableDamping = true;
@@ -301,9 +325,20 @@ function ustawSlonce(geo: Geografia, obrot: number) {
   slonce.intensity = swiatlo.slonce;
   slonce.color.setRGB(...swiatlo.kolorSlonca);
   niebo.intensity = swiatlo.niebo;
+  wnetrzaSwiatlo?.uNiebo.value.copy(niebo.color).multiplyScalar(swiatlo.niebo);
   (scena.background as THREE.Color).setRGB(...swiatlo.tlo, THREE.SRGBColorSpace);
   renderer.shadowMap.needsUpdate = true;
 }
+
+/** Światło okien we wnętrzach; jest, gdy Model jest zbudowany. */
+let wnetrzaSwiatlo: UniformyWnetrz | null = null;
+/** Pomieszczenie, w którym są oczy (−1 poza wnętrzem); jest, gdy Model jest zbudowany. */
+let pomieszczenieOczu: ((punkt: Punkt3) => number) | null = null;
+/**
+ * Ekspozycja obrazu na zewnątrz i w pomieszczeniu: wnętrze dostaje przez okna dużo mniej światła niż teren,
+ * więc w Spacerze w pomieszczeniu obraz rozjaśnia się płynnie, jak oko, które przyzwyczaja się do wnętrza.
+ */
+const EKSPOZYCJA = { zewnatrz: 1, wnetrze: 2.4, czas: 0.6 };
 
 /** Materiał każdego elementu domu; ustawiany z parametrów przed budową Modelu. */
 let material: Record<ElementDomu, THREE.Material>;
@@ -463,11 +498,7 @@ function wnetrza(w: Parter): THREE.Group {
   for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
   for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
-  // Spód stropu oświetla tylko zielonkawy kolor ziemi światła nieba; przyciemniony kolor ze świeceniem daje jasnoszary tynk.
-  const sufit = (material.sciany as THREE.MeshLambertMaterial).clone();
-  sufit.color.multiplyScalar(0.35);
-  sufit.emissive = new THREE.Color(0xa4a4a0);
-  for (const s of w.strop) grupa.add(prostopadloscian(s.od, s.do, sufit));
+  for (const s of w.strop) grupa.add(prostopadloscian(s.od, s.do, material.sciany));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
   for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
@@ -485,10 +516,7 @@ function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   grupa.add(prostopadloscian(w.sciankaSchodow.od, w.sciankaSchodow.do, material.sciany));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
   for (const k of w.kliny) grupa.add(siatka(k, material.sciany));
-  // Obicie od spodu oświetla głównie światło nieba; jak strop parteru dostaje trochę świecenia, żeby deska nie była szara.
-  const obicie = (material.obicieSkosow as THREE.MeshLambertMaterial).clone();
-  obicie.emissive = new THREE.Color(obicie.color).multiplyScalar(0.25);
-  for (const pas of w.obicie) grupa.add(siatka(pas, obicie));
+  for (const pas of w.obicie) grupa.add(siatka(pas, material.obicieSkosow));
   for (const belkaDachu of [...w.krokwie, ...w.jetki]) grupa.add(belka(belkaDachu, material.krokwie));
   return grupa;
 }
@@ -556,8 +584,10 @@ try {
   const parametry = wczytajParametry(plikParametrow);
   material = materialyElementow(parametry.wyglad, Math.min(4, anizotropia));
   const b = bryla(parametry);
+  const dom = new THREE.Group();
+  scena.add(dom);
   for (const nazwa of SCIANY) {
-    scena.add(
+    dom.add(
       sciana(
         b.sciany[nazwa],
         b.otwory.filter((o) => o.sciana === nazwa),
@@ -565,17 +595,17 @@ try {
       ),
     );
   }
-  for (const pas of b.polacieZOtworami) scena.add(siatka(pas, material.dach));
-  for (const podbitka of b.podbitki) scena.add(siatka(podbitka, material.podbitka));
-  for (const r of [...b.rynny, ...b.rurySpustowe]) scena.add(rura(r, material.rynny));
-  for (const o of b.oknaDachowe) scena.add(oknoDachowe(o));
-  scena.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
-  for (const element of b.wiazary) scena.add(belka(element, material.wiazar));
-  for (const t of b.tarasy) scena.add(taras(t));
+  for (const pas of b.polacieZOtworami) dom.add(siatka(pas, material.dach));
+  for (const podbitka of b.podbitki) dom.add(siatka(podbitka, material.podbitka));
+  for (const r of [...b.rynny, ...b.rurySpustowe]) dom.add(rura(r, material.rynny));
+  for (const o of b.oknaDachowe) dom.add(oknoDachowe(o));
+  dom.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
+  for (const element of b.wiazary) dom.add(belka(element, material.wiazar));
+  for (const t of b.tarasy) dom.add(taras(t));
   const wn = parter(parametry, b);
-  scena.add(wnetrza(wn));
+  dom.add(wnetrza(wn));
   const pd = poddasze(parametry, b);
-  scena.add(wnetrzaPoddasza(pd));
+  dom.add(wnetrzaPoddasza(pd));
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
   const [terenBin, ortofotomapa] = await Promise.all([
     fetch(terenUrl).then((odpowiedz) => {
@@ -622,7 +652,16 @@ try {
   nawigacja.hidden = false;
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
-  scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
+  dom.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
+  // Wnętrza oświetla światło nieba z okien ich pomieszczeń, a nie równe światło nieba sceny.
+  const sw = swiatloWnetrz(parametry, b);
+  wnetrzaSwiatlo = uniformyWnetrz(sw);
+  pomieszczenieOczu = sw.pomieszczenieW;
+  const materialyDomu = new Set<THREE.MeshStandardMaterial>();
+  dom.traverse((obiekt) => {
+    if (obiekt instanceof THREE.Mesh && obiekt.material instanceof THREE.MeshStandardMaterial) materialyDomu.add(obiekt.material);
+  });
+  for (const m of materialyDomu) oswietlWnetrza(m, wnetrzaSwiatlo);
   // Cienie rzuca i przyjmuje wszystko poza pasem granicy Działki, który jest tylko oznaczeniem.
   // Szyby ich nie rzucają, żeby słońce wpadało przez okna do wnętrz.
   scena.traverse((obiekt) => {
@@ -653,6 +692,7 @@ try {
 function dopasujRozmiar() {
   const { clientWidth: w, clientHeight: h } = canvas;
   renderer.setSize(w, h, false);
+  kompozytor.setSize(w, h);
   kamera.aspect = w / h;
   // Na wąskim, pionowym ekranie telefonu kąt pionowy rośnie, żeby w poziomie widać było co najmniej tyle co na komputerze.
   kamera.fov = Math.max(POLE_WIDZENIA, (2 * Math.atan(Math.tan(POZIOME_POLE_WIDZENIA / 2) / kamera.aspect) * 180) / Math.PI);
@@ -665,9 +705,11 @@ let poprzedniaKlatka: number | undefined;
 renderer.setAnimationLoop((czas) => {
   const odstep = poprzedniaKlatka === undefined ? 0 : czas - poprzedniaKlatka;
   if (modelGotowy && poprzedniaKlatka !== undefined) {
-    const piksele = regulator.klatka(odstep);
-    if (piksele !== null) {
-      renderer.setPixelRatio(piksele);
+    const zmiana = regulator.klatka(odstep);
+    if (zmiana !== null) {
+      renderer.setPixelRatio(zmiana.pikseleNaPunkt);
+      kompozytor.setPixelRatio(zmiana.pikseleNaPunkt);
+      przyciemnienie.ustaw(zmiana.przyciemnienie);
       dopasujRozmiar();
     }
   }
@@ -684,5 +726,8 @@ renderer.setAnimationLoop((czas) => {
   } else {
     orbita.update();
   }
-  renderer.render(scena, kamera);
+  const wPomieszczeniu = tryb === "spacer" && !lot && pomieszczenieOczu !== null && pomieszczenieOczu(kamera.position.toArray()) >= 0;
+  const ekspozycja = wPomieszczeniu ? EKSPOZYCJA.wnetrze : EKSPOZYCJA.zewnatrz;
+  renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
+  kompozytor.render();
 });

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ElementDomu, Material } from "./parametry";
+import type { ElementDomu, Faktura, Material } from "./parametry";
 
 /**
  * Materiały three.js dla elementów Modelu, z kolorem z parametrów i fakturą rysowaną w przeglądarce.
@@ -38,10 +38,22 @@ function utworz(m: Material, anizotropia: number): THREE.Material {
     });
   }
   const tekstura = faktura(m);
-  if (!tekstura) return new THREE.MeshLambertMaterial({ color: kolor });
-  tekstura.anisotropy = anizotropia;
-  return new THREE.MeshLambertMaterial({ color: kolor, map: tekstura });
+  if (tekstura) tekstura.anisotropy = anizotropia;
+  return new THREE.MeshStandardMaterial({ color: kolor, map: tekstura ?? null, roughness: SZORSTKOSC[m.faktura], metalness: 0 });
 }
+
+/** Szorstkość faktur: tynk i kruszywo matowe, drewno i blacha z lekkimi odbiciami. */
+const SZORSTKOSC: Record<Faktura, number> = {
+  gladka: 0.55,
+  szklo: 0.05,
+  tynk: 0.95,
+  rabek: 0.5,
+  deska: 0.75,
+  deskaTarasowa: 0.85,
+  drewno: 0.7,
+  kruszywo: 1,
+  cegla: 0.9,
+};
 
 /** Płótno `szer` × `wys` z tłem `tlo` (0–255, szarość). */
 function plotno(szer: number, wys: number, tlo: number) {

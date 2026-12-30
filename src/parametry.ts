@@ -46,6 +46,12 @@ export interface Przejscie {
 /** Punkt na Rzucie: [u, v] w metrach, u od lica zewnętrznego ściany zachodniej na wschód, v od lica ściany północnej na południe. */
 export type PunktRzutuParteru = [u: number, v: number];
 
+/** Pomieszczenie z Rzutu jako suma prostokątów od `od` (narożnik północno-zachodni) do `do`, w świetle ścian. */
+export interface Pomieszczenie {
+  nazwa: string;
+  prostokaty: { od: PunktRzutuParteru; do: PunktRzutuParteru }[];
+}
+
 /** Ściana działowa od ±0,00 do stropu: oś od `od` do `do`, pozioma albo pionowa na Rzucie. */
 export interface ScianaDzialowa {
   nazwa: string;
@@ -260,6 +266,7 @@ export interface Parametry {
     wysokoscWSwietle: number;
     nadTerenem: number;
     przedWejsciem: { otwor: string; szerokosc: number; glebokosc: number };
+    pomieszczenia: Pomieszczenie[];
     scianyDzialowe: ScianaDzialowa[];
     drzwi: DrzwiWewnetrzne[];
     schody: SchodyParteru;
@@ -272,6 +279,7 @@ export interface Parametry {
    * `skosy.krokwie.maksRozstaw`) z jętkami, których spód jest `skosy.jetki.nadPodloga` m nad podłogą poddasza.
    */
   poddasze: {
+    pomieszczenia: Pomieszczenie[];
     scianyDzialowe: ScianaDzialowa[];
     drzwi: DrzwiWewnetrzne[];
     meble: Mebel[];
@@ -522,7 +530,19 @@ function wczytajPrzejscie(c: Czytnik, s: string, opis: string): Przejscie {
 }
 
 /** Ściany działowe, drzwi w nich i meble kondygnacji `k` (parter albo poddasze). */
-function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "scianyDzialowe" | "drzwi" | "meble"> {
+function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "pomieszczenia" | "scianyDzialowe" | "drzwi" | "meble"> {
+  const pomieszczenia = c.lista(`${k}.pomieszczenia`, (s): Pomieszczenie => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const prostokaty = c.lista(`${s}.prostokaty`, (r) => {
+      const prostokat = { od: wczytajPunkt(c, `${r}.od`), do: wczytajPunkt(c, `${r}.do`) };
+      if (prostokat.od[0] >= prostokat.do[0] || prostokat.od[1] >= prostokat.do[1]) {
+        throw new Error(`Parametr ${r} (${nazwa}) musi mieć \`od\` na północny zachód od \`do\`.`);
+      }
+      return prostokat;
+    });
+    if (prostokaty.length === 0) throw new Error(`Parametr ${s}.prostokaty (${nazwa}) musi mieć co najmniej jeden prostokąt.`);
+    return { nazwa, prostokaty };
+  });
   const scianyDzialowe = c.lista(`${k}.scianyDzialowe`, (s): ScianaDzialowa => {
     const nazwa = c.napis(`${s}.nazwa`);
     const sciana = { nazwa, od: wczytajPunkt(c, `${s}.od`), do: wczytajPunkt(c, `${s}.do`), grubosc: c.liczba(`${s}.grubosc`, "dodatnia", ` (${nazwa})`) };
@@ -561,7 +581,7 @@ function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "scian
     if (c.wartosc(`${s}.wysokosc`) !== undefined) mebel.wysokosc = c.liczba(`${s}.wysokosc`, "dodatnia", opis);
     return mebel;
   });
-  return { scianyDzialowe, drzwi, meble };
+  return { pomieszczenia, scianyDzialowe, drzwi, meble };
 }
 
 function wczytajParter(c: Czytnik): Parametry["parter"] {
@@ -569,7 +589,7 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
   if (!Number.isInteger(schodyStopnie)) {
     throw new Error(`Parametr parter.schody.stopnieWBiegu musi być liczbą całkowitą, a jest: ${schodyStopnie}`);
   }
-  const { scianyDzialowe, drzwi, meble } = wczytajWnetrze(c, "parter");
+  const { pomieszczenia, scianyDzialowe, drzwi, meble } = wczytajWnetrze(c, "parter");
   return {
     wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"),
     nadTerenem: c.liczba("parter.nadTerenem", "nieujemna"),
@@ -578,6 +598,7 @@ function wczytajParter(c: Czytnik): Parametry["parter"] {
       szerokosc: c.liczba("parter.przedWejsciem.szerokosc"),
       glebokosc: c.liczba("parter.przedWejsciem.glebokosc"),
     },
+    pomieszczenia,
     scianyDzialowe,
     drzwi,
     schody: { od: wczytajPunkt(c, "parter.schody.od"), do: wczytajPunkt(c, "parter.schody.do"), stopnieWBiegu: schodyStopnie },

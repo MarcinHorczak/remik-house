@@ -20,6 +20,15 @@
     "wysokoscWSwietle": 2.7,
     "nadTerenem": 0.3,
     "przedWejsciem": { "otwor": "wejście", "szerokosc": 1.6, "glebokosc": 1.0 },
+    "pomieszczenia": [
+      { "nazwa": "kotłownia", "prostokaty": [{ "od": [0.35, 0.35], "do": [2.02, 2.685] }] },
+      { "nazwa": "łazienka", "prostokaty": [{ "od": [2.14, 0.35], "do": [4.62, 2.685] }] },
+      { "nazwa": "wiatrołap", "prostokaty": [{ "od": [4.74, 0.35], "do": [6.8, 2.685] }] },
+      { "nazwa": "spiżarnia", "prostokaty": [{ "od": [6.92, 0.35], "do": [8.02, 2.685] }] },
+      { "nazwa": "pokój", "prostokaty": [{ "od": [0.35, 2.81], "do": [2.96, 7.05] }] },
+      { "nazwa": "hol i schody", "prostokaty": [{ "od": [3.09, 2.81], "do": [4.98, 4.09] }, { "od": [3.09, 4.09], "do": [4.78, 7.05] }] },
+      { "nazwa": "salon z kuchnią", "prostokaty": [{ "od": [4.98, 2.81], "do": [11.65, 7.05] }, { "od": [8.14, 0.35], "do": [11.65, 2.81] }] }
+    ],
     "scianyDzialowe": [
       { "nazwa": "kotłownia–łazienka", "od": [2.08, 0.35], "do": [2.08, 2.745], "grubosc": 0.12 },
       { "nazwa": "łazienka–wiatrołap", "od": [4.68, 0.35], "do": [4.68, 2.745], "grubosc": 0.12 },
@@ -73,6 +82,15 @@
     ]
   },
   "poddasze": {
+    "pomieszczenia": [
+      { "nazwa": "sypialnia", "prostokaty": [{ "od": [0.35, 0.35], "do": [2.96, 7.05] }] },
+      { "nazwa": "szafy", "prostokaty": [{ "od": [3.09, 0.35], "do": [4.78, 2.21] }] },
+      { "nazwa": "schowek", "prostokaty": [{ "od": [4.9, 0.35], "do": [8.0, 2.21] }] },
+      { "nazwa": "korytarz i schody", "prostokaty": [{ "od": [3.09, 2.33], "do": [8.0, 4.06] }, { "od": [3.09, 4.06], "do": [4.78, 7.05] }] },
+      { "nazwa": "WC", "prostokaty": [{ "od": [4.9, 4.18], "do": [8.0, 5.39] }] },
+      { "nazwa": "schowek południowy", "prostokaty": [{ "od": [4.9, 5.51], "do": [8.0, 7.05] }] },
+      { "nazwa": "biblioteczka", "prostokaty": [{ "od": [8.135, 0.35], "do": [11.65, 7.05] }] }
+    ],
     "scianyDzialowe": [
       { "nazwa": "sypialnia–schody i korytarz", "od": [3.025, 0.35], "do": [3.025, 7.05], "grubosc": 0.13 },
       { "nazwa": "korytarz–schowek", "od": [3.025, 2.27], "do": [8.07, 2.27], "grubosc": 0.12 },
