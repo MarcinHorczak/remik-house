@@ -14,6 +14,16 @@ Model powstaje z jednego pliku parametrów: [model/parametry.json](model/paramet
 
 Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srodek` o `0.5`. Gdy otwór nie mieści się w ścianie albo zachodzi na inny otwór, strona i testy pokażą błąd z jego nazwą.
 
+### Tarasy
+
+- `parter.nadTerenem`: o ile ±0,00 parteru leży nad wyrównanym terenem pod domem i tarasami.
+- `tarasy.wysokoscPodestu`: wierzch podestów nad terenem. Schodki mają równe stopnie nie wyższe niż `stopnie.maksWysokosc`.
+- `tarasy.wschodni`: przylega do szczytu wschodniego i kończy się na linii ściany południowej. `szerokosc` mierzy się od lica szczytu, `dlugosc` wzdłuż szczytu. `dach.wysokoscPrzyScianie` to spód dachu przy szczycie nad ±0,00, `dach.wysieg` to wysięg poza krawędź tarasu, a `slupy.zastrzal` to wysięg zastrzału w poziomie i w pionie.
+- `tarasy.poludniowy`: biegnie wzdłuż ściany południowej od `odNaroznikaZachodniego` do wschodniej krawędzi tarasu wschodniego.
+- `schody.srodek` liczy się jak `srodek` otworu: przy tarasie południowym od narożnika zachodniego domu, przy wschodnim od narożnika północnego.
+
+Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy krawędzi, strona i testy pokażą błąd.
+
 ## Praca lokalna
 
 ```bash

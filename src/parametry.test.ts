@@ -93,3 +93,28 @@ describe("okna dachowe w pliku parametrów", () => {
     expect(() => wczytajParametry(zly)).toThrow("oknaDachowe[0].polac");
   });
 });
+
+describe("tarasy w pliku parametrów", () => {
+  it("mają wartości ze specyfikacji: podesty 0,30 m nad terenem, taras wschodni 2,05 × 6,80 m na 4 słupach", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.parter.nadTerenem).toBe(0.3);
+    expect(p.tarasy.wysokoscPodestu).toBe(0.3);
+    expect(p.tarasy.wschodni).toMatchObject({ szerokosc: 2.05, dlugosc: 6.8 });
+    expect(p.tarasy.wschodni.slupy.liczba).toBe(4);
+  });
+
+  it("odrzuca taras wschodni bez szerokości i podaje nazwę parametru", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    delete zly.tarasy.wschodni.szerokosc;
+
+    expect(() => wczytajParametry(zly)).toThrow("tarasy.wschodni.szerokosc");
+  });
+
+  it("odrzuca mniej niż 2 słupy pod dachem tarasu", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.tarasy.wschodni.slupy.liczba = 1;
+
+    expect(() => wczytajParametry(zly)).toThrow("tarasy.wschodni.slupy.liczba");
+  });
+});

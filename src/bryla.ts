@@ -1,4 +1,5 @@
 import type { Otwor, Parametry, RodzajOtworu, Sciana } from "./parametry";
+import { tarasy, type Taras } from "./tarasy";
 
 /** Punkt przekroju poprzecznego: [z, y] w metrach; y = 0 to ±0,00 parteru. */
 export type Punkt = [z: number, y: number];
@@ -88,6 +89,9 @@ export interface Bryla {
   /** Belki ozdobnych wiązarów w obu szczytach. */
   wiazary: Belka[];
   kalenica: { os: "x"; /** Wierzch kalenicy nad ±0,00. */ wysokosc: number };
+  /** Wyrównany teren pod domem i tarasami, względem ±0,00. */
+  teren: number;
+  tarasy: Taras[];
 }
 
 const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -295,6 +299,9 @@ export function bryla(p: Parametry): Bryla {
     komin,
     wiazary,
     kalenica: { os: "x", wysokosc: szczyt + gruboscWPionie },
+    teren: -p.parter.nadTerenem,
+    // Spód krokwi wiązara, który stoi najniżej przy szczycie; dalej niż koniec krokwi wiązara jest już tylko okap.
+    tarasy: tarasy(p, (z) => osKrokwi(Math.min(Math.abs(z), koniecKrokwi)) - b / 2 / cos),
   };
 }
 

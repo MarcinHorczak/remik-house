@@ -39,11 +39,41 @@ export interface OknoDachowe {
   dlugosc: number;
 }
 
+/** Schody przy krawędzi podestu: `srodek` liczy się jak `srodek` otworu w ścianie równoległej do tej krawędzi. */
+export interface Schody {
+  srodek: number;
+  szerokosc: number;
+}
+
+/**
+ * Tarasy z Rzutu parteru. Oba to podest z desek `wysokoscPodestu` m nad terenem.
+ * Taras wschodni przylega do szczytu wschodniego i kończy się na linii ściany południowej.
+ * Taras południowy biegnie wzdłuż ściany południowej od `odNaroznikaZachodniego` do wschodniej krawędzi tarasu wschodniego.
+ */
+export interface Tarasy {
+  wysokoscPodestu: number;
+  /** Stopnie schodków są równe i nie wyższe niż `maksWysokosc`. */
+  stopnie: { maksWysokosc: number; glebokosc: number };
+  poludniowy: { odNaroznikaZachodniego: number; glebokosc: number; schody: Schody };
+  wschodni: {
+    /** Od lica szczytu na wschód. */
+    szerokosc: number;
+    /** Wzdłuż szczytu. */
+    dlugosc: number;
+    schody: Schody;
+    /** Dach jednospadowy opadający od szczytu na wschód; `wysokoscPrzyScianie` to spód dachu przy licu szczytu nad ±0,00. */
+    dach: { wysokoscPrzyScianie: number; kat: number; wysieg: number; grubosc: number };
+    /** Słupy wzdłuż wschodniej krawędzi tarasu; `zastrzal` to wysięg zastrzału w poziomie i w pionie. */
+    slupy: { liczba: number; przekroj: number; zastrzal: number };
+  };
+}
+
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
 export interface Parametry {
   obrys: { dlugosc: number; szerokosc: number };
   sciany: { grubosc: number };
-  parter: { wysokoscWSwietle: number };
+  /** `nadTerenem`: ±0,00 parteru nad wyrównanym terenem pod domem i tarasami. */
+  parter: { wysokoscWSwietle: number; nadTerenem: number };
   strop: { grubosc: number };
   scianaKolankowa: { wysokosc: number };
   dach: { kat: number; grubosc: number };
@@ -55,6 +85,7 @@ export interface Parametry {
   komin: { srodek: number; odScianyPolnocnej: number; szerokosc: number; glebokosc: number; nadKalenice: number };
   /** Ozdobny wiązar w szczytach: przekrój kwadratowej belki i odległość jętki pod spodem kalenicy. */
   wiazar: { belka: number; jetkaPodKalenica: number };
+  tarasy: Tarasy;
 }
 
 type Sprawdzenie = "dodatnia" | "nieujemna";
@@ -125,7 +156,7 @@ export function wczytajParametry(dane: unknown): Parametry {
   return {
     obrys: { dlugosc: c.liczba("obrys.dlugosc"), szerokosc: c.liczba("obrys.szerokosc") },
     sciany: { grubosc: c.liczba("sciany.grubosc") },
-    parter: { wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle") },
+    parter: { wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"), nadTerenem: c.liczba("parter.nadTerenem", "nieujemna") },
     strop: { grubosc: c.liczba("strop.grubosc") },
     scianaKolankowa: { wysokosc: c.liczba("scianaKolankowa.wysokosc") },
     dach: { kat, grubosc: c.liczba("dach.grubosc") },
@@ -167,5 +198,43 @@ export function wczytajParametry(dane: unknown): Parametry {
       nadKalenice: c.liczba("komin.nadKalenice", "nieujemna"),
     },
     wiazar: { belka: c.liczba("wiazar.belka"), jetkaPodKalenica: c.liczba("wiazar.jetkaPodKalenica") },
+    tarasy: wczytajTarasy(c),
+  };
+}
+
+function wczytajTarasy(c: Czytnik): Tarasy {
+  const schody = (s: string): Schody => ({ srodek: c.liczba(`${s}.srodek`), szerokosc: c.liczba(`${s}.szerokosc`) });
+  const katDachu = c.liczba("tarasy.wschodni.dach.kat", "nieujemna");
+  if (katDachu >= 90) {
+    throw new Error(`Parametr tarasy.wschodni.dach.kat musi być mniejszy niż 90°, a jest: ${katDachu}`);
+  }
+  const liczbaSlupow = c.liczba("tarasy.wschodni.slupy.liczba");
+  if (!Number.isInteger(liczbaSlupow) || liczbaSlupow < 2) {
+    throw new Error(`Parametr tarasy.wschodni.slupy.liczba musi być liczbą całkowitą nie mniejszą niż 2, a jest: ${liczbaSlupow}`);
+  }
+  return {
+    wysokoscPodestu: c.liczba("tarasy.wysokoscPodestu"),
+    stopnie: { maksWysokosc: c.liczba("tarasy.stopnie.maksWysokosc"), glebokosc: c.liczba("tarasy.stopnie.glebokosc") },
+    poludniowy: {
+      odNaroznikaZachodniego: c.liczba("tarasy.poludniowy.odNaroznikaZachodniego", "nieujemna"),
+      glebokosc: c.liczba("tarasy.poludniowy.glebokosc"),
+      schody: schody("tarasy.poludniowy.schody"),
+    },
+    wschodni: {
+      szerokosc: c.liczba("tarasy.wschodni.szerokosc"),
+      dlugosc: c.liczba("tarasy.wschodni.dlugosc"),
+      schody: schody("tarasy.wschodni.schody"),
+      dach: {
+        wysokoscPrzyScianie: c.liczba("tarasy.wschodni.dach.wysokoscPrzyScianie"),
+        kat: katDachu,
+        wysieg: c.liczba("tarasy.wschodni.dach.wysieg", "nieujemna"),
+        grubosc: c.liczba("tarasy.wschodni.dach.grubosc"),
+      },
+      slupy: {
+        liczba: liczbaSlupow,
+        przekroj: c.liczba("tarasy.wschodni.slupy.przekroj"),
+        zastrzal: c.liczba("tarasy.wschodni.slupy.zastrzal"),
+      },
+    },
   };
 }

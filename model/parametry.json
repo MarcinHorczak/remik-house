@@ -7,7 +7,8 @@
     "grubosc": 0.35
   },
   "parter": {
-    "wysokoscWSwietle": 2.7
+    "wysokoscWSwietle": 2.7,
+    "nadTerenem": 0.3
   },
   "strop": {
     "grubosc": 0.3
@@ -177,5 +178,39 @@
   "wiazar": {
     "belka": 0.16,
     "jetkaPodKalenica": 1.5
+  },
+  "tarasy": {
+    "wysokoscPodestu": 0.3,
+    "stopnie": {
+      "maksWysokosc": 0.1,
+      "glebokosc": 0.3
+    },
+    "poludniowy": {
+      "odNaroznikaZachodniego": 3.5,
+      "glebokosc": 2.8,
+      "schody": {
+        "srodek": 6.05,
+        "szerokosc": 2.6
+      }
+    },
+    "wschodni": {
+      "szerokosc": 2.05,
+      "dlugosc": 6.8,
+      "schody": {
+        "srodek": 6.0,
+        "szerokosc": 1.6
+      },
+      "dach": {
+        "wysokoscPrzyScianie": 2.8,
+        "kat": 10,
+        "wysieg": 0.3,
+        "grubosc": 0.12
+      },
+      "slupy": {
+        "liczba": 4,
+        "przekroj": 0.14,
+        "zastrzal": 0.5
+      }
+    }
   }
 }

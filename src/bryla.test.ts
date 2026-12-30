@@ -221,3 +221,159 @@ describe("sprawdzanie dachu", () => {
     expect(() => bryla({ ...zPliku, okap: { ...zPliku.okap, przySzczytach: 0.1 } })).toThrow("okap.przySzczytach");
   });
 });
+
+describe("tarasy", () => {
+  const taras = (b: Bryla, nazwa: "poludniowy" | "wschodni") => b.tarasy.find((t) => t.nazwa === nazwa)!;
+  const zakres = (punkty: [number, number][], os: 0 | 1) => {
+    const wartosci = punkty.map((p) => p[os]);
+    return [Math.min(...wartosci), Math.max(...wartosci)];
+  };
+
+  it("taras południowy biegnie wzdłuż ściany południowej, 3,50 m od narożnika zachodniego do krawędzi tarasu wschodniego, bez zadaszenia", () => {
+    const t = taras(bryla(zPliku), "poludniowy");
+
+    // x: od −6 + 3,50 do 6 + 2,05; z: od lica ściany południowej 3,70 o 2,80 m na południe.
+    expect(zakres(t.obrys, 0)).toEqual([expect.closeTo(-2.5), expect.closeTo(8.05)]);
+    expect(zakres(t.obrys, 1)).toEqual([expect.closeTo(3.7), expect.closeTo(6.5)]);
+    expect(t.zadaszenie).toBeUndefined();
+  });
+
+  it("taras wschodni ma 2,05 × 6,80 m, przylega do szczytu wschodniego i kończy się na linii ściany południowej", () => {
+    const t = taras(bryla(zPliku), "wschodni");
+
+    expect(zakres(t.obrys, 0)).toEqual([expect.closeTo(6), expect.closeTo(8.05)]);
+    expect(zakres(t.obrys, 1)).toEqual([expect.closeTo(3.7 - 6.8), expect.closeTo(3.7)]);
+  });
+
+  it("oba podesty leżą 0,30 m nad wyrównanym terenem, a ±0,00 parteru jest 0,30 m nad terenem", () => {
+    const b = bryla(zPliku);
+
+    expect(b.teren).toBeCloseTo(-0.3);
+    for (const t of b.tarasy) {
+      expect(t.podest.od[1]).toBeCloseTo(b.teren);
+      expect(t.podest.do[1] - b.teren).toBeCloseTo(0.3);
+    }
+  });
+
+  it("taras południowy ma od południa dwa stopnie po 0,10 m, 2,60 m szerokie, jak na Rzucie parteru", () => {
+    const b = bryla(zPliku);
+    const { stopnie } = taras(b, "poludniowy");
+
+    expect(stopnie.map((s) => s.do[1] - b.teren)).toEqual([expect.closeTo(0.2), expect.closeTo(0.1)]);
+    for (const s of stopnie) {
+      expect(s.od[1]).toBeCloseTo(b.teren);
+      // Środek 6,05 m od narożnika zachodniego domu.
+      expect((s.od[0] + s.do[0]) / 2).toBeCloseTo(0.05);
+      expect(s.do[0] - s.od[0]).toBeCloseTo(2.6);
+      expect(s.od[2]).toBeCloseTo(6.5);
+    }
+    expect(stopnie[1]!.do[2]).toBeGreaterThan(stopnie[0]!.do[2]);
+  });
+
+  it("taras wschodni ma schodki od wschodu", () => {
+    const { stopnie } = taras(bryla(zPliku), "wschodni");
+
+    expect(stopnie).toHaveLength(2);
+    for (const s of stopnie) {
+      expect(s.od[0]).toBeCloseTo(8.05);
+      expect((s.od[2] + s.do[2]) / 2).toBeCloseTo(6 - 3.7);
+    }
+  });
+
+  it("odrzuca schodki szersze niż krawędź tarasu", () => {
+    const p = structuredClone(zPliku);
+    p.tarasy.wschodni.schody.srodek = 0.5;
+
+    expect(() => bryla(p)).toThrow("tarasy.wschodni.schody");
+  });
+
+  describe("zadaszenie tarasu wschodniego", () => {
+    const zadaszenie = (b: Bryla) => taras(b, "wschodni").zadaszenie!;
+    const srodek = (s: { od: number[]; do: number[] }, os: 0 | 1 | 2) => (s.od[os]! + s.do[os]!) / 2;
+
+    it("dach jednospadowy z blachy opada od szczytu na wschód i przykrywa cały taras", () => {
+      const { dach } = zadaszenie(bryla(zPliku));
+
+      expect(dach.nachylenie).toBe(10);
+      const x = dach.przekroj.map(([x]) => x);
+      expect(Math.min(...x)).toBeCloseTo(6);
+      expect(Math.max(...x)).toBeCloseTo(8.05 + 0.3);
+      const przySzczycie = dach.przekroj.filter(([x]) => Math.abs(x - 6) < 1e-6).map(([, y]) => y);
+      const naKrawedzi = dach.przekroj.filter(([x]) => Math.abs(x - 8.35) < 1e-6).map(([, y]) => y);
+      expect(Math.min(...przySzczycie)).toBeCloseTo(2.8);
+      // spadek 2,35 m · tg 10°
+      expect(Math.min(...naKrawedzi)).toBeCloseTo(2.8 - 2.35 * Math.tan(Math.PI / 18));
+      expect(dach.odZ).toBeLessThanOrEqual(3.7 - 6.8);
+      expect(dach.doZ).toBeGreaterThanOrEqual(3.7);
+    });
+
+    it("stoi na 4 drewnianych słupach wzdłuż wschodniej krawędzi tarasu, od podestu do dachu", () => {
+      const { slupy, dach } = zadaszenie(bryla(zPliku));
+
+      expect(slupy).toHaveLength(4);
+      const z = slupy.map((s) => srodek(s, 2));
+      expect(z[0]).toBeGreaterThanOrEqual(3.7 - 6.8);
+      expect(z[3]).toBeLessThanOrEqual(3.7);
+      expect(z[3]! - z[2]!).toBeCloseTo(z[1]! - z[0]!);
+      for (const s of slupy) {
+        expect(s.do[0]).toBeCloseTo(8.05);
+        expect(s.od[1]).toBeCloseTo(0);
+        const spodDachu = 2.8 - (s.do[0] - 6) * Math.tan(Math.PI / 18);
+        expect(s.do[1]).toBeLessThan(spodDachu);
+        expect(s.do[1]).toBeGreaterThan(spodDachu - 0.4);
+      }
+      expect(dach.przekroj.length).toBeGreaterThanOrEqual(4);
+    });
+
+    it("każdy słup ma zastrzał do belki pod dachem, a słupy środkowe po dwa", () => {
+      const { slupy, zastrzaly } = zadaszenie(bryla(zPliku));
+
+      const przySlupie = slupy.map((s) => zastrzaly.filter((z) => Math.abs(z.od[2] - srodek(s, 2)) < 1e-6));
+      expect(przySlupie.map((z) => z.length)).toEqual([1, 2, 2, 1]);
+      for (const [i, s] of slupy.entries()) {
+        for (const z of przySlupie[i]!) {
+          expect(z.od[0]).toBeCloseTo(srodek(s, 0));
+          expect(z.od[1]).toBeLessThan(s.do[1]);
+          expect(z.do[1]).toBeCloseTo(s.do[1]);
+          expect(z.do[2]).not.toBeCloseTo(z.od[2]);
+        }
+      }
+    });
+
+    it("odrzuca dach tarasu, który zasłania okno w szczycie wschodnim", () => {
+      const p = structuredClone(zPliku);
+      p.tarasy.wschodni.dach.wysokoscPrzyScianie = 3.3;
+
+      expect(() => bryla(p)).toThrow("okno biblioteczki");
+    });
+
+    it("odrzuca dach tarasu tak nisko, że słupy nie mają miejsca na zastrzały", () => {
+      const p = structuredClone(zPliku);
+      p.tarasy.wschodni.dach.wysokoscPrzyScianie = 0.8;
+
+      expect(() => bryla(p)).toThrow("tarasy.wschodni");
+    });
+
+    it("odrzuca dach tarasu, który wchodzi w okap albo wiązar szczytu", () => {
+      const p = structuredClone(zPliku);
+      p.tarasy.wschodni.dach.wysokoscPrzyScianie = 3.0;
+
+      expect(() => bryla(p)).toThrow("tarasy.wschodni.dach.wysokoscPrzyScianie");
+    });
+  });
+
+  it("odrzuca taras południowy, który zaczyna się za krawędzią tarasu wschodniego", () => {
+    const p = structuredClone(zPliku);
+    p.tarasy.poludniowy.odNaroznikaZachodniego = 15;
+
+    expect(() => bryla(p)).toThrow("tarasy.poludniowy.odNaroznikaZachodniego");
+  });
+
+  it("odrzuca taras wschodni dłuższy niż szczyt", () => {
+    const p = structuredClone(zPliku);
+    p.tarasy.wschodni.dlugosc = 8;
+
+    expect(() => bryla(p)).toThrow("tarasy.wschodni.dlugosc");
+  });
+});
+

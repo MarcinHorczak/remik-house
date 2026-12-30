@@ -11,6 +11,7 @@ import {
   type ScianaBryly,
 } from "./bryla";
 import { SCIANY, wczytajParametry } from "./parametry";
+import type { Taras } from "./tarasy";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -48,6 +49,8 @@ const material = {
   stolarka: new THREE.MeshLambertMaterial({ color: 0x33363a }),
   szyba: new THREE.MeshLambertMaterial({ color: 0x4a5b68 }),
   cegla: new THREE.MeshLambertMaterial({ color: 0x4a3b36 }),
+  deska: new THREE.MeshLambertMaterial({ color: 0xa87a4c }),
+  cokol: new THREE.MeshLambertMaterial({ color: 0x8c8c88 }),
 };
 
 /** Wyciąga przekrój (z, y) wzdłuż osi x, z bryłą wyśrodkowaną w x = srodekX. */
@@ -64,6 +67,26 @@ function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material): THREE.Mes
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[0] - od[0], d[1] - od[1], d[2] - od[2]), mat);
   mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
   return mesh;
+}
+
+/** Podest, stopnie i zadaszenie tarasu. */
+function taras(t: Taras): THREE.Group {
+  const grupa = new THREE.Group();
+  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.deska));
+  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.deska));
+  const z = t.zadaszenie;
+  if (z) {
+    const ksztalt = new THREE.Shape(z.dach.przekroj.map(([x, y]) => new THREE.Vector2(x, y)));
+    const dach = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(ksztalt, { depth: z.dach.doZ - z.dach.odZ, bevelEnabled: false }),
+      material.blacha,
+    );
+    dach.position.z = z.dach.odZ;
+    grupa.add(dach);
+    for (const s of z.slupy) grupa.add(prostopadloscian(s.od, s.do, material.drewno));
+    for (const element of [z.oczep, ...z.zastrzaly]) grupa.add(belka(element));
+  }
+  return grupa;
 }
 
 function belka({ od, do: d, przekroj }: Belka): THREE.Mesh {
@@ -130,7 +153,8 @@ function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
 }
 
 try {
-  const b = bryla(wczytajParametry(plikParametrow));
+  const parametry = wczytajParametry(plikParametrow);
+  const b = bryla(parametry);
   for (const nazwa of SCIANY) {
     scena.add(sciana(b.sciany[nazwa], b.otwory.filter((o) => o.sciana === nazwa)));
   }
@@ -139,6 +163,11 @@ try {
   for (const o of b.oknaDachowe) scena.add(oknoDachowe(o));
   scena.add(prostopadloscian(b.komin.od, b.komin.do, material.cegla));
   for (const element of b.wiazary) scena.add(belka(element));
+  for (const t of b.tarasy) scena.add(taras(t));
+  grunt.position.y = b.teren;
+  // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
+  const { dlugosc, szerokosc } = parametry.obrys;
+  scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
 } catch (blad) {
   const komunikat = document.createElement("p");
   komunikat.className = "blad";
