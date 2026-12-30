@@ -266,11 +266,12 @@ describe("wnętrza parteru w pliku parametrów", () => {
     expect(p.parter.schody.stopnieWBiegu).toBeGreaterThan(0);
   });
 
-  it("przez drzwi wejściowe i drzwi tarasowe da się przejść, przez drzwi kotłowni nie", () => {
+  it("przejście mają wszystkie drzwi zewnętrzne z Rzutu: kotłowni, wejściowe i tarasowe", () => {
     const p = wczytajParametry(plik);
     const zPrzejsciem = p.otwory.filter((o) => o.przejscie).map((o) => o.nazwa);
 
     expect(zPrzejsciem).toEqual([
+      "drzwi kotłowni",
       "wejście",
       "drzwi na taras z doświetlem",
       "przeszklenie salonu na taras",
