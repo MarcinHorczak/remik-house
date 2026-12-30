@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Budynek } from "../src/budynki";
-import { budynkiLod2, budynkiZObrysow, obrysyBdot } from "./budynki";
+import type { ObrazRgb } from "./png";
+import { budynkiLod2, budynkiZObrysow, kolorDachu, obrysyBdot } from "./budynki";
 import type { Nmpt } from "./wykrywanieDrzew";
 
 const pierscien = (punkty: number[][]) =>
@@ -42,8 +43,9 @@ describe("budynki LOD2 z CityGML", () => {
       [1010, 2006],
       [1000, 2006],
     ]);
-    expect(a!.powierzchnie).toHaveLength(3);
-    expect(a!.powierzchnie[1]).toEqual([
+    expect(a!.sciany).toHaveLength(2);
+    expect(a!.dachy).toHaveLength(1);
+    expect(a!.sciany[1]).toEqual([
       [1010, 2000, 200],
       [1010, 2006, 200],
       [1010, 2006, 203],
@@ -108,9 +110,9 @@ describe("bryły budynków z obrysów BDOT10k", () => {
     expect(bryla!.zrodlo).toBe("bdot");
     expect(bryla!.grunt).toBe(200);
     expect(bryla!.obrys).toEqual(prostokat(1030, 2010, 1042, 2018));
-    // Cztery ściany i dach.
-    expect(bryla!.powierzchnie).toHaveLength(5);
-    const wysokosci = bryla!.powierzchnie.flat().map(([, , h]) => h);
+    expect(bryla!.sciany).toHaveLength(4);
+    expect(bryla!.dachy).toHaveLength(1);
+    const wysokosci = [...bryla!.sciany, ...bryla!.dachy].flat().map(([, , h]) => h);
     expect(Math.min(...wysokosci)).toBe(200);
     expect(Math.max(...wysokosci)).toBeCloseTo(206.5, 1);
   });
@@ -123,19 +125,49 @@ describe("bryły budynków z obrysów BDOT10k", () => {
   it("budynek niewidoczny w NMPT (np. nowszy niż nalot) ma najmniejszą wysokość parterowego budynku", () => {
     const [bryla] = budynkiZObrysow([{ obrys: prostokat(1030, 2010, 1042, 2018), kondygnacje: 1 }], lod2, nmpt(() => 0), plaskiTeren);
 
-    expect(Math.max(...bryla!.powierzchnie.flat().map(([, , h]) => h))).toBeCloseTo(203, 1);
+    expect(Math.max(...bryla!.dachy.flat().map(([, , h]) => h))).toBeCloseTo(203, 1);
   });
 
   it("drzewa nad budynkiem nie zawyżają bryły ponad to, co wynika z liczby kondygnacji", () => {
     const korona = (e: number, n: number) => (e > 1028 && e < 1044 && n > 2008 && n < 2020 ? 14 : 0);
     const wysokosc = (kondygnacje: number | undefined) => {
       const [bryla] = budynkiZObrysow([{ obrys: prostokat(1030, 2010, 1042, 2018), kondygnacje }], lod2, nmpt(korona), plaskiTeren);
-      return Math.max(...bryla!.powierzchnie.flat().map(([, , h]) => h)) - 200;
+      return Math.max(...bryla!.dachy.flat().map(([, , h]) => h)) - 200;
     };
 
     expect(wysokosc(1)).toBeCloseTo(7, 1);
     expect(wysokosc(2)).toBeCloseTo(10, 1);
     // Bez liczby kondygnacji jak budynek piętrowy.
     expect(wysokosc(undefined)).toBeCloseTo(10, 1);
+  });
+});
+
+describe("kolor dachu z ortofotomapy", () => {
+  /** Ortofotomapa 40 × 40 m po 0,25 m/px (zasięg od 1000, 2000), z kolorem piksela z `kolor(e, n)`. */
+  function orto(kolor: (e: number, n: number) => [number, number, number]): ObrazRgb {
+    const [szerokosc, wysokosc] = [160, 160];
+    const piksele = new Uint8Array(szerokosc * wysokosc * 3);
+    for (let w = 0; w < wysokosc; w++) {
+      for (let k = 0; k < szerokosc; k++) piksele.set(kolor(1000 + (k + 0.5) / 4, 2040 - (w + 0.5) / 4), (w * szerokosc + k) * 3);
+    }
+    return { szerokosc, wysokosc, piksele };
+  }
+  const zasieg = { zachod: 1000, poludnie: 2000, wschod: 1040, polnoc: 2040 };
+  const trawa: [number, number, number] = [110, 140, 70];
+
+  it("bierze kolor oświetlonej połaci, a pomija połać w cieniu, korony drzew nad dachem i teren wokół", () => {
+    const obraz = orto((e, n) => {
+      if (e < 1010 || e > 1022 || n < 2010 || n > 2018) return trawa;
+      if (e > 1018 && n > 2015) return [60, 110, 40]; // korona drzewa nad narożnikiem dachu
+      return n > 2014 ? [190, 80, 60] : [80, 34, 26]; // czerwona dachówka: połać w słońcu i w cieniu
+    });
+
+    expect(kolorDachu(prostokat(1010, 2010, 1022, 2018), obraz, zasieg)).toBe("#be503c");
+  });
+
+  it("zielony dach zostaje zielony: zieleń pomija się tylko wtedy, gdy obok niej widać dach", () => {
+    const zielonyDach = orto((e, n) => (e < 1010 || e > 1022 || n < 2010 || n > 2018 ? trawa : [70, 120, 90]));
+
+    expect(kolorDachu(prostokat(1010, 2010, 1022, 2018), zielonyDach, zasieg)).toBe("#46785a");
   });
 });

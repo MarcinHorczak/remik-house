@@ -3,7 +3,7 @@
     "granica": "ULDK GUGiK, działka 247001_1.0003.1448",
     "teren": "NMT GUGiK z LiDAR (DTM_PL-KRON86-NH_TIFF), siatka 1 m",
     "ortofotomapa": "Ortofotomapa GUGiK (HighResolution)",
-    "budynki": "Modele 3D budynków LOD2 GUGiK (CityGML 2.0, powiat 2470); pozostałe z obrysów BDOT10k (OT_BUBD_A) z wysokością z NMPT",
+    "budynki": "Modele 3D budynków LOD2 GUGiK (CityGML 2.0, powiat 2470); pozostałe z obrysów BDOT10k (OT_BUBD_A) z wysokością z NMPT; kolor dachu z ortofotomapy (HighResolution)",
     "drzewa": "NMPT GUGiK z LiDAR (DSM_PL-KRON86-NH), siatka 0,5 m, na tle NMT; rodzaj z ortofotomap 2017-11 i 2022-04"
   },
   "dzialka": "247001_1.0003.1448",
@@ -62,7 +62,7 @@
   },
   "budynki": {
     "plik": "budynki.json",
-    "format": "zrodlo: lod2 albo bdot; grunt w m n.p.m.; obrys [wschód, północ]; powierzchnie: ściany i dachy jako pierścienie [wschód, północ, wysokość]",
+    "format": "zrodlo: lod2 albo bdot; grunt w m n.p.m.; obrys [wschód, północ]; sciany i dachy: pierścienie [wschód, północ, wysokość]; kolorDachu #rrggbb z ortofotomapy",
     "lod2": 118,
     "bdot": 14
   },

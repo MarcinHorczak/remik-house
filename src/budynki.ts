@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
+import { odlegloscOdWielokata, wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
 import type { Posadowienie } from "./posadowienie";
 
 /** Punkt budynku w PL-1992: [wschód, północ] w metrach i wysokość w m n.p.m. */
@@ -16,7 +16,10 @@ export interface Budynek {
   /** Obrys przy gruncie, bez powtórzonego ostatniego punktu. */
   obrys: Punkt2180[];
   /** Ściany i dachy jako płaskie pierścienie bez powtórzonego ostatniego punktu. */
-  powierzchnie: PunktBudynku[][];
+  sciany: PunktBudynku[][];
+  dachy: PunktBudynku[][];
+  /** Kolor dachu odczytany z ortofotomapy (#rrggbb), gdy dach na niej widać. */
+  kolorDachu?: string;
 }
 
 /** O ile spód ścian schodzi pod najniższy teren przy budynku, w metrach: ściany nie wiszą nad terenem. */
@@ -25,8 +28,14 @@ const ZAGLEBIENIE = 0.3;
 const TOLERANCJA_GRUNTU = 0.05;
 /** Krok, co który sprawdza się teren wzdłuż obrysu, w metrach. */
 const KROK_OBRYSU = 1;
-/** Kolor budynków Okolicy: jasnoszary, żeby dom się wyróżniał. */
-const KOLOR = 0xb4b4b4;
+/** Kolor dalszych budynków Okolicy: jasnoszary, żeby dom się wyróżniał. */
+const SZARY = "#b4b4b4";
+
+/** Które budynki mają prawdziwe kolory: te do `odDzialki` m od granicy Działki, ze ścianami w kolorze `sciany` (#rrggbb). */
+export interface BudynkiWKolorze {
+  odDzialki: number;
+  sciany: string;
+}
 
 /**
  * Stawia budynki na terenie (z wyrównaniem pod domem): spód ścian, czyli punkty na gruncie z danych, schodzi
@@ -44,48 +53,64 @@ export function posadzBudynki(budynki: Budynek[], o: Okolica, teren = o.wysokosc
       }
     }
     const spod = najnizszy - ZAGLEBIENIE;
-    return {
-      ...b,
-      grunt: spod,
-      powierzchnie: b.powierzchnie.map((p) => p.map(([e, n, h]): PunktBudynku => [e, n, h <= b.grunt + TOLERANCJA_GRUNTU ? spod : h])),
-    };
+    const posadz = (p: PunktBudynku[]) => p.map(([e, n, h]): PunktBudynku => [e, n, h <= b.grunt + TOLERANCJA_GRUNTU ? spod : h]);
+    return { ...b, grunt: spod, sciany: b.sciany.map(posadz), dachy: b.dachy.map(posadz) };
   });
 }
 
 /**
- * Wszystkie budynki jako jedna szara siatka bez tekstur, w układzie domu (y od ±0,00 parteru).
- * Każda powierzchnia jest płaskim wielokątem, dzielonym na trójkąty w rzucie na płaszczyznę, w której leży.
+ * Wszystkie budynki jako jedna siatka bez tekstur, w układzie domu (y od ±0,00 parteru), z kolorami w wierzchołkach.
+ * Budynki do `wKolorze.odDzialki` m od granicy Działki mają dach w kolorze z ortofotomapy i ściany `wKolorze.sciany`,
+ * a dalsze i te bez koloru dachu są szare. Każda powierzchnia jest płaskim wielokątem, dzielonym na trójkąty
+ * w rzucie na płaszczyznę, w której leży.
  */
-export function siatkaBudynkow(budynki: Budynek[], d: Posadowienie): THREE.Mesh {
+export function siatkaBudynkow(budynki: Budynek[], d: Posadowienie, granica: Punkt2180[], wKolorze: BudynkiWKolorze): THREE.Mesh {
   const pozycje: number[] = [];
+  const kolory: number[] = [];
+  const kolor = new THREE.Color();
   for (const b of budynki) {
-    for (const pierscien of b.powierzchnie) {
-      const punkty = pierscien.map(([e, n, h]) => {
-        const [x, z] = d.zeSwiata([e, n]);
-        return new THREE.Vector3(x, h - d.poziomZero, z);
-      });
-      // Normalna Newella: pomija się oś, wzdłuż której wielokąt jest najmniej widoczny w rzucie.
-      const normalna = new THREE.Vector3();
-      for (const [i, a] of punkty.entries()) {
-        const c = punkty[(i + 1) % punkty.length]!;
-        normalna.x += (a.y - c.y) * (a.z + c.z);
-        normalna.y += (a.z - c.z) * (a.x + c.x);
-        normalna.z += (a.x - c.x) * (a.y + c.y);
-      }
-      const [ax, ay, az] = [Math.abs(normalna.x), Math.abs(normalna.y), Math.abs(normalna.z)];
-      const rzut =
-        ax >= ay && ax >= az
-          ? (p: THREE.Vector3) => new THREE.Vector2(p.y, p.z)
-          : ay >= az
-            ? (p: THREE.Vector3) => new THREE.Vector2(p.z, p.x)
-            : (p: THREE.Vector3) => new THREE.Vector2(p.x, p.y);
-      for (const trojkat of THREE.ShapeUtils.triangulateShape(punkty.map(rzut), [])) {
-        for (const i of trojkat) pozycje.push(punkty[i]!.x, punkty[i]!.y, punkty[i]!.z);
+    const blisko = Math.min(...b.obrys.map((p) => odlegloscOdWielokata(p, granica))) <= wKolorze.odDzialki;
+    const [sciany, dach] = blisko && b.kolorDachu ? [wKolorze.sciany, b.kolorDachu] : [SZARY, SZARY];
+    for (const [pierscienie, barwa] of [
+      [b.sciany, sciany],
+      [b.dachy, dach],
+    ] as const) {
+      kolor.set(barwa);
+      for (const pierscien of pierscienie) {
+        for (const p of trojkaty(pierscien, d)) {
+          pozycje.push(p.x, p.y, p.z);
+          kolory.push(kolor.r, kolor.g, kolor.b);
+        }
       }
     }
   }
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute("position", new THREE.Float32BufferAttribute(pozycje, 3));
+  geometria.setAttribute("color", new THREE.Float32BufferAttribute(kolory, 3));
   geometria.computeVertexNormals();
-  return new THREE.Mesh(geometria, new THREE.MeshLambertMaterial({ color: KOLOR, side: THREE.DoubleSide }));
+  return new THREE.Mesh(geometria, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+}
+
+/** Wierzchołki trójkątów płaskiego wielokąta w układzie domu. */
+function trojkaty(pierscien: PunktBudynku[], d: Posadowienie): THREE.Vector3[] {
+  const punkty = pierscien.map(([e, n, h]) => {
+    const [x, z] = d.zeSwiata([e, n]);
+    return new THREE.Vector3(x, h - d.poziomZero, z);
+  });
+  // Normalna Newella: pomija się oś, wzdłuż której wielokąt jest najmniej widoczny w rzucie.
+  const normalna = new THREE.Vector3();
+  for (const [i, a] of punkty.entries()) {
+    const c = punkty[(i + 1) % punkty.length]!;
+    normalna.x += (a.y - c.y) * (a.z + c.z);
+    normalna.y += (a.z - c.z) * (a.x + c.x);
+    normalna.z += (a.x - c.x) * (a.y + c.y);
+  }
+  const [ax, ay, az] = [Math.abs(normalna.x), Math.abs(normalna.y), Math.abs(normalna.z)];
+  const rzut =
+    ax >= ay && ax >= az
+      ? (p: THREE.Vector3) => new THREE.Vector2(p.y, p.z)
+      : ay >= az
+        ? (p: THREE.Vector3) => new THREE.Vector2(p.z, p.x)
+        : (p: THREE.Vector3) => new THREE.Vector2(p.x, p.y);
+  return THREE.ShapeUtils.triangulateShape(punkty.map(rzut), []).flatMap((t) => t.map((i) => punkty[i]!));
 }

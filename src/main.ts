@@ -283,7 +283,7 @@ try {
     o.granica,
     parametry.drzewaPrzyLesie,
   );
-  scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki));
+  scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
   const start = widokStartowy(o, d);
   kamera.position.set(...start.miejsce);

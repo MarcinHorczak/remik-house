@@ -57,7 +57,14 @@ Teren (NMT z LiDAR), ortofotomapa, granica Działki i drzewa leżą jako statycz
 
 Drzewa (`drzewa.json`: wschód, północ, wysokość nad terenem i promień korony) skrypt wykrywa z NMPT na tle NMT ([scripts/wykrywanieDrzew.ts](scripts/wykrywanieDrzew.ts)): drzewo stoi w najwyższym punkcie korony, a gładkie płaty dachów razem z pasem 2 m wokół nich są pomijane.
 
-Sąsiednie budynki (`budynki.json`) skrypt bierze z paczek powiatu Działki ([scripts/budynki.ts](scripts/budynki.ts)): modele LOD2 GUGiK (z dachami, stan z nalotu 2011 r.), a budynki, których w LOD2 nie ma, buduje jako bryły z obrysów BDOT10k z płaskim dachem na wysokości z NMPT. Wysokość bryły jest nie mniejsza niż 3 m i nie większa niż 3 m na kondygnację z BDOT10k + 4 m, żeby korony drzew nad budynkiem jej nie zawyżały. Na stronie spód ścian schodzi 0,3 m pod najniższy teren przy budynku, a wszystkie budynki są jedną szarą siatką.
+Sąsiednie budynki (`budynki.json`) skrypt bierze z paczek powiatu Działki ([scripts/budynki.ts](scripts/budynki.ts)): modele LOD2 GUGiK (z dachami, stan z nalotu 2011 r.), a budynki, których w LOD2 nie ma, buduje jako bryły z obrysów BDOT10k z płaskim dachem na wysokości z NMPT. Wysokość bryły jest nie mniejsza niż 3 m i nie większa niż 3 m na kondygnację z BDOT10k + 4 m, żeby korony drzew nad budynkiem jej nie zawyżały. Kolor dachu skrypt odczytuje z bieżącej ortofotomapy: medianę z jaśniejszej połowy pikseli wnętrza obrysu (połać w słońcu), z pominięciem koron drzew nad dachem. Na stronie spód ścian schodzi 0,3 m pod najniższy teren przy budynku, a wszystkie budynki są jedną siatką.
+
+### Budynki w kolorze
+
+- `budynkiWKolorze.odDzialki`: budynki, których obrys jest najwyżej tyle metrów od granicy Działki, mają dach w kolorze z ortofotomapy. Dalsze są szare, żeby dom się wyróżniał.
+- `budynkiWKolorze.sciany`: kolor ścian tych budynków w zapisie `#rrggbb`. Dane GUGiK nie mają kolorów ścian, więc jest jeden wspólny.
+
+Przykład: żeby pokolorować całą Okolicę, ustaw `budynkiWKolorze.odDzialki` na `250`.
 
 ```bash
 npm run okolica

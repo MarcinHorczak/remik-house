@@ -249,6 +249,10 @@
     ],
     "szerokosc": 15.0
   },
+  "budynkiWKolorze": {
+    "odDzialki": 60,
+    "sciany": "#e6e0d4"
+  },
   "rynny": {
     "srednica": 0.125,
     "srednicaRury": 0.08,

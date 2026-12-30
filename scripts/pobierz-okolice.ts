@@ -12,7 +12,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Budynek } from "../src/budynki.ts";
-import { budynkiLod2, budynkiZObrysow, obrysyBdot } from "./budynki.ts";
+import { budynkiLod2, budynkiZObrysow, kolorDachu, obrysyBdot } from "./budynki.ts";
 import { okolica, wysokoscTerenu } from "../src/okolica.ts";
 import { odczytajPng } from "./png.ts";
 import { rozpoznajRodzaje } from "./rodzajDrzew.ts";
@@ -216,13 +216,26 @@ const zObrysow = budynkiZObrysow(
   nmpt,
   (e, n) => wysokoscTerenu(teren, [e, n]),
 );
+// Kolory dachów z bieżącej ortofotomapy po 0,25 m/px, w PNG, żeby odczytać piksele bez strat kompresji.
+const ortoDachow = odczytajPng(
+  await pobierz(
+    `${ORTO_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:2180` +
+      `&BBOX=${zachod},${poludnie},${wschod},${polnoc}&WIDTH=${(wschod - zachod) * 4}&HEIGHT=${(polnoc - poludnie) * 4}&FORMAT=image/png`,
+  ),
+);
 const cm = (x: number) => Math.round(x * 100) / 100;
-const budynki: Budynek[] = [...lod2, ...zObrysow].map((b) => ({
-  zrodlo: b.zrodlo,
-  grunt: cm(b.grunt),
-  obrys: b.obrys.map(([e, n]) => [cm(e), cm(n)]),
-  powierzchnie: b.powierzchnie.map((p) => p.map(([e, n, h]) => [cm(e), cm(n), cm(h)])),
-}));
+const wCm = (pierscienie: Budynek["sciany"]) => pierscienie.map((p) => p.map(([e, n, h]) => [cm(e), cm(n), cm(h)]));
+const budynki = [...lod2, ...zObrysow].map((b) => {
+  const kolor = kolorDachu(b.obrys, ortoDachow, zasieg);
+  return {
+    zrodlo: b.zrodlo,
+    grunt: cm(b.grunt),
+    obrys: b.obrys.map(([e, n]) => [cm(e), cm(n)]),
+    sciany: wCm(b.sciany),
+    dachy: wCm(b.dachy),
+    ...(kolor ? { kolorDachu: kolor } : {}),
+  };
+});
 
 const drzewa = wykryte.map(([e, n, wysokosc, promien], i) => [
   Math.round(e * 100) / 100,
@@ -237,7 +250,7 @@ const opis = {
     granica: `ULDK GUGiK, działka ${DZIALKA}`,
     teren: `NMT GUGiK z LiDAR (${NMT_POKRYCIE}), siatka 1 m`,
     ortofotomapa: "Ortofotomapa GUGiK (HighResolution)",
-    budynki: `Modele 3D budynków LOD2 GUGiK (CityGML 2.0, powiat ${POWIAT}); pozostałe z obrysów BDOT10k (OT_BUBD_A) z wysokością z NMPT`,
+    budynki: `Modele 3D budynków LOD2 GUGiK (CityGML 2.0, powiat ${POWIAT}); pozostałe z obrysów BDOT10k (OT_BUBD_A) z wysokością z NMPT; kolor dachu z ortofotomapy (HighResolution)`,
     drzewa: `NMPT GUGiK z LiDAR (${NMPT_POKRYCIE}), siatka 0,5 m, na tle NMT; rodzaj z ortofotomap ${ORTO_JESIEN.slice(0, 7)} i ${ORTO_BEZ_LISCI.slice(0, 7)}`,
   },
   dzialka: DZIALKA,
@@ -254,7 +267,7 @@ const opis = {
   ortofotomapa: { plik: "ortofotomapa.jpg", szerokosc: szerokoscPx, wysokosc: wysokoscPx },
   budynki: {
     plik: "budynki.json",
-    format: "zrodlo: lod2 albo bdot; grunt w m n.p.m.; obrys [wschód, północ]; powierzchnie: ściany i dachy jako pierścienie [wschód, północ, wysokość]",
+    format: "zrodlo: lod2 albo bdot; grunt w m n.p.m.; obrys [wschód, północ]; sciany i dachy: pierścienie [wschód, północ, wysokość]; kolorDachu #rrggbb z ortofotomapy",
     lod2: lod2.length,
     bdot: zObrysow.length,
   },

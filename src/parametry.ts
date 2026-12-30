@@ -160,6 +160,8 @@ export interface Parametry {
    * a `szerokosc` to szerokość pasu w metrach, liczona od granicy w głąb Działki.
    */
   drzewaPrzyLesie: { granica: [wschod: number, polnoc: number][]; szerokosc: number };
+  /** Sąsiednie budynki do `odDzialki` m od granicy Działki mają dach w kolorze z ortofotomapy i ściany w kolorze `sciany`. */
+  budynkiWKolorze: { odDzialki: number; sciany: string };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -300,6 +302,10 @@ export function wczytajParametry(dane: unknown): Parametry {
     tarasy: wczytajTarasy(c),
     dojazd: wczytajDojazd(c),
     drzewaPrzyLesie: wczytajDrzewaPrzyLesie(c),
+    budynkiWKolorze: {
+      odDzialki: c.liczba("budynkiWKolorze.odDzialki", "nieujemna"),
+      sciany: wczytajKolor(c, "budynkiWKolorze.sciany"),
+    },
     rynny: {
       srednica: c.liczba("rynny.srednica"),
       srednicaRury: c.liczba("rynny.srednicaRury"),
@@ -354,10 +360,7 @@ function wczytajDojazd(c: Czytnik): Parametry["dojazd"] {
 function wczytajWyglad(c: Czytnik): Record<ElementDomu, Material> {
   const material = (nazwa: string): Material => {
     const s = `wyglad.materialy.${nazwa}`;
-    const kolor = c.napis(`${s}.kolor`);
-    if (!/^#[0-9a-f]{6}$/i.test(kolor)) {
-      throw new Error(`Parametr ${s}.kolor musi być kolorem w zapisie #rrggbb, a jest: ${JSON.stringify(kolor)}`);
-    }
+    const kolor = wczytajKolor(c, `${s}.kolor`);
     const faktura = c.jeden(`${s}.faktura`, FAKTURY);
     return FAKTURY_Z_ROZSTAWEM.includes(faktura)
       ? { kolor, faktura, rozstaw: c.liczba(`${s}.rozstaw`) }
@@ -415,4 +418,12 @@ function wczytajTarasy(c: Czytnik): Tarasy {
       },
     },
   };
+}
+
+function wczytajKolor(c: Czytnik, sciezka: string): string {
+  const kolor = c.napis(sciezka);
+  if (!/^#[0-9a-f]{6}$/i.test(kolor)) {
+    throw new Error(`Parametr ${sciezka} musi być kolorem w zapisie #rrggbb, a jest: ${JSON.stringify(kolor)}`);
+  }
+  return kolor;
 }

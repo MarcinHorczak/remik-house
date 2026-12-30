@@ -3,6 +3,7 @@
  */
 import type { Budynek, PunktBudynku } from "../src/budynki.ts";
 import { odlegloscOdLamanej, wWielokacie, type Punkt2180 } from "../src/okolica.ts";
+import type { ObrazRgb } from "./png.ts";
 import type { Nmpt } from "./wykrywanieDrzew.ts";
 
 /** Pierścienie wielokątów z fragmentu GML: punkty `gml:pos` albo `gml:posList`, bez powtórzonego punktu zamykającego. */
@@ -34,7 +35,8 @@ export function budynkiLod2(gml: string): Budynek[] {
       zrodlo: "lod2",
       grunt: Math.min(...grunty.flat().map(([, , h]) => h)),
       obrys: obrys.map(([e, n]): Punkt2180 => [e, n]),
-      powierzchnie: [...powierzchnie("WallSurface"), ...powierzchnie("RoofSurface")],
+      sciany: powierzchnie("WallSurface"),
+      dachy: powierzchnie("RoofSurface"),
     });
   }
   return budynki;
@@ -112,7 +114,7 @@ export function budynkiZObrysow(
         [e, n, gora],
       ];
     });
-    budynki.push({ zrodlo: "bdot", grunt, obrys, powierzchnie: [...sciany, obrys.map(([e, n]): PunktBudynku => [e, n, gora])] });
+    budynki.push({ zrodlo: "bdot", grunt, obrys, sciany, dachy: [obrys.map(([e, n]): PunktBudynku => [e, n, gora])] });
   }
   return budynki;
 }
@@ -140,4 +142,44 @@ function odlegloscOdKrawedzi(punkt: Punkt2180, obrys: Punkt2180[]): number {
 
 function wysokoscNmpt({ zachod, polnoc, krok, kolumny, wysokosci }: Nmpt, e: number, n: number): number {
   return wysokosci[Math.floor((polnoc - n) / krok) * kolumny + Math.floor((e - zachod) / krok)]!;
+}
+
+/** Pas przy krawędzi obrysu pomijany przy kolorze dachu (okap, rynna, cień ściany, przesunięcie ortofotomapy), w metrach. */
+const PAS_KOLORU = 0.75;
+/** Część pikseli dachu, która nie może być zielenią, żeby zieleń uznać za korony drzew nad dachem, a nie za kolor dachu. */
+const MIN_BEZ_ZIELENI = 0.3;
+/** Piksel jest zielenią (korona, trawa), gdy kanał zielony przewyższa oba pozostałe o tyle. */
+const PRZEWAGA_ZIELENI = 10;
+
+/**
+ * Kolor dachu (#rrggbb) z ortofotomapy pokrywającej `zasieg`: mediana kanałów z jaśniejszej połowy pikseli wnętrza obrysu,
+ * czyli z połaci w słońcu. Korony drzew nad dachem są pomijane, o ile obok nich widać dach.
+ * Bez pikseli we wnętrzu obrysu zwraca `undefined`.
+ */
+export function kolorDachu(
+  obrys: Punkt2180[],
+  orto: ObrazRgb,
+  { zachod, poludnie, wschod, polnoc }: { zachod: number; poludnie: number; wschod: number; polnoc: number },
+): string | undefined {
+  const [naMetrX, naMetrY] = [orto.szerokosc / (wschod - zachod), orto.wysokosc / (polnoc - poludnie)];
+  const e = obrys.map(([x]) => x);
+  const n = obrys.map(([, y]) => y);
+  const piksele: [number, number, number][] = [];
+  const [k0, k1] = [Math.max(0, Math.floor((Math.min(...e) - zachod) * naMetrX)), Math.min(orto.szerokosc - 1, Math.floor((Math.max(...e) - zachod) * naMetrX))];
+  const [w0, w1] = [Math.max(0, Math.floor((polnoc - Math.max(...n)) * naMetrY)), Math.min(orto.wysokosc - 1, Math.floor((polnoc - Math.min(...n)) * naMetrY))];
+  for (let w = w0; w <= w1; w++) {
+    for (let k = k0; k <= k1; k++) {
+      const punkt: Punkt2180 = [zachod + (k + 0.5) / naMetrX, polnoc - (w + 0.5) / naMetrY];
+      if (!wWielokacie(punkt, obrys) || odlegloscOdKrawedzi(punkt, obrys) < PAS_KOLORU) continue;
+      const i = (w * orto.szerokosc + k) * 3;
+      piksele.push([orto.piksele[i]!, orto.piksele[i + 1]!, orto.piksele[i + 2]!]);
+    }
+  }
+  if (piksele.length === 0) return undefined;
+
+  const bezZieleni = piksele.filter(([r, g, b]) => !(g > r + PRZEWAGA_ZIELENI && g > b + PRZEWAGA_ZIELENI));
+  const dach = bezZieleni.length >= piksele.length * MIN_BEZ_ZIELENI ? bezZieleni : piksele;
+  const jasne = dach.sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2])).slice(0, Math.ceil(dach.length / 2));
+  const mediana = (c: number) => jasne.map((p) => p[c]!).sort((a, b) => a - b)[jasne.length >> 1]!;
+  return `#${[0, 1, 2].map((c) => mediana(c).toString(16).padStart(2, "0")).join("")}`;
 }

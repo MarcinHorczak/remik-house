@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { posadzBudynki, siatkaBudynkow, type Budynek } from "./budynki";
+import { posadzBudynki, siatkaBudynkow, type Budynek, type BudynkiWKolorze } from "./budynki";
 import type { Drzewo } from "./drzewa";
 import { srodekKomorki, wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
 import type { Posadowienie } from "./posadowienie";
@@ -31,12 +31,13 @@ export function scenaOkolicy(
   ortofotomapa: THREE.Texture,
   drzewa: Drzewo[],
   budynki: Budynek[],
+  wKolorze: BudynkiWKolorze,
 ): THREE.Group {
   const grupa = new THREE.Group();
   grupa.add(teren(o, d, ortofotomapa));
   grupa.add(granica(o, d));
   grupa.add(...lasy(o, d, drzewa));
-  grupa.add(siatkaBudynkow(posadzBudynki(budynki, o, d.teren), d));
+  grupa.add(siatkaBudynkow(posadzBudynki(budynki, o, d.teren), d, o.granica, wKolorze));
   return grupa;
 }
 

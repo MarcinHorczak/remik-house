@@ -19,7 +19,7 @@ const srodek = ({ obrys }: Budynek): Punkt2180 => [
   obrys.reduce((s, [e]) => s + e, 0) / obrys.length,
   obrys.reduce((s, [, n]) => s + n, 0) / obrys.length,
 ];
-const wysokosci = (b: Budynek) => b.powierzchnie.flat().map(([, , h]) => h);
+const wysokosci = (b: Budynek) => [...b.sciany, ...b.dachy].flat().map(([, , h]) => h);
 
 describe("budynki Okolicy z danych", () => {
   it("są wszystkie budynki w obszarze Okolicy: modele LOD2 i bryły z obrysów BDOT10k", () => {
@@ -88,7 +88,7 @@ describe("budynki na terenie", () => {
       const dolina = najnizszyTeren(b);
       for (const [e, n] of b.obrys) {
         const teren = wysokoscTerenu(o, [e, n], d.teren);
-        const przyNarozniku = b.powierzchnie.flat().filter(([x, y]) => Math.hypot(x - e, y - n) < 0.05);
+        const przyNarozniku = [...b.sciany, ...b.dachy].flat().filter(([x, y]) => Math.hypot(x - e, y - n) < 0.05);
         const spod = Math.min(...przyNarozniku.map(([, , h]) => h));
         expect(przyNarozniku.length).toBeGreaterThan(0);
         expect(spod).toBeLessThanOrEqual(teren);
@@ -104,15 +104,50 @@ describe("budynki na terenie", () => {
 });
 
 describe("siatka budynków", () => {
-  const siatka = siatkaBudynkow(posadzBudynki(wszystkie, o, d.teren), d);
+  const posadzone = posadzBudynki(wszystkie, o, d.teren);
+  const wKolorze = parametry.budynkiWKolorze;
+  const siatka = siatkaBudynkow(posadzone, d, o.granica, wKolorze);
+  const odDzialki = (b: Budynek) => Math.min(...b.obrys.map((p) => odlegloscOdWielokata(p, o.granica)));
+  /** Kolory (#rrggbb) wszystkich wierzchołków siatki w punkcie PL-1992 na wysokości h; w narożniku spotyka się kilka powierzchni. */
+  const koloryW = ([e, n, h]: [number, number, number]) => {
+    const [x, z] = d.zeSwiata([e, n]);
+    const [pozycje, kolory] = [siatka.geometry.getAttribute("position"), siatka.geometry.getAttribute("color")];
+    const wynik = new Set<string>();
+    for (let i = 0; i < pozycje.count; i++) {
+      if (Math.hypot(pozycje.getX(i) - x, pozycje.getY(i) - (h - d.poziomZero), pozycje.getZ(i) - z) > 0.01) continue;
+      wynik.add(`#${new THREE.Color(kolory.getX(i), kolory.getY(i), kolory.getZ(i)).getHexString()}`);
+    }
+    return wynik;
+  };
+  const najwyzszyPunktDachu = (b: Budynek) => b.dachy.flat().reduce((a, p) => (p[2] > a[2] ? p : a));
+  const spodSciany = (b: Budynek) => b.sciany[0]![0]!;
 
-  it("jest szara i bez tekstur", () => {
-    const material = siatka.material as THREE.MeshLambertMaterial;
-    expect(material.map).toBeNull();
-    expect(material.color.r).toBeCloseTo(material.color.g, 5);
-    expect(material.color.g).toBeCloseTo(material.color.b, 5);
-    expect(material.color.r).toBeGreaterThan(0.3);
-    expect(material.color.r).toBeLessThan(0.9);
+  it("budynki najbliższego sąsiedztwa mają dach w kolorze z ortofotomapy i jasne ściany", () => {
+    const bliskie = posadzone.filter((b) => odDzialki(b) <= wKolorze.odDzialki);
+
+    expect(wKolorze.odDzialki).toBe(60);
+    expect(bliskie.length).toBeGreaterThanOrEqual(5);
+    // Wśród dachów sąsiadów są czerwone dachówki, a nie tylko szare blachy.
+    expect(bliskie.some((b) => new THREE.Color(b.kolorDachu).getHSL({ h: 0, s: 0, l: 0 }).s > 0.3)).toBe(true);
+    for (const b of bliskie) {
+      expect(koloryW(najwyzszyPunktDachu(b))).toContain(b.kolorDachu);
+      // Spód ściany leży pod dachem, więc w tym punkcie są tylko ściany.
+      expect([...koloryW(spodSciany(b))]).toEqual([wKolorze.sciany]);
+    }
+  });
+
+  it("dalsze budynki są szare, żeby dom się wyróżniał", () => {
+    const dalekie = posadzone.filter((b) => odDzialki(b) > wKolorze.odDzialki + 20);
+
+    expect(dalekie.length).toBeGreaterThan(50);
+    for (const b of dalekie.slice(0, 10)) {
+      expect([...koloryW(najwyzszyPunktDachu(b))]).toEqual(["#b4b4b4"]);
+      expect([...koloryW(spodSciany(b))]).toEqual(["#b4b4b4"]);
+    }
+  });
+
+  it("nie ma tekstur", () => {
+    expect((siatka.material as THREE.MeshLambertMaterial).map).toBeNull();
   });
 
   it("wszystkie budynki to jedna siatka, żeby na telefonie rysowały się jednym wywołaniem", () => {
