@@ -42,7 +42,8 @@ body {
 }
 
 .podpis[data-tryb="orbita"] .mysz[data-tryb="orbita"],
-.podpis[data-tryb="punkty"] .mysz[data-tryb="punkty"] {
+.podpis[data-tryb="punkty"] .mysz[data-tryb="punkty"],
+.podpis[data-tryb="spacer"] .mysz[data-tryb="spacer"] {
   display: block;
 }
 
@@ -52,7 +53,8 @@ body {
   }
 
   .podpis[data-tryb="orbita"] .dotyk[data-tryb="orbita"],
-  .podpis[data-tryb="punkty"] .dotyk[data-tryb="punkty"] {
+  .podpis[data-tryb="punkty"] .dotyk[data-tryb="punkty"],
+  .podpis[data-tryb="spacer"] .dotyk[data-tryb="spacer"] {
     display: block;
   }
 }
@@ -108,9 +110,12 @@ body {
   border-radius: 6px 0 0 6px;
 }
 
+.tryby button + button {
+  border-left: none;
+}
+
 .tryby button:last-child {
   border-radius: 0 6px 6px 0;
-  border-left: none;
 }
 
 .widoki button[aria-pressed="true"],
@@ -206,4 +211,42 @@ body {
   color: #a4161a;
   opacity: 1;
   font-weight: 600;
+}
+
+/* Wirtualny joystick Spaceru w lewym dolnym rogu, tylko na ekranach dotykowych; nad podpowiedzią sterowania. */
+.joystick {
+  position: absolute;
+  left: 24px;
+  bottom: 80px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+  border: 2px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.joystick .galka {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgb(31 42 51 / 0.75);
+  pointer-events: none;
+}
+
+.joystick[hidden] {
+  display: none;
+}
+
+@media not (pointer: coarse) {
+  .joystick {
+    display: none;
+  }
 }

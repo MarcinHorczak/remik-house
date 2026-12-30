@@ -4,10 +4,10 @@
 
 **Blocked by:** 10 (Punkty widokowe i przełączanie trybów)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Spacer jest dostępny w przełączniku trybów.
-- [ ] Oczy są 1,65 m nad terenem, a kamera podąża za spadkiem stoku.
-- [ ] Nie da się przejść przez ściany domu ani sąsiednich budynków.
-- [ ] Na tarasy wchodzi się po schodkach.
-- [ ] Na telefonie działa wirtualny joystick do chodzenia i przeciąganie do rozglądania się.
+- [x] Spacer jest dostępny w przełączniku trybów.
+- [x] Oczy są 1,65 m nad terenem, a kamera podąża za spadkiem stoku.
+- [x] Nie da się przejść przez ściany domu ani sąsiednich budynków.
+- [x] Na tarasy wchodzi się po schodkach.
+- [x] Na telefonie działa wirtualny joystick do chodzenia i przeciąganie do rozglądania się.

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { celOrbity, celSterowania, sterowanieWTrybie, TRYBY } from "./tryby";
 
 describe("tryby oglądania", () => {
-  it("mają polskie nazwy: Orbita i Punkty widokowe", () => {
-    expect(TRYBY.map((t) => t.nazwa)).toEqual(["Orbita", "Punkty widokowe"]);
+  it("mają polskie nazwy: Orbita, Punkty widokowe i Spacer", () => {
+    expect(TRYBY.map((t) => t.nazwa)).toEqual(["Orbita", "Punkty widokowe", "Spacer"]);
   });
 });
 

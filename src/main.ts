@@ -20,7 +20,7 @@ import plikBudynkow from "../model/okolica/budynki.json";
 import type { Budynek } from "./budynki";
 import { dojazd, type PasDojazdu } from "./dojazd";
 import { drzewaPozaBudynkami, drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
-import { okolica } from "./okolica";
+import { okolica, wysokoscTerenu, type Punkt2180 } from "./okolica";
 import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
@@ -28,6 +28,20 @@ import type { Taras } from "./tarasy";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
 import { celOrbity, celSterowania, SRODEK_DOMU, sterowanieWTrybie, type Tryb } from "./tryby";
+import {
+  kierunekRuchu,
+  krok,
+  obrocWzrok,
+  opisDomu,
+  stopyNaStart,
+  swiatSpaceru,
+  WYSOKOSC_OCZU,
+  wychylenieJoysticka,
+  wzrokNaCel,
+  type Stopy,
+  type SwiatSpaceru,
+  type Wzrok,
+} from "./spacer";
 import { punktyWidokowe, type PunktWidokowy, type Ujecie } from "./widok";
 import {
   czasUrzedowy,
@@ -82,12 +96,30 @@ let wybrany = 0;
 /** Trwający przelot kamery: w jego trakcie sterowanie jest wyłączone. */
 let lot: { z: Ujecie; na: Ujecie; tryb: Tryb; start: number } | null = null;
 
+/** Działka i Okolica do chodzenia w Spacerze; jest, gdy Model jest zbudowany. */
+let swiat: SwiatSpaceru | null = null;
+/** Stopy i wzrok oglądającego w Spacerze oraz wysokość oczu wygładzana na stopniach i podestach. */
+let stopy: Stopy = { x: 0, y: 0, z: 0 };
+let wzrok: Wzrok = { odchylenie: 0, pochylenie: 0 };
+let oczy = 0;
+/** Prędkość chodzenia i szybkiego chodzenia (z Shift) w m/s. */
+const PREDKOSC = { chodu: 1.4, szybka: 3 };
+/** Najdłuższy pojedynczy krok w metrach, żeby przy wolnej klatce nie przeskoczyć przez cienki słup. */
+const NAJDLUZSZY_KROK = 0.1;
+const joystick = document.querySelector<HTMLElement>(".joystick")!;
+const galka = joystick.querySelector<HTMLElement>(".galka")!;
+/** Wciśnięte klawisze chodzenia (KeyboardEvent.code) i wychylenie joysticka. */
+const wcisniete = new Set<string>();
+let wychylenie = { naprzod: 0, wBok: 0 };
+
 /** Zaznacza tryb i Punkt widokowy w przełączniku i liście oraz pokazuje podpowiedź sterowania dla trybu. */
 function pokazTryb(t: Tryb) {
   tryb = t;
   nawigacja.dataset.tryb = t;
   podpis.dataset.tryb = t;
   for (const przycisk of przyciskiTrybow) przycisk.setAttribute("aria-pressed", String(przycisk.dataset.tryb === t));
+  joystick.hidden = t !== "spacer";
+  if (t !== "spacer") puscJoystick();
   for (const [i, przycisk] of [...lista.querySelectorAll("button")].entries()) {
     przycisk.setAttribute("aria-current", String(t === "punkty" && i === wybrany));
   }
@@ -109,6 +141,16 @@ function lec(na: Ujecie, t: Tryb) {
 }
 
 function wyladuj(na: Ujecie, t: Tryb) {
+  lot = null;
+  if (t === "spacer") {
+    // Ujęcie Spaceru ma oko nad stopami, na których można stanąć (zobacz ujecieSpaceru).
+    stopy = stopyNaStart(swiat!, na.miejsce[0], na.miejsce[2])!;
+    wzrok = wzrokNaCel(na.miejsce, na.cel);
+    oczy = stopy.y + WYSOKOSC_OCZU;
+    orbita.enabled = false;
+    ustawKamereSpaceru();
+    return;
+  }
   // Bez wygaszania jeden krok sterowania zeruje bezwładność sprzed przelotu, żeby kamera nie odjechała po przylocie.
   orbita.enableDamping = false;
   orbita.update();
@@ -118,14 +160,108 @@ function wyladuj(na: Ujecie, t: Tryb) {
   orbita.target.set(...celSterowania(t, na));
   orbita.enabled = true;
   orbita.update();
-  lot = null;
+}
+
+/**
+ * Ujęcie, od którego zaczyna się Spacer: z wybranego Punktu widokowego, gdy oglądający jest w Punktach widokowych,
+ * a poza tym z miejsca zdjęcia Działki; oczy na wysokości oczu nad podłożem, wzrok na cel punktu.
+ * Gdy w wybranym punkcie nie da się stanąć, Spacer zaczyna się w miejscu zdjęcia.
+ */
+function ujecieSpaceru(): Ujecie {
+  for (const punkt of tryb === "punkty" ? [punkty[wybrany]!, punkty[0]!] : [punkty[0]!]) {
+    const start = stopyNaStart(swiat!, punkt.miejsce[0], punkt.miejsce[2]);
+    if (start) return { miejsce: [start.x, start.y + WYSOKOSC_OCZU, start.z], cel: punkt.cel };
+  }
+  // Pierwszy Punkt widokowy jest sprawdzany przy budowie Modelu.
+  throw new Error("W pierwszym Punkcie widokowym nie da się stanąć.");
+}
+
+function ustawKamereSpaceru() {
+  kamera.position.set(stopy.x, oczy, stopy.z);
+  kamera.rotation.set(wzrok.pochylenie, wzrok.odchylenie, 0, "YXZ");
+}
+
+/** Krok Spaceru po `dt` sekundach: ruch z klawiatury i joysticka, oczy podążają za podłożem. */
+function idz(dt: number) {
+  const klawisz = (...kody: string[]) => (kody.some((k) => wcisniete.has(k)) ? 1 : 0);
+  const naprzod = klawisz("KeyW", "ArrowUp") - klawisz("KeyS", "ArrowDown") + wychylenie.naprzod;
+  const wBok = klawisz("KeyD", "ArrowRight") - klawisz("KeyA", "ArrowLeft") + wychylenie.wBok;
+  const predkosc = wcisniete.has("ShiftLeft") || wcisniete.has("ShiftRight") ? PREDKOSC.szybka : PREDKOSC.chodu;
+  const [dx, dz] = kierunekRuchu(wzrok.odchylenie, naprzod, wBok, predkosc * dt);
+  const kroki = Math.ceil(Math.hypot(dx, dz) / NAJDLUZSZY_KROK);
+  for (let i = 0; i < kroki; i++) stopy = krok(swiat!, stopy, [dx / kroki, dz / kroki]);
+  oczy += (stopy.y + WYSOKOSC_OCZU - oczy) * Math.min(1, dt * 10);
+  ustawKamereSpaceru();
+}
+
+// W Spacerze przeciągnięcie po płótnie rozgląda się; śledzony jest jeden wskaźnik naraz.
+let rozgladanie: { id: number; x: number; y: number } | null = null;
+canvas.addEventListener("pointerdown", (e) => {
+  if (tryb !== "spacer" || lot || rozgladanie) return;
+  rozgladanie = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (rozgladanie?.id !== e.pointerId) return;
+  wzrok = obrocWzrok(wzrok, e.clientX - rozgladanie.x, e.clientY - rozgladanie.y);
+  rozgladanie = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+for (const zdarzenie of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+  canvas.addEventListener(zdarzenie, (e) => {
+    if (rozgladanie?.id === e.pointerId) rozgladanie = null;
+  });
+}
+
+const STRZALKI = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const KLAWISZE_CHODZENIA = new Set([...STRZALKI, "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
+window.addEventListener("keydown", (e) => {
+  if (tryb !== "spacer" || !KLAWISZE_CHODZENIA.has(e.code)) return;
+  // Strzałki na suwaku Słońca zmieniają dzień albo godzinę, a nie chodzą.
+  if (STRZALKI.has(e.code) && e.target instanceof HTMLInputElement) return;
+  wcisniete.add(e.code);
+  e.preventDefault();
+});
+window.addEventListener("keyup", (e) => wcisniete.delete(e.code));
+window.addEventListener("blur", () => wcisniete.clear());
+
+// Joystick: gałka idzie za palcem najwyżej do krawędzi, a wychylenie od środka to kierunek i szybkość chodu.
+let palecJoysticka: number | null = null;
+function wychylJoystick(e: PointerEvent) {
+  const { left, top, width } = joystick.getBoundingClientRect();
+  const promien = width / 2;
+  const [dx, dy] = [e.clientX - (left + promien), e.clientY - (top + promien)];
+  const skala = Math.min(1, promien / Math.max(Math.hypot(dx, dy), 1e-6));
+  galka.style.transform = `translate(${dx * skala}px, ${dy * skala}px)`;
+  wychylenie = wychylenieJoysticka(dx, dy, promien);
+}
+joystick.addEventListener("pointerdown", (e) => {
+  if (palecJoysticka !== null) return;
+  palecJoysticka = e.pointerId;
+  joystick.setPointerCapture(e.pointerId);
+  wychylJoystick(e);
+});
+joystick.addEventListener("pointermove", (e) => {
+  if (e.pointerId === palecJoysticka) wychylJoystick(e);
+});
+/** Gałka wraca na środek i oglądający staje, także gdy joystick znika z ekranu pod palcem. */
+function puscJoystick() {
+  palecJoysticka = null;
+  wychylenie = { naprzod: 0, wBok: 0 };
+  galka.style.transform = "";
+}
+for (const zdarzenie of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+  joystick.addEventListener(zdarzenie, (e) => {
+    if (e.pointerId === palecJoysticka) puscJoystick();
+  });
 }
 
 for (const przycisk of przyciskiTrybow) {
   przycisk.addEventListener("click", () => {
     const t = przycisk.dataset.tryb as Tryb;
-    if (t === tryb && !lot) return;
+    // Także w trakcie przelotu: ponowne kliknięcie nie zmienia celu, np. Spacer nie przeskakuje do miejsca zdjęcia.
+    if (t === tryb) return;
     if (t === "orbita") lec({ miejsce: kamera.position.toArray(), cel: celOrbity(kamera.position.toArray()) }, "orbita");
+    else if (t === "spacer") lec(ujecieSpaceru(), "spacer");
     else lec(punkty[wybrany]!, "punkty");
   });
 }
@@ -424,9 +560,21 @@ try {
   );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
+  // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach i w granicach Okolicy, ale nie przez dom i budynki.
+  const domSpaceru = opisDomu(parametry, b);
+  const { zachod, poludnie, wschod, polnoc } = o.zasieg;
+  swiat = swiatSpaceru({
+    teren: (x, z) => wysokoscTerenu(o, d.doSwiata([x, z]), d.teren) - d.poziomZero,
+    obszar: ([[zachod, poludnie], [wschod, poludnie], [wschod, polnoc], [zachod, polnoc]] as Punkt2180[]).map(d.zeSwiata),
+    przeszkody: [...domSpaceru.przeszkody, ...budynki.map((budynek) => budynek.obrys.map(d.zeSwiata))],
+    podesty: domSpaceru.podesty,
+  });
   // Strona otwiera się w Orbicie z pierwszego Punktu widokowego, czyli z miejsca zdjęcia Działki.
   punkty = punktyWidokowe(parametry.punktyWidokowe, o, d);
   const start = punkty[0]!;
+  if (!stopyNaStart(swiat, start.miejsce[0], start.miejsce[2])) {
+    throw new Error(`W pierwszym Punkcie widokowym „${start.nazwa}” nie da się stanąć w Spacerze; przesuń go w parametrach punktyWidokowe.`);
+  }
   kamera.position.set(...start.miejsce);
   orbita.target.set(...start.cel);
   pokazPunktyWidokowe();
@@ -471,8 +619,9 @@ dopasujRozmiar();
 
 let poprzedniaKlatka: number | undefined;
 renderer.setAnimationLoop((czas) => {
+  const odstep = poprzedniaKlatka === undefined ? 0 : czas - poprzedniaKlatka;
   if (modelGotowy && poprzedniaKlatka !== undefined) {
-    const piksele = regulator.klatka(czas - poprzedniaKlatka);
+    const piksele = regulator.klatka(odstep);
     if (piksele !== null) {
       renderer.setPixelRatio(piksele);
       dopasujRozmiar();
@@ -485,6 +634,9 @@ renderer.setAnimationLoop((czas) => {
     kamera.position.set(...miejsce);
     kamera.lookAt(...cel);
     if (postep >= 1) wyladuj(lot.na, lot.tryb);
+  } else if (tryb === "spacer") {
+    // Po dłuższej przerwie (np. karta w tle) oglądający nie przeskakuje dalej niż o jedną krótką klatkę.
+    idz(Math.min(odstep, 100) / 1000);
   } else {
     orbita.update();
   }

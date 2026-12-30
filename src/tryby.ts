@@ -1,13 +1,16 @@
 import type { Punkt3 } from "./bryla";
 import type { Ujecie } from "./widok";
 
-/** Tryb oglądania Modelu; Spacer dojdzie w etapie 4. */
-export type Tryb = "orbita" | "punkty";
+/** Tryb oglądania Modelu. */
+export type Tryb = "orbita" | "punkty" | "spacer";
+/** Tryby, w których kamerą steruje OrbitControls; w Spacerze kamera chodzi po terenie (zobacz spacer.ts). */
+export type TrybOrbitControls = Exclude<Tryb, "spacer">;
 
 /** Tryby w kolejności przełącznika, z nazwami na ekranie. */
 export const TRYBY: readonly { tryb: Tryb; nazwa: string }[] = [
   { tryb: "orbita", nazwa: "Orbita" },
   { tryb: "punkty", nazwa: "Punkty widokowe" },
+  { tryb: "spacer", nazwa: "Spacer" },
 ];
 
 /** Ustawienia OrbitControls, które zmieniają się z trybem. */
@@ -34,7 +37,7 @@ const PRZED_OKIEM = 0.01;
  * Orbita obraca, przybliża i przesuwa kamerę wokół celu. W Punktach widokowych kamera stoi w miejscu
  * i tylko się rozgląda: obraca się wokół punktu tuż przed okiem, a przeciągnięcie przesuwa widok razem z palcem.
  */
-export function sterowanieWTrybie(tryb: Tryb): Sterowanie {
+export function sterowanieWTrybie(tryb: TrybOrbitControls): Sterowanie {
   if (tryb === "orbita") {
     return {
       enableZoom: true,
@@ -58,7 +61,7 @@ export function sterowanieWTrybie(tryb: Tryb): Sterowanie {
 }
 
 /** Punkt, wokół którego obraca się kamera w danym trybie, gdy stoi w ujęciu `u`. */
-export function celSterowania(tryb: Tryb, { miejsce, cel }: Ujecie): Punkt3 {
+export function celSterowania(tryb: TrybOrbitControls, { miejsce, cel }: Ujecie): Punkt3 {
   if (tryb === "orbita") return cel;
   const kierunek = [cel[0] - miejsce[0], cel[1] - miejsce[1], cel[2] - miejsce[2]] as const;
   const dlugosc = Math.hypot(...kierunek);

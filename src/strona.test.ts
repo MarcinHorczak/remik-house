@@ -11,16 +11,21 @@ describe("strona", () => {
     expect(body).not.toMatch(/<h[1-6]/);
   });
 
-  it("ma przełącznik trybów Orbita i Punkty widokowe oraz miejsce na listę Punktów widokowych", () => {
+  it("ma przełącznik trybów Orbita, Punkty widokowe i Spacer oraz miejsce na listę Punktów widokowych", () => {
     expect(body).toMatch(/<button[^>]*data-tryb="orbita"[^>]*>Orbita<\/button>/);
     expect(body).toMatch(/<button[^>]*data-tryb="punkty"[^>]*>Punkty widokowe<\/button>/);
+    expect(body).toMatch(/<button[^>]*data-tryb="spacer"[^>]*>Spacer<\/button>/);
     expect(body).toMatch(/<ol[^>]*class="punkty-widokowe"/);
   });
 
   it("ma podpowiedź sterowania dla każdego trybu, osobno dla myszy i dotyku", () => {
-    for (const tryb of ["orbita", "punkty"]) {
+    for (const tryb of ["orbita", "punkty", "spacer"]) {
       for (const urzadzenie of ["mysz", "dotyk"]) expect(body).toMatch(new RegExp(`<p class="${urzadzenie}" data-tryb="${tryb}">`));
     }
+  });
+
+  it("ma wirtualny joystick do chodzenia w Spacerze", () => {
+    expect(body).toMatch(/<div class="joystick"[^>]*aria-label="Joystick chodzenia"/);
   });
 
   it("ma suwaki Słońca: dnia roku i godziny co 15 minut, z opisem wybranej wartości", () => {

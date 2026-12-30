@@ -60,6 +60,10 @@ Suwaki dnia i godziny ustawiają prawdziwe położenie słońca nad Działką: s
 
 Przykład: żeby strona otwierała się zimowym południem, ustaw `slonce.dzien` na `"12-21"`, a `slonce.godzina` na `"12:00"`.
 
+### Spacer
+
+W Spacerze chodzi się po Działce i Okolicy z oczami 1,65 m nad terenem albo nad podestem. Nie da się przejść przez dom, słupy zadaszenia tarasu ani sąsiednie budynki, a na podesty tarasów wchodzi się tylko po schodkach (stopnie do 20 cm). Spacer zaczyna się w miejscu zdjęcia Działki, a z Punktów widokowych w wybranym punkcie. Dlatego w pierwszym Punkcie widokowym musi dać się stanąć; jeśli się nie da, strona pokaże błąd. Na komputerze chodzi się klawiszami W, S, A, D albo strzałkami (z Shift szybciej) i rozgląda przeciągnięciem myszy. Na telefonie chodzi się wirtualnym joystickiem, a rozgląda przeciągnięciem palca.
+
 ## Dane Okolicy
 
 Teren (NMT z LiDAR), ortofotomapa, granica Działki i drzewa leżą jako statyczne pliki w [model/okolica/](model/okolica/). Strona nie łączy się z żadnym API. Pliki tworzy jednorazowo skrypt [scripts/pobierz-okolice.ts](scripts/pobierz-okolice.ts), który pobiera dane z GUGiK (ULDK, WCS NMT, WCS NMPT, WMS ortofotomapy).
