@@ -213,36 +213,20 @@ describe("Dojazd w pliku parametrów", () => {
   });
 });
 
-describe("Punkty widokowe w pliku parametrów", () => {
-  it("mają polskie nazwy, a pierwszy to miejsce zdjęcia Działki", () => {
+describe("Widok startowy w pliku parametrów", () => {
+  it("jest jeden: narożnik wschodni Działki, na wysokości oczu", () => {
     const p = wczytajParametry(plik);
 
-    expect(p.punktyWidokowe.length).toBeGreaterThanOrEqual(2);
-    expect(p.punktyWidokowe[0]!.nazwa).toMatch(/zdjęci/i);
-    for (const punkt of p.punktyWidokowe) expect(punkt.miejsce).toHaveLength(2);
-  });
-
-  it("dodany w parametrach Punkt widokowy pojawia się na końcu listy", () => {
-    const zNowym = structuredClone(plik) as Record<string, any>;
-    zNowym.punktyWidokowe.push({ nazwa: "Z drogi", miejsce: [516200, 256180], nadTerenem: 1.65, celNadZerem: 3 });
-
-    const p = wczytajParametry(zNowym);
-
-    expect(p.punktyWidokowe.at(-1)).toEqual({ nazwa: "Z drogi", miejsce: [516200, 256180], nadTerenem: 1.65, celNadZerem: 3 });
-  });
-
-  it("odrzuca pustą listę", () => {
-    const bezPunktow = structuredClone(plik) as Record<string, any>;
-    bezPunktow.punktyWidokowe = [];
-
-    expect(() => wczytajParametry(bezPunktow)).toThrow("punktyWidokowe");
+    expect(p.widokStartowy.miejsce).toEqual([516170.8, 256138.2]);
+    expect(p.widokStartowy.nadTerenem).toBe(1.65);
+    expect(p).not.toHaveProperty("punktyWidokowe");
   });
 
   it("odrzuca cel, który nie jest parą współrzędnych, i podaje jego miejsce", () => {
     const zlyCel = structuredClone(plik) as Record<string, any>;
-    zlyCel.punktyWidokowe[1].cel = [516200];
+    zlyCel.widokStartowy.cel = [516200];
 
-    expect(() => wczytajParametry(zlyCel)).toThrow("punktyWidokowe[1].cel");
+    expect(() => wczytajParametry(zlyCel)).toThrow("widokStartowy.cel");
   });
 });
 

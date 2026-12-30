@@ -42,7 +42,6 @@ body {
 }
 
 .podpis[data-tryb="orbita"] .mysz[data-tryb="orbita"],
-.podpis[data-tryb="punkty"] .mysz[data-tryb="punkty"],
 .podpis[data-tryb="spacer"] .mysz[data-tryb="spacer"] {
   display: block;
 }
@@ -53,13 +52,12 @@ body {
   }
 
   .podpis[data-tryb="orbita"] .dotyk[data-tryb="orbita"],
-  .podpis[data-tryb="punkty"] .dotyk[data-tryb="punkty"],
   .podpis[data-tryb="spacer"] .dotyk[data-tryb="spacer"] {
     display: block;
   }
 }
 
-/* Przełącznik trybów i lista Punktów widokowych w lewym górnym rogu. */
+/* Przełącznik trybów w lewym górnym rogu. */
 .widoki {
   position: absolute;
   top: 16px;
@@ -118,42 +116,13 @@ body {
   border-radius: 0 6px 6px 0;
 }
 
-.widoki button[aria-pressed="true"],
-.widoki button[aria-current="true"] {
+.widoki button[aria-pressed="true"] {
   color: #fff;
   background: #1f2a33;
   border-color: #1f2a33;
 }
 
-.punkty-widokowe {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Na wąskim ekranie telefonu lista jest jednym rzędem przewijanym palcem w poziomie. */
-@media (max-width: 640px) {
-  .widoki {
-    right: 16px;
-    left: 16px;
-    max-width: none;
-  }
-
-  .punkty-widokowe {
-    flex-direction: row;
-    align-self: stretch;
-    overflow-x: auto;
-    touch-action: pan-x;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-}
-
-/* Suwaki Słońca w prawym górnym rogu; na telefonie pod rzędem Punktów widokowych. */
+/* Suwaki Słońca w prawym górnym rogu; na telefonie pod przełącznikiem trybów. */
 .slonce {
   position: absolute;
   top: 16px;
@@ -198,7 +167,7 @@ body {
 
 @media (max-width: 640px) {
   .slonce {
-    top: 108px;
+    top: 64px;
     left: 16px;
     right: 16px;
     width: auto;

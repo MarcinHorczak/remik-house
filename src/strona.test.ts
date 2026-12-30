@@ -11,15 +11,15 @@ describe("strona", () => {
     expect(body).not.toMatch(/<h[1-6]/);
   });
 
-  it("ma przełącznik trybów Orbita, Punkty widokowe i Spacer oraz miejsce na listę Punktów widokowych", () => {
+  it("ma przełącznik trybów Orbita i Spacer, bez Punktów widokowych", () => {
     expect(body).toMatch(/<button[^>]*data-tryb="orbita"[^>]*>Orbita<\/button>/);
-    expect(body).toMatch(/<button[^>]*data-tryb="punkty"[^>]*>Punkty widokowe<\/button>/);
     expect(body).toMatch(/<button[^>]*data-tryb="spacer"[^>]*>Spacer<\/button>/);
-    expect(body).toMatch(/<ol[^>]*class="punkty-widokowe"/);
+    expect(body).not.toContain('data-tryb="punkty"');
+    expect(body).not.toMatch(/Punkt(y|ów)? widokow/i);
   });
 
   it("ma podpowiedź sterowania dla każdego trybu, osobno dla myszy i dotyku", () => {
-    for (const tryb of ["orbita", "punkty", "spacer"]) {
+    for (const tryb of ["orbita", "spacer"]) {
       for (const urzadzenie of ["mysz", "dotyk"]) expect(body).toMatch(new RegExp(`<p class="${urzadzenie}" data-tryb="${tryb}">`));
     }
   });

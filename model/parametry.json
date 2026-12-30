@@ -253,14 +253,7 @@
     "scianyOdDzialki": 60,
     "sciany": "#e6e0d4"
   },
-  "punktyWidokowe": [
-    { "nazwa": "Miejsce zdjęcia Działki", "miejsce": [516135.4, 256089.5], "nadTerenem": 1.65, "celNadZerem": 3 },
-    { "nazwa": "Narożnik zachodni", "miejsce": [516106.3, 256109.7], "nadTerenem": 1.65, "celNadZerem": 3 },
-    { "nazwa": "Narożnik północny", "miejsce": [516143.8, 256162.5], "nadTerenem": 1.65, "celNadZerem": 3 },
-    { "nazwa": "Narożnik wschodni", "miejsce": [516170.8, 256138.2], "nadTerenem": 1.65, "celNadZerem": 3 },
-    { "nazwa": "Z ul. Długiej", "miejsce": [516189.9, 256169.7], "nadTerenem": 1.65, "celNadZerem": 3 },
-    { "nazwa": "Z tarasu", "miejsce": [516146.4, 256135.1], "nadTerenem": 1.95, "cel": [516129.3, 256110.7], "celNadZerem": 4 }
-  ],
+  "widokStartowy": { "miejsce": [516170.8, 256138.2], "nadTerenem": 1.65, "celNadZerem": 3 },
   "slonce": { "dzien": "06-21", "godzina": "15:00" },
   "rynny": {
     "srednica": 0.125,

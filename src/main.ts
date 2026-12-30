@@ -27,7 +27,7 @@ import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
-import { celOrbity, celSterowania, SRODEK_DOMU, sterowanieWTrybie, type Tryb } from "./tryby";
+import { celOrbity, SRODEK_DOMU, STEROWANIE_ORBITY, type Tryb } from "./tryby";
 import {
   kierunekRuchu,
   krok,
@@ -42,7 +42,7 @@ import {
   type SwiatSpaceru,
   type Wzrok,
 } from "./spacer";
-import { punktyWidokowe, type PunktWidokowy, type Ujecie } from "./widok";
+import { widokStartowy, type Ujecie } from "./widok";
 import {
   czasUrzedowy,
   dzienRoku,
@@ -83,16 +83,14 @@ kamera.position.set(16, 9, 18);
 const orbita = new OrbitControls(kamera, canvas);
 orbita.target.set(...SRODEK_DOMU);
 orbita.enableDamping = true;
-Object.assign(orbita, sterowanieWTrybie("orbita"));
+Object.assign(orbita, STEROWANIE_ORBITY);
 
 const nawigacja = document.querySelector<HTMLElement>(".widoki")!;
 const podpis = document.querySelector<HTMLElement>(".podpis")!;
 const przyciskiTrybow = [...nawigacja.querySelectorAll<HTMLButtonElement>("button[data-tryb]")];
-const lista = nawigacja.querySelector<HTMLOListElement>(".punkty-widokowe")!;
 let tryb: Tryb = "orbita";
-let punkty: PunktWidokowy[] = [];
-/** Punkt widokowy wybrany ostatnio; do niego wraca przełącznik na Punkty widokowe. */
-let wybrany = 0;
+/** Widok startowy: narożnik wschodni Działki; jest, gdy Model jest zbudowany. */
+let start: Ujecie | null = null;
 /** Trwający przelot kamery: w jego trakcie sterowanie jest wyłączone. */
 let lot: { z: Ujecie; na: Ujecie; tryb: Tryb; start: number } | null = null;
 
@@ -112,7 +110,7 @@ const galka = joystick.querySelector<HTMLElement>(".galka")!;
 const wcisniete = new Set<string>();
 let wychylenie = { naprzod: 0, wBok: 0 };
 
-/** Zaznacza tryb i Punkt widokowy w przełączniku i liście oraz pokazuje podpowiedź sterowania dla trybu. */
+/** Zaznacza tryb w przełączniku i pokazuje podpowiedź sterowania dla trybu. */
 function pokazTryb(t: Tryb) {
   tryb = t;
   nawigacja.dataset.tryb = t;
@@ -120,9 +118,6 @@ function pokazTryb(t: Tryb) {
   for (const przycisk of przyciskiTrybow) przycisk.setAttribute("aria-pressed", String(przycisk.dataset.tryb === t));
   joystick.hidden = t !== "spacer";
   if (t !== "spacer") puscJoystick();
-  for (const [i, przycisk] of [...lista.querySelectorAll("button")].entries()) {
-    przycisk.setAttribute("aria-current", String(t === "punkty" && i === wybrany));
-  }
 }
 
 /** Płynnie przenosi kamerę do ujęcia `na` i po przylocie przełącza sterowanie na tryb `t`. */
@@ -155,25 +150,18 @@ function wyladuj(na: Ujecie, t: Tryb) {
   orbita.enableDamping = false;
   orbita.update();
   orbita.enableDamping = true;
-  Object.assign(orbita, sterowanieWTrybie(t));
+  Object.assign(orbita, STEROWANIE_ORBITY);
   kamera.position.set(...na.miejsce);
-  orbita.target.set(...celSterowania(t, na));
+  orbita.target.set(...na.cel);
   orbita.enabled = true;
   orbita.update();
 }
 
-/**
- * Ujęcie, od którego zaczyna się Spacer: z wybranego Punktu widokowego, gdy oglądający jest w Punktach widokowych,
- * a poza tym z miejsca zdjęcia Działki; oczy na wysokości oczu nad podłożem, wzrok na cel punktu.
- * Gdy w wybranym punkcie nie da się stanąć, Spacer zaczyna się w miejscu zdjęcia.
- */
+/** Ujęcie, od którego zaczyna się Spacer: z narożnika wschodniego Działki, oczy na wysokości oczu nad podłożem, wzrok na cel. */
 function ujecieSpaceru(): Ujecie {
-  for (const punkt of tryb === "punkty" ? [punkty[wybrany]!, punkty[0]!] : [punkty[0]!]) {
-    const start = stopyNaStart(swiat!, punkt.miejsce[0], punkt.miejsce[2]);
-    if (start) return { miejsce: [start.x, start.y + WYSOKOSC_OCZU, start.z], cel: punkt.cel };
-  }
-  // Pierwszy Punkt widokowy jest sprawdzany przy budowie Modelu.
-  throw new Error("W pierwszym Punkcie widokowym nie da się stanąć.");
+  // Widok startowy jest sprawdzany przy budowie Modelu: da się w nim stanąć.
+  const stopyStartu = stopyNaStart(swiat!, start!.miejsce[0], start!.miejsce[2])!;
+  return { miejsce: [stopyStartu.x, stopyStartu.y + WYSOKOSC_OCZU, stopyStartu.z], cel: start!.cel };
 }
 
 function ustawKamereSpaceru() {
@@ -261,29 +249,8 @@ for (const przycisk of przyciskiTrybow) {
     // Także w trakcie przelotu: ponowne kliknięcie nie zmienia celu, np. Spacer nie przeskakuje do miejsca zdjęcia.
     if (t === tryb) return;
     if (t === "orbita") lec({ miejsce: kamera.position.toArray(), cel: celOrbity(kamera.position.toArray()) }, "orbita");
-    else if (t === "spacer") lec(ujecieSpaceru(), "spacer");
-    else lec(punkty[wybrany]!, "punkty");
+    else lec(ujecieSpaceru(), "spacer");
   });
-}
-
-/** Wypełnia listę Punktami widokowymi z parametrów; wybranie punktu przełącza na tryb Punktów widokowych. */
-function pokazPunktyWidokowe() {
-  lista.replaceChildren(
-    ...punkty.map((punkt, i) => {
-      const przycisk = document.createElement("button");
-      przycisk.type = "button";
-      przycisk.textContent = punkt.nazwa;
-      przycisk.addEventListener("click", () => {
-        wybrany = i;
-        lec(punkt, "punkty");
-      });
-      const element = document.createElement("li");
-      element.append(przycisk);
-      return element;
-    }),
-  );
-  pokazTryb(tryb);
-  nawigacja.hidden = false;
 }
 
 const niebo = new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2);
@@ -569,15 +536,15 @@ try {
     przeszkody: [...domSpaceru.przeszkody, ...budynki.map((budynek) => budynek.obrys.map(d.zeSwiata))],
     podesty: domSpaceru.podesty,
   });
-  // Strona otwiera się w Orbicie z pierwszego Punktu widokowego, czyli z miejsca zdjęcia Działki.
-  punkty = punktyWidokowe(parametry.punktyWidokowe, o, d);
-  const start = punkty[0]!;
+  // Strona otwiera się w Orbicie z Widoku startowego, czyli z narożnika wschodniego Działki.
+  start = widokStartowy(parametry.widokStartowy, o, d);
   if (!stopyNaStart(swiat, start.miejsce[0], start.miejsce[2])) {
-    throw new Error(`W pierwszym Punkcie widokowym „${start.nazwa}” nie da się stanąć w Spacerze; przesuń go w parametrach punktyWidokowe.`);
+    throw new Error("W Widoku startowym nie da się stanąć w Spacerze; przesuń go w parametrach widokStartowy.");
   }
   kamera.position.set(...start.miejsce);
   orbita.target.set(...start.cel);
-  pokazPunktyWidokowe();
+  pokazTryb(tryb);
+  nawigacja.hidden = false;
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));

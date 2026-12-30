@@ -34,10 +34,6 @@ _Avoid_: otoczenie, sąsiedztwo, kontekst
 Planowana droga z ul. Długiej do domu na **Działce**, której jeszcze nie ma w danych o **Okolicy**.
 _Avoid_: droga, wjazd, podjazd
 
-**Punkt widokowy**:
-Zapisane ujęcie **Modelu** z konkretnego miejsca, np. z drogi, z narożnika **Działki** albo z tarasu.
-_Avoid_: kamera, ujęcie, widok
-
 ## Współpraca
 
 **Klient**:

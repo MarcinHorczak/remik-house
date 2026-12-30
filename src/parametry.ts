@@ -163,11 +163,11 @@ export interface Parametry {
   /** Sąsiednie budynki do `scianyOdDzialki` m od granicy Działki mają ściany w kolorze `sciany`; dachy wszystkich mają kolor z ortofotomapy. */
   budynkiWKolorze: { scianyOdDzialki: number; sciany: string };
   /**
-   * Punkty widokowe w kolejności listy na ekranie; pierwszy to miejsce zdjęcia Działki i Widok startowy.
-   * `miejsce` i `cel` są w PL-1992 (EPSG:2180) jak `posadowienie`. Oko jest `nadTerenem` m nad terenem
-   * (z wyrównaniem pod domem i tarasami), a patrzy na `cel` (bez niego na środek obrysu domu) `celNadZerem` m nad ±0,00 parteru.
+   * Widok startowy: narożnik wschodni Działki. `miejsce` i `cel` są w PL-1992 (EPSG:2180) jak `posadowienie`.
+   * Oko jest `nadTerenem` m nad terenem (z wyrównaniem pod domem i tarasami), a patrzy na `cel`
+   * (bez niego na środek obrysu domu) `celNadZerem` m nad ±0,00 parteru. Stąd zaczyna się też Spacer.
    */
-  punktyWidokowe: PunktWidokowyParametrow[];
+  widokStartowy: WidokStartowyParametrow;
   /** Dzień (`miesiac` 1–12, `dzien` miesiąca) i godzina (`minuty` po północy, czas urzędowy w Polsce), na które ustawione są na start suwaki Słońca. */
   slonce: { miesiac: number; dzien: number; minuty: number };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
@@ -182,9 +182,8 @@ export interface Parametry {
   wyglad: Record<ElementDomu, Material>;
 }
 
-/** Punkt widokowy tak, jak zapisuje go autor w pliku parametrów. */
-export interface PunktWidokowyParametrow {
-  nazwa: string;
+/** Widok startowy tak, jak zapisuje go autor w pliku parametrów. */
+export interface WidokStartowyParametrow {
   miejsce: [wschod: number, polnoc: number];
   nadTerenem: number;
   cel?: [wschod: number, polnoc: number];
@@ -323,7 +322,7 @@ export function wczytajParametry(dane: unknown): Parametry {
       scianyOdDzialki: c.liczba("budynkiWKolorze.scianyOdDzialki", "nieujemna"),
       sciany: wczytajKolor(c, "budynkiWKolorze.sciany"),
     },
-    punktyWidokowe: wczytajPunktyWidokowe(c),
+    widokStartowy: wczytajWidokStartowy(c),
     slonce: wczytajSlonce(c),
     rynny: {
       srednica: c.liczba("rynny.srednica"),
@@ -360,23 +359,14 @@ function wczytajLamana(c: Czytnik, sciezka: string): [number, number][] {
   return lamana;
 }
 
-function wczytajPunktyWidokowe(c: Czytnik): PunktWidokowyParametrow[] {
-  const punkty = c.lista("punktyWidokowe", (s) => {
-    const nazwa = c.napis(`${s}.nazwa`);
-    const opis = ` (${nazwa})`;
-    const punkt: PunktWidokowyParametrow = {
-      nazwa,
-      miejsce: wczytajPunkt(c, `${s}.miejsce`),
-      nadTerenem: c.liczba(`${s}.nadTerenem`, "nieujemna", opis),
-      celNadZerem: c.liczba(`${s}.celNadZerem`, "nieujemna", opis),
-    };
-    if (c.wartosc(`${s}.cel`) !== undefined) punkt.cel = wczytajPunkt(c, `${s}.cel`);
-    return punkt;
-  });
-  if (punkty.length === 0) {
-    throw new Error("Parametr punktyWidokowe musi mieć co najmniej jeden Punkt widokowy (miejsce zdjęcia Działki)");
-  }
-  return punkty;
+function wczytajWidokStartowy(c: Czytnik): WidokStartowyParametrow {
+  const widok: WidokStartowyParametrow = {
+    miejsce: wczytajPunkt(c, "widokStartowy.miejsce"),
+    nadTerenem: c.liczba("widokStartowy.nadTerenem", "nieujemna"),
+    celNadZerem: c.liczba("widokStartowy.celNadZerem", "nieujemna"),
+  };
+  if (c.wartosc("widokStartowy.cel") !== undefined) widok.cel = wczytajPunkt(c, "widokStartowy.cel");
+  return widok;
 }
 
 /** Dzień w zapisie "MM-DD" (w roku nieprzestępnym) i godzina w zapisie "GG:MM". */

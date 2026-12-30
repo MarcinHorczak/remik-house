@@ -1,6 +1,6 @@
 # Specyfikacja: symulacja domu na Działce (POC)
 
-Pojęcia pisane wielką literą (Model, Działka, Okolica, Dojazd, Klient, Uwaga, Punkt widokowy, Rzut, Wizualizacja) są zdefiniowane w [GLOSSARY.md](../GLOSSARY.md).
+Pojęcia pisane wielką literą (Model, Działka, Okolica, Dojazd, Klient, Uwaga, Rzut, Wizualizacja) są zdefiniowane w [GLOSSARY.md](../GLOSSARY.md).
 
 ## Cel
 
@@ -103,7 +103,6 @@ Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
 ## Oglądanie
 
 - **Orbita**: obracanie i przybliżanie wokół domu.
-- **Punkty widokowe**: gotowe ujęcia, które ustawia autor Modelu. Pierwszy z nich to miejsce, z którego zrobiono zdjęcie Działki.
 - **Spacer**:
   - widok z wysokości oczu 1,65 m;
   - nie da się przechodzić przez ściany;
@@ -111,8 +110,9 @@ Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
   - pod skosy niższe niż ok. 1,6 m nie da się wejść.
   - Na telefonie Spacer obsługuje się wirtualnym joystickiem.
 - **Słońce**: suwak daty i godziny z prawdziwym położeniem słońca dla Działki i z cieniami.
-- **Przełączanie trybów**: między Orbitą, Punktami widokowymi i Spacerem.
-- **Widok startowy**: ujęcie z miejsca zdjęcia, skierowane na dom.
+- **Przełączanie trybów**: między Orbitą a Spacerem.
+- **Widok startowy**: ujęcie z narożnika wschodniego Działki, na wysokości oczu, skierowane na dom. Strona otwiera się nim w Orbicie i od niego zaczyna się Spacer.
+- **Bez Punktów widokowych**: aplikacja nie ma listy gotowych ujęć; zostały wycofane.
 - **Bez tytułu na ekranie**: Model nie ma nad sobą żadnego napisu z tytułem (np. „Dom na Działce”) w rogu ekranu. Tytuł może zostać tylko na karcie przeglądarki.
 - **Realizm**: umiarkowany. Prawdziwe materiały (tekstury blachy, deski i tynku), cienie i niebo, bez fotorealistycznego renderingu. Na telefonie jakość automatycznie spada.
 
@@ -129,13 +129,14 @@ Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
 
 Każdy etap kończy się wersją, którą można pokazać Klientowi.
 
-1. **Dom i Okolica w Orbicie.** Bryła domu z otworami, tarasami i materiałami, plus teren, ortofotomapa, budynki, drzewa i Dojazd. Strona otwiera się ujęciem z miejsca zdjęcia. Etap kończy się publikacją na GitHub Pages.
-2. **Punkty widokowe** i przełączanie trybów.
+1. **Dom i Okolica w Orbicie.** Bryła domu z otworami, tarasami i materiałami, plus teren, ortofotomapa, budynki, drzewa i Dojazd. Strona otwiera się Widokiem startowym z narożnika wschodniego Działki. Etap kończy się publikacją na GitHub Pages.
+2. **Przełączanie trybów.** Punkty widokowe zostały zrobione, a potem wycofane.
 3. **Słońce**: suwak daty i godziny z cieniami.
 4. **Spacer, potem wnętrza.** Chodzenie po Działce, wejście do domu i na poddasze.
 
 ## Poza zakresem POC
 
+- Punkty widokowe (lista gotowych ujęć).
 - Zgłaszanie Uwag w aplikacji.
 - Wersjonowanie Modelu.
 - Logowanie i hasła.

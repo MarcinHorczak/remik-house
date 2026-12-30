@@ -1,8 +1,8 @@
 # 12: Spacer na zewnątrz
 
-**What to build:** Oglądający przełącza się na Spacer i chodzi po Działce i Okolicy z wysokości oczu 1,65 m. Kamera podąża za terenem, także na stoku, i nie przechodzi przez ściany domu, tarasy ani sąsiednie budynki. Na komputerze steruje się klawiaturą i myszą, na telefonie wirtualnym joystickiem.
+**What to build:** Oglądający przełącza się na Spacer i chodzi po Działce i Okolicy z wysokości oczu 1,65 m. Spacer zaczyna się w narożniku wschodnim Działki (Widok startowy). Kamera podąża za terenem, także na stoku, i nie przechodzi przez ściany domu, tarasy ani sąsiednie budynki. Na komputerze steruje się klawiaturą i myszą, na telefonie wirtualnym joystickiem.
 
-**Blocked by:** 10 (Punkty widokowe i przełączanie trybów)
+**Blocked by:** 09 (Widok startowy i telefon)
 
 **Status:** done
 
