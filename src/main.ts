@@ -23,18 +23,30 @@ import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
+import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
+import { widokStartowy } from "./widok";
 import { materialyElementow, metryczneUV } from "./wyglad";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Na telefonie i tablecie jakość jest niższa od startu, a regulator obniża ją dalej, gdy obraz się tnie.
+const dotyk = window.matchMedia("(pointer: coarse)").matches;
+const jakosc = jakoscPoczatkowa({ dotyk, pikseleNaPunkt: window.devicePixelRatio });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: jakosc.wygladzanie, powerPreference: "high-performance" });
+renderer.setPixelRatio(jakosc.pikseleNaPunkt);
+const anizotropia = Math.min(jakosc.anizotropia, renderer.capabilities.getMaxAnisotropy());
+const regulator = regulatorJakosci(jakosc.pikseleNaPunkt);
 
 const scena = new THREE.Scene();
 scena.background = new THREE.Color(0xdfe8ef);
 
-const kamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+/** Pionowy kąt widzenia kamery w stopniach i najmniejszy poziomy kąt widzenia w radianach. */
+const POLE_WIDZENIA = 45;
+const POZIOME_POLE_WIDZENIA = (55 * Math.PI) / 180;
+// Kamera i cel orbity dostają Widok startowy, gdy jest już teren Okolicy; do tego czasu płótno jest ukryte.
+const kamera = new THREE.PerspectiveCamera(POLE_WIDZENIA, 1, 0.1, 1000);
 kamera.position.set(16, 9, 18);
 
+// Orbita działa myszą i dotykiem: jeden palec obraca, dwa przybliżają i przesuwają.
 const orbita = new OrbitControls(kamera, canvas);
 orbita.target.set(0, 3, 0);
 orbita.enableDamping = true;
@@ -225,9 +237,11 @@ function nawierzchnia({ przekroje }: PasDojazdu, mat: THREE.Material): THREE.Mes
   return new THREE.Mesh(geometria, naTerenie);
 }
 
+/** Czy Model z Okolicą jest zbudowany: dopiero wtedy płótno jest widoczne, a regulator mierzy płynność. */
+let modelGotowy = false;
 try {
   const parametry = wczytajParametry(plikParametrow);
-  material = materialyElementow(parametry.wyglad, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  material = materialyElementow(parametry.wyglad, Math.min(4, anizotropia));
   const b = bryla(parametry);
   for (const nazwa of SCIANY) {
     scena.add(
@@ -255,7 +269,7 @@ try {
       throw new Error("Nie udało się wczytać ortofotomapy.");
     }),
   ]);
-  ortofotomapa.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  ortofotomapa.anisotropy = anizotropia;
   const o = okolica(opisOkolicy, new Float32Array(terenBin));
   const d = posadowienie(parametry, b, o);
   const drzewa = drzewaPozaDojazdem(
@@ -264,10 +278,16 @@ try {
   );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
+  const start = widokStartowy(o, d);
+  kamera.position.set(...start.miejsce);
+  orbita.target.set(...start.cel);
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
+  modelGotowy = true;
+  canvas.classList.remove("wczytywanie");
 } catch (blad) {
+  canvas.classList.remove("wczytywanie");
   const komunikat = document.createElement("p");
   komunikat.className = "blad";
   komunikat.textContent = `Nie udało się zbudować Modelu. ${blad instanceof Error ? blad.message : String(blad)}`;
@@ -279,12 +299,23 @@ function dopasujRozmiar() {
   const { clientWidth: w, clientHeight: h } = canvas;
   renderer.setSize(w, h, false);
   kamera.aspect = w / h;
+  // Na wąskim, pionowym ekranie telefonu kąt pionowy rośnie, żeby w poziomie widać było co najmniej tyle co na komputerze.
+  kamera.fov = Math.max(POLE_WIDZENIA, (2 * Math.atan(Math.tan(POZIOME_POLE_WIDZENIA / 2) / kamera.aspect) * 180) / Math.PI);
   kamera.updateProjectionMatrix();
 }
 window.addEventListener("resize", dopasujRozmiar);
 dopasujRozmiar();
 
-renderer.setAnimationLoop(() => {
+let poprzedniaKlatka: number | undefined;
+renderer.setAnimationLoop((czas) => {
+  if (modelGotowy && poprzedniaKlatka !== undefined) {
+    const piksele = regulator.klatka(czas - poprzedniaKlatka);
+    if (piksele !== null) {
+      renderer.setPixelRatio(piksele);
+      dopasujRozmiar();
+    }
+  }
+  poprzedniaKlatka = czas;
   orbita.update();
   renderer.render(scena, kamera);
 });

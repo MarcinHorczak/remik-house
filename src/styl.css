@@ -14,24 +14,40 @@ body {
   touch-action: none;
 }
 
+/* Do zbudowania Modelu płótno jest puste, żeby nie pokazać innego ujęcia niż Widok startowy. */
+#scena.wczytywanie {
+  visibility: hidden;
+}
+
+/* Podpowiedź sterowania na dole ekranu; nad Modelem nie ma tytułu. */
 .podpis {
   position: absolute;
-  top: 16px;
+  bottom: 16px;
   left: 16px;
   right: 16px;
   pointer-events: none;
   color: #1f2a33;
-}
-
-.podpis h1 {
-  margin: 0 0 4px;
-  font-size: 1.25rem;
+  text-shadow: 0 0 4px #fff, 0 0 2px #fff;
 }
 
 .podpis p {
   margin: 0;
   font-size: 0.875rem;
   opacity: 0.8;
+}
+
+.podpis .dotyk {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .podpis .mysz {
+    display: none;
+  }
+
+  .podpis .dotyk {
+    display: block;
+  }
 }
 
 .podpis .blad {
