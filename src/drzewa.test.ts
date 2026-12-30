@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import plikBudynkow from "../model/okolica/budynki.json";
 import plikDrzew from "../model/okolica/drzewa.json";
 import opis from "../model/okolica/okolica.json";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
+import type { Budynek } from "./budynki";
 import { osDojazdu } from "./dojazd";
-import { drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
+import { drzewaPozaBudynkami, drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
 import { odlegloscOdLamanej, odlegloscOdWielokata, okolica, wWielokacie, type Punkt2180 } from "./okolica";
 import { wczytajParametry, type Parametry } from "./parametry";
 import { posadowienie } from "./posadowienie";
@@ -147,5 +149,19 @@ describe("drzewa przy lesie", () => {
     expect(lasZaGranica.length).toBeGreaterThan(20);
     for (const t of lasZaGranica) expect(drzewa).toContainEqual(t);
     expect(drzewa.filter(naDzialce).length).toBeGreaterThan(0);
+  });
+});
+
+describe("drzewa przy sąsiednich budynkach", () => {
+  const budynki = plikBudynkow as Budynek[];
+  const wBudynku = ([e, n]: Drzewo) => budynki.some((b) => wWielokacie([e, n], b.obrys));
+
+  it("nie stoją w obrysach budynków, a drzewa obok budynków zostają", () => {
+    const drzewa = drzewaPozaBudynkami(wszystkie, budynki);
+    const wyciete = wszystkie.filter((t) => !drzewa.includes(t));
+
+    expect(wszystkie.filter(wBudynku).length).toBeGreaterThan(0);
+    expect(drzewa.filter(wBudynku)).toEqual([]);
+    for (const t of wyciete) expect(wBudynku(t)).toBe(true);
   });
 });

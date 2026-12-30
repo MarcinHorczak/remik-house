@@ -1,3 +1,4 @@
+import type { Budynek } from "./budynki";
 import { osDojazdu } from "./dojazd";
 import { odlegloscOdLamanej, odlegloscOdWielokata, wWielokacie, type Punkt2180 } from "./okolica";
 import type { Parametry } from "./parametry";
@@ -38,4 +39,9 @@ const POBOCZE = 1;
 export function drzewaPozaDojazdem(drzewa: Drzewo[], dojazd: Parametry["dojazd"]): Drzewo[] {
   const os = osDojazdu(dojazd);
   return drzewa.filter(([e, n]) => odlegloscOdLamanej([e, n], os) >= dojazd.szerokosc / 2 + POBOCZE);
+}
+
+/** Drzewa, których pień nie stoi w obrysie sąsiedniego budynku: korona nad dachem w NMPT nie przebija bryły. */
+export function drzewaPozaBudynkami(drzewa: Drzewo[], budynki: Budynek[]): Drzewo[] {
+  return drzewa.filter(([e, n]) => !budynki.some((b) => wWielokacie([e, n], b.obrys)));
 }

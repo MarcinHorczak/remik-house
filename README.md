@@ -57,6 +57,8 @@ Teren (NMT z LiDAR), ortofotomapa, granica Działki i drzewa leżą jako statycz
 
 Drzewa (`drzewa.json`: wschód, północ, wysokość nad terenem i promień korony) skrypt wykrywa z NMPT na tle NMT ([scripts/wykrywanieDrzew.ts](scripts/wykrywanieDrzew.ts)): drzewo stoi w najwyższym punkcie korony, a gładkie płaty dachów razem z pasem 2 m wokół nich są pomijane.
 
+Sąsiednie budynki (`budynki.json`) skrypt bierze z paczek powiatu Działki ([scripts/budynki.ts](scripts/budynki.ts)): modele LOD2 GUGiK (z dachami, stan z nalotu 2011 r.), a budynki, których w LOD2 nie ma, buduje jako bryły z obrysów BDOT10k z płaskim dachem na wysokości z NMPT. Wysokość bryły jest nie mniejsza niż 3 m i nie większa niż 3 m na kondygnację z BDOT10k + 4 m, żeby korony drzew nad budynkiem jej nie zawyżały. Na stronie spód ścian schodzi 0,3 m pod najniższy teren przy budynku, a wszystkie budynki są jedną szarą siatką.
+
 ```bash
 npm run okolica
 ```

@@ -4,16 +4,20 @@
  * Pobiera z GUGiK granicę Działki (ULDK), numeryczny model terenu z LiDAR (NMT, siatka 1 m),
  * ortofotomapę i numeryczny model pokrycia terenu (NMPT, siatka 0,5 m) dla Okolicy w promieniu 200 m
  * od granic Działki. Z NMPT wykrywa drzewa, a ich rodzaj (iglaste albo liściaste) rozpoznaje z archiwalnych
- * ortofotomap: jesiennej i bezlistnej. Wynik zapisuje w model/okolica/ jako statyczne pliki.
+ * ortofotomap: jesiennej i bezlistnej. Sąsiednie budynki bierze z modeli LOD2 GUGiK, a tam, gdzie ich nie ma,
+ * buduje bryły z obrysów BDOT10k z wysokością z NMPT. Wynik zapisuje w model/okolica/ jako statyczne pliki.
  * Strona korzysta tylko z tych plików, bez łączenia się z API.
  *
  * Każde uruchomienie dla tych samych danych GUGiK tworzy te same pliki.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
+import type { Budynek } from "../src/budynki.ts";
+import { budynkiLod2, budynkiZObrysow, obrysyBdot } from "./budynki.ts";
 import { okolica, wysokoscTerenu } from "../src/okolica.ts";
 import { odczytajPng } from "./png.ts";
 import { rozpoznajRodzaje } from "./rodzajDrzew.ts";
 import { wykryjDrzewa, type Nmpt } from "./wykrywanieDrzew.ts";
+import { plikiZZip } from "./zip.ts";
 
 const DZIALKA = "247001_1.0003.1448";
 /** Promień Okolicy od granic Działki, w metrach; prostokąt Okolicy obejmuje go z każdej strony. */
@@ -34,6 +38,10 @@ const ORTO_WMS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighR
 const ORTO_ARCHIWUM_WMS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolutionTime";
 const ORTO_JESIEN = "2017-11-01";
 const ORTO_BEZ_LISCI = "2022-04-01";
+/** Powiat Działki (TERYT z identyfikatora Działki) i województwo: GUGiK wydaje LOD2 i BDOT10k w paczkach powiatowych. */
+const POWIAT = DZIALKA.slice(0, 4);
+const LOD2_ZIP = `https://integracja.gugik.gov.pl/Budynki3D/pobierz.php?plik=powiaty/${POWIAT}_gml.zip`;
+const BDOT10K_ZIP = `https://opendata.geoportal.gov.pl/bdot10k/schemat2021/${POWIAT.slice(0, 2)}/${POWIAT}_GML.zip`;
 
 type Punkt = [wschod: number, polnoc: number];
 interface Zasieg {
@@ -186,6 +194,36 @@ const archiwalna = async (data: string) =>
   );
 const wykryte = wykryjDrzewa(nmpt, (e, n) => wysokoscTerenu(teren, [e, n]));
 const rodzaje = rozpoznajRodzaje(wykryte, { jesien: await archiwalna(ORTO_JESIEN), bezLisci: await archiwalna(ORTO_BEZ_LISCI) }, zasieg);
+
+/** Czy środek obrysu leży w zasięgu Okolicy. */
+const wOkolicy = (obrys: Punkt[]) => {
+  const [e, n] = [obrys.reduce((s, [x]) => s + x, 0) / obrys.length, obrys.reduce((s, [, y]) => s + y, 0) / obrys.length];
+  return e >= zachod && e <= wschod && n >= poludnie && n <= polnoc;
+};
+// Arkusze LOD2, których zasięg nie zachodzi na Okolicę, są pomijane bez parsowania.
+const lod2 = plikiZZip(await pobierz(LOD2_ZIP), /\.gml$/i).flatMap(([, plik]) => {
+  const gml = plik.toString("utf8");
+  const rog = (nazwa: string) => gml.match(new RegExp(`<gml:${nazwa}>([^<]*)<`))?.[1]?.trim().split(/\s+/).map(Number);
+  const [dol, gora] = [rog("lowerCorner"), rog("upperCorner")];
+  if (dol && gora && (gora[0]! < zachod || dol[0]! > wschod || gora[1]! < poludnie || dol[1]! > polnoc)) return [];
+  return budynkiLod2(gml).filter((b) => wOkolicy(b.obrys));
+});
+const [[, bubd] = []] = plikiZZip(await pobierz(BDOT10K_ZIP), /OT_BUBD_A\.xml$/);
+if (!bubd) throw new Error("BDOT10k: brak warstwy budynków OT_BUBD_A w paczce powiatu");
+const zObrysow = budynkiZObrysow(
+  obrysyBdot(bubd.toString("utf8")).filter((b) => wOkolicy(b.obrys)),
+  lod2,
+  nmpt,
+  (e, n) => wysokoscTerenu(teren, [e, n]),
+);
+const cm = (x: number) => Math.round(x * 100) / 100;
+const budynki: Budynek[] = [...lod2, ...zObrysow].map((b) => ({
+  zrodlo: b.zrodlo,
+  grunt: cm(b.grunt),
+  obrys: b.obrys.map(([e, n]) => [cm(e), cm(n)]),
+  powierzchnie: b.powierzchnie.map((p) => p.map(([e, n, h]) => [cm(e), cm(n), cm(h)])),
+}));
+
 const drzewa = wykryte.map(([e, n, wysokosc, promien], i) => [
   Math.round(e * 100) / 100,
   Math.round(n * 100) / 100,
@@ -199,6 +237,7 @@ const opis = {
     granica: `ULDK GUGiK, działka ${DZIALKA}`,
     teren: `NMT GUGiK z LiDAR (${NMT_POKRYCIE}), siatka 1 m`,
     ortofotomapa: "Ortofotomapa GUGiK (HighResolution)",
+    budynki: `Modele 3D budynków LOD2 GUGiK (CityGML 2.0, powiat ${POWIAT}); pozostałe z obrysów BDOT10k (OT_BUBD_A) z wysokością z NMPT`,
     drzewa: `NMPT GUGiK z LiDAR (${NMPT_POKRYCIE}), siatka 0,5 m, na tle NMT; rodzaj z ortofotomap ${ORTO_JESIEN.slice(0, 7)} i ${ORTO_BEZ_LISCI.slice(0, 7)}`,
   },
   dzialka: DZIALKA,
@@ -213,6 +252,12 @@ const opis = {
     krok: 1,
   },
   ortofotomapa: { plik: "ortofotomapa.jpg", szerokosc: szerokoscPx, wysokosc: wysokoscPx },
+  budynki: {
+    plik: "budynki.json",
+    format: "zrodlo: lod2 albo bdot; grunt w m n.p.m.; obrys [wschód, północ]; powierzchnie: ściany i dachy jako pierścienie [wschód, północ, wysokość]",
+    lod2: lod2.length,
+    bdot: zObrysow.length,
+  },
   drzewa: {
     plik: "drzewa.json",
     format: "[wschód, północ, wysokość nad terenem, promień korony] w metrach, rodzaj: iglaste albo lisciaste",
@@ -224,9 +269,11 @@ mkdirSync(KATALOG, { recursive: true });
 writeFileSync(new URL("okolica.json", KATALOG), `${JSON.stringify(opis, null, 2)}\n`);
 writeFileSync(new URL("teren.bin", KATALOG), new Uint8Array(nmt.wysokosci.buffer));
 writeFileSync(new URL("ortofotomapa.jpg", KATALOG), ortofotomapa);
+writeFileSync(new URL("budynki.json", KATALOG), `[\n${budynki.map((b) => JSON.stringify(b)).join(",\n")}\n]\n`);
 writeFileSync(new URL("drzewa.json", KATALOG), `[\n${drzewa.map((d) => JSON.stringify(d)).join(",\n")}\n]\n`);
 console.log(
   `Zapisano model/okolica/: okolica.json, teren.bin (${nmt.kolumny} × ${nmt.wiersze}), ` +
     `ortofotomapa.jpg (${szerokoscPx} × ${wysokoscPx} px), drzewa.json (${drzewa.length} drzew, ` +
-    `iglastych ${rodzaje.filter((r) => r === "iglaste").length})`,
+    `iglastych ${rodzaje.filter((r) => r === "iglaste").length}), ` +
+    `budynki.json (${lod2.length} z LOD2, ${zObrysow.length} z BDOT10k)`,
 );

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { posadzBudynki, siatkaBudynkow, type Budynek } from "./budynki";
 import type { Drzewo } from "./drzewa";
 import { srodekKomorki, wysokoscTerenu, type Okolica, type Punkt2180 } from "./okolica";
 import type { Posadowienie } from "./posadowienie";
@@ -21,14 +22,21 @@ const DRZEWO = {
 } as const;
 
 /**
- * Teren Okolicy z ortofotomapą, granicą Działki i drzewami,
+ * Teren Okolicy z ortofotomapą, granicą Działki, drzewami i sąsiednimi budynkami,
  * w układzie lokalnym domu: x i z jak w bryle, y w metrach od ±0,00 parteru.
  */
-export function scenaOkolicy(o: Okolica, d: Posadowienie, ortofotomapa: THREE.Texture, drzewa: Drzewo[]): THREE.Group {
+export function scenaOkolicy(
+  o: Okolica,
+  d: Posadowienie,
+  ortofotomapa: THREE.Texture,
+  drzewa: Drzewo[],
+  budynki: Budynek[],
+): THREE.Group {
   const grupa = new THREE.Group();
   grupa.add(teren(o, d, ortofotomapa));
   grupa.add(granica(o, d));
   grupa.add(...lasy(o, d, drzewa));
+  grupa.add(siatkaBudynkow(posadzBudynki(budynki, o, d.teren), d));
   return grupa;
 }
 
