@@ -96,24 +96,34 @@ body {
   outline-offset: 2px;
 }
 
-.tryby {
+.tryby,
+.przekroj {
   display: flex;
 }
 
-.tryby button {
+.tryby button,
+.przekroj button {
   border-radius: 0;
 }
 
-.tryby button:first-child {
+.tryby button:first-child,
+.przekroj button:first-child {
   border-radius: 6px 0 0 6px;
 }
 
-.tryby button + button {
+.tryby button + button,
+.przekroj button + button {
   border-left: none;
 }
 
-.tryby button:last-child {
+.tryby button:last-child,
+.przekroj button:last-child {
   border-radius: 0 6px 6px 0;
+}
+
+/* Przekrój zdejmuje dach i poddasze tylko w Orbicie; Spacer pokazuje cały dom. */
+.widoki[data-tryb="spacer"] .przekroj {
+  display: none;
 }
 
 .widoki button[aria-pressed="true"] {

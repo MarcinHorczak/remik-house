@@ -32,7 +32,7 @@ import { parter, type Parter, type StopienSchodow } from "./parter";
 import { poddasze, type Poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
-import { celOrbity, SRODEK_DOMU, STEROWANIE_ORBITY, type Tryb } from "./tryby";
+import { celOrbity, poleWidzenia, SRODEK_DOMU, STEROWANIE_ORBITY, zdjete, type Przekroj, type Tryb } from "./tryby";
 import {
   kierunekRuchu,
   krok,
@@ -93,11 +93,8 @@ const bufor = new THREE.WebGLRenderTarget(1, 1, {
 const kompozytor = new EffectComposer(renderer, bufor);
 kompozytor.setPixelRatio(jakosc.pikseleNaPunkt);
 
-/** Pionowy kąt widzenia kamery w stopniach i najmniejszy poziomy kąt widzenia w radianach. */
-const POLE_WIDZENIA = 45;
-const POZIOME_POLE_WIDZENIA = (55 * Math.PI) / 180;
 // Kamera i cel orbity dostają Widok startowy, gdy jest już teren Okolicy; do tego czasu płótno jest ukryte.
-const kamera = new THREE.PerspectiveCamera(POLE_WIDZENIA, 1, 0.1, 1000);
+const kamera = new THREE.PerspectiveCamera(poleWidzenia("orbita", 1), 1, 0.1, 1000);
 kamera.position.set(16, 9, 18);
 
 // Orbita działa myszą i dotykiem: jeden palec obraca, dwa przybliżają i przesuwają.
@@ -118,7 +115,7 @@ let tryb: Tryb = "orbita";
 /** Widok startowy: narożnik wschodni Działki; jest, gdy Model jest zbudowany. */
 let start: Ujecie | null = null;
 /** Trwający przelot kamery: w jego trakcie sterowanie jest wyłączone. */
-let lot: { z: Ujecie; na: Ujecie; tryb: Tryb; start: number } | null = null;
+let lot: { z: Ujecie; na: Ujecie; tryb: Tryb; start: number; pole: number } | null = null;
 
 /** Działka i Okolica do chodzenia w Spacerze; jest, gdy Model jest zbudowany. */
 let swiat: SwiatSpaceru | null = null;
@@ -143,7 +140,33 @@ function pokazTryb(t: Tryb) {
   podpis.dataset.tryb = t;
   for (const przycisk of przyciskiTrybow) przycisk.setAttribute("aria-pressed", String(przycisk.dataset.tryb === t));
   joystick.hidden = t !== "spacer";
+  // Spacer pokazuje cały dom; Przekrój jest tylko w Orbicie.
+  if (t === "spacer") ustawPrzekroj("calosc");
   if (t !== "spacer") puscJoystick();
+}
+
+const przyciskiPrzekroju = [...nawigacja.querySelectorAll<HTMLButtonElement>("button[data-przekroj]")];
+/** Części domu, które zdejmuje Przekrój; są, gdy Model jest zbudowany. */
+const zdejmowane = { dach: new THREE.Group(), poddasze: new THREE.Group() };
+/** Płaszczyzna, nad którą Przekrój „Parter” ścina ściany domu; bez cięcia leży wysoko nad nim. */
+const ciecie = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5);
+let poziomPoddasza = Infinity;
+/** Część światła nieba sceny, która dociera do zamkniętych pomieszczeń (zobacz `uniformyWnetrz`). */
+let otoczenieWnetrz = 0;
+
+/** Zdejmuje dach i poddasze według Przekroju; zdjęte części nie rzucają cieni. */
+function ustawPrzekroj(p: Przekroj) {
+  const z = zdjete(p, poziomPoddasza);
+  zdejmowane.dach.visible = !z.dach;
+  zdejmowane.poddasze.visible = !z.poddasze;
+  ciecie.constant = Math.min(z.ponad, 1e5);
+  // Bez dachu pomieszczenia są otwarte od góry, więc oświetla je całe niebo, a nie tylko okna.
+  if (wnetrzaSwiatlo) wnetrzaSwiatlo.uOtoczenieWnetrz.value = z.dach ? 1 : otoczenieWnetrz;
+  for (const przycisk of przyciskiPrzekroju) przycisk.setAttribute("aria-pressed", String(przycisk.dataset.przekroj === p));
+  renderer.shadowMap.needsUpdate = true;
+}
+for (const przycisk of przyciskiPrzekroju) {
+  przycisk.addEventListener("click", () => ustawPrzekroj(przycisk.dataset.przekroj as Przekroj));
 }
 
 /** Płynnie przenosi kamerę do ujęcia `na` i po przylocie przełącza sterowanie na tryb `t`. */
@@ -156,7 +179,7 @@ function lec(na: Ujecie, t: Tryb) {
     miejsce: kamera.position.toArray(),
     cel: kamera.position.clone().addScaledVector(kierunek, odleglosc).toArray(),
   };
-  lot = { z, na, tryb: t, start: performance.now() };
+  lot = { z, na, tryb: t, start: performance.now(), pole: kamera.fov };
   orbita.enabled = false;
   pokazTryb(t);
 }
@@ -498,14 +521,13 @@ function wnetrza(w: Parter): THREE.Group {
   for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
   for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
-  for (const s of w.strop) grupa.add(prostopadloscian(s.od, s.do, material.sciany));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
   for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
   return grupa;
 }
 
-/** Wnętrza poddasza: ściany działowe pod skosy, drzwi, podłoga, meble, schody z barierką i skosy z krokwiami i jętkami. */
+/** Wnętrza poddasza: ściany działowe pod skosy, drzwi, podłoga, meble i barierka przy schodach. */
 function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   const grupa = new THREE.Group();
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
@@ -513,8 +535,13 @@ function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
   for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
-  grupa.add(prostopadloscian(w.sciankaSchodow.od, w.sciankaSchodow.do, material.sciany));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
+  return grupa;
+}
+
+/** Skosy poddasza od spodu dachu: obicie z desek, krokwie, jętki i tynk nad ściankami kolankowymi. */
+function skosy(w: Poddasze): THREE.Group {
+  const grupa = new THREE.Group();
   for (const k of w.kliny) grupa.add(siatka(k, material.sciany));
   for (const pas of w.obicie) grupa.add(siatka(pas, material.obicieSkosow));
   for (const belkaDachu of [...w.krokwie, ...w.jetki]) grupa.add(belka(belkaDachu, material.krokwie));
@@ -595,17 +622,23 @@ try {
       ),
     );
   }
-  for (const pas of b.polacieZOtworami) dom.add(siatka(pas, material.dach));
-  for (const podbitka of b.podbitki) dom.add(siatka(podbitka, material.podbitka));
-  for (const r of [...b.rynny, ...b.rurySpustowe]) dom.add(rura(r, material.rynny));
-  for (const o of b.oknaDachowe) dom.add(oknoDachowe(o));
-  dom.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
-  for (const element of b.wiazary) dom.add(belka(element, material.wiazar));
+  for (const pas of b.polacieZOtworami) zdejmowane.dach.add(siatka(pas, material.dach));
+  for (const podbitka of b.podbitki) zdejmowane.dach.add(siatka(podbitka, material.podbitka));
+  for (const r of [...b.rynny, ...b.rurySpustowe]) zdejmowane.dach.add(rura(r, material.rynny));
+  for (const o of b.oknaDachowe) zdejmowane.dach.add(oknoDachowe(o));
+  zdejmowane.dach.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
+  for (const element of b.wiazary) zdejmowane.dach.add(belka(element, material.wiazar));
   for (const t of b.tarasy) dom.add(taras(t));
   const wn = parter(parametry, b);
   dom.add(wnetrza(wn));
   const pd = poddasze(parametry, b);
-  dom.add(wnetrzaPoddasza(pd));
+  zdejmowane.poddasze.add(wnetrzaPoddasza(pd));
+  for (const s of wn.strop) zdejmowane.poddasze.add(prostopadloscian(s.od, s.do, material.sciany));
+  // Ścianka między biegami schodów sięga od parteru do wierzchu barierki na poddaszu; ścina ją Przekrój „Parter”.
+  dom.add(prostopadloscian(pd.sciankaSchodow.od, pd.sciankaSchodow.do, material.sciany));
+  zdejmowane.dach.add(skosy(pd));
+  dom.add(zdejmowane.dach, zdejmowane.poddasze);
+  poziomPoddasza = pd.poziom;
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
   const [terenBin, ortofotomapa] = await Promise.all([
     fetch(terenUrl).then((odpowiedz) => {
@@ -656,12 +689,18 @@ try {
   // Wnętrza oświetla światło nieba z okien ich pomieszczeń, a nie równe światło nieba sceny.
   const sw = swiatloWnetrz(parametry, b);
   wnetrzaSwiatlo = uniformyWnetrz(sw);
+  otoczenieWnetrz = wnetrzaSwiatlo.uOtoczenieWnetrz.value;
   pomieszczenieOczu = sw.pomieszczenieW;
   const materialyDomu = new Set<THREE.MeshStandardMaterial>();
   dom.traverse((obiekt) => {
     if (obiekt instanceof THREE.Mesh && obiekt.material instanceof THREE.MeshStandardMaterial) materialyDomu.add(obiekt.material);
   });
   for (const m of materialyDomu) oswietlWnetrza(m, wnetrzaSwiatlo);
+  // Przekrój „Parter” ścina ściany domu nad podłogą poddasza, także w cieniach; teren i Okolica zostają.
+  renderer.localClippingEnabled = true;
+  dom.traverse((obiekt) => {
+    if (obiekt instanceof THREE.Mesh) Object.assign(obiekt.material as THREE.Material, { clippingPlanes: [ciecie], clipShadows: true });
+  });
   // Cienie rzuca i przyjmuje wszystko poza pasem granicy Działki, który jest tylko oznaczeniem.
   // Szyby ich nie rzucają, żeby słońce wpadało przez okna do wnętrz.
   scena.traverse((obiekt) => {
@@ -694,8 +733,7 @@ function dopasujRozmiar() {
   renderer.setSize(w, h, false);
   kompozytor.setSize(w, h);
   kamera.aspect = w / h;
-  // Na wąskim, pionowym ekranie telefonu kąt pionowy rośnie, żeby w poziomie widać było co najmniej tyle co na komputerze.
-  kamera.fov = Math.max(POLE_WIDZENIA, (2 * Math.atan(Math.tan(POZIOME_POLE_WIDZENIA / 2) / kamera.aspect) * 180) / Math.PI);
+  if (!lot) kamera.fov = poleWidzenia(tryb, kamera.aspect);
   kamera.updateProjectionMatrix();
 }
 window.addEventListener("resize", dopasujRozmiar);
@@ -719,6 +757,9 @@ renderer.setAnimationLoop((czas) => {
     const { miejsce, cel } = przelot(lot.z, lot.na, postep);
     kamera.position.set(...miejsce);
     kamera.lookAt(...cel);
+    // Pole widzenia zmienia się płynnie razem z przelotem, np. z wąskiej Orbity na szerszy Spacer.
+    kamera.fov = lot.pole + (poleWidzenia(lot.tryb, kamera.aspect) - lot.pole) * Math.min(1, postep);
+    kamera.updateProjectionMatrix();
     if (postep >= 1) wyladuj(lot.na, lot.tryb);
   } else if (tryb === "spacer") {
     // Po dłuższej przerwie (np. karta w tle) oglądający nie przeskakuje dalej niż o jedną krótką klatkę.
@@ -731,3 +772,4 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
+

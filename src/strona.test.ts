@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const body = html.slice(html.indexOf("<body"));
+const css = readFileSync(new URL("./styl.css", import.meta.url), "utf8");
 
 describe("strona", () => {
   it("nie ma nad Modelem napisu z tytułem; tytuł zostaje tylko na karcie przeglądarki", () => {
@@ -16,6 +17,13 @@ describe("strona", () => {
     expect(body).toMatch(/<button[^>]*data-tryb="spacer"[^>]*>Spacer<\/button>/);
     expect(body).not.toContain('data-tryb="punkty"');
     expect(body).not.toMatch(/Punkt(y|ów)? widokow/i);
+  });
+
+  it("ma przełącznik Przekroju Całość, Poddasze, Parter, ukryty w Spacerze", () => {
+    expect(body).toMatch(
+      /<div class="przekroj" role="group" aria-label="Przekrój">\s*<button[^>]*data-przekroj="calosc"[^>]*>Całość<\/button>\s*<button[^>]*data-przekroj="poddasze"[^>]*>Poddasze<\/button>\s*<button[^>]*data-przekroj="parter"[^>]*>Parter<\/button>/,
+    );
+    expect(css).toMatch(/\.widoki\[data-tryb="spacer"\] \.przekroj\s*\{\s*display: none;/);
   });
 
   it("ma podpowiedź sterowania dla każdego trybu, osobno dla myszy i dotyku", () => {

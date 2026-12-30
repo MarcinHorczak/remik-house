@@ -4,10 +4,10 @@
 
 **Blocked by:** 15 (Jakość obrazu)
 
-**Status:** todo
+**Status:** done
 
-- [ ] W Spacerze pole widzenia ma ok. 80° w poziomie, także na telefonie w pionie i w poziomie.
-- [ ] Orbita nie zmienia pola widzenia.
-- [ ] Przełącznik Przekroju jest tylko w Orbicie; „Poddasze” zdejmuje dach, „Parter” dach i poddasze.
-- [ ] Zdjęte części nie rzucają cieni.
-- [ ] Przejście do Spaceru przywraca całość.
+- [x] W Spacerze pole widzenia ma ok. 80° w poziomie, także na telefonie w pionie i w poziomie.
+- [x] Orbita nie zmienia pola widzenia.
+- [x] Przełącznik Przekroju jest tylko w Orbicie; „Poddasze” zdejmuje dach, „Parter” dach i poddasze.
+- [x] Zdjęte części nie rzucają cieni.
+- [x] Przejście do Spaceru przywraca całość.

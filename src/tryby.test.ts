@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { celOrbity, STEROWANIE_ORBITY, TRYBY } from "./tryby";
+import { celOrbity, STEROWANIE_ORBITY, TRYBY, poleWidzenia, PRZEKROJE, zdjete } from "./tryby";
 
 describe("tryby oglądania", () => {
   it("mają polskie nazwy: Orbita i Spacer", () => {
@@ -37,5 +37,33 @@ describe("cel Orbity po powrocie ze Spaceru", () => {
       expect([cel[0], cel[2]]).toEqual([0, 0]);
       expect(katBiegunowy(miejsce, cel)).toBeLessThanOrEqual(STEROWANIE_ORBITY.maxPolarAngle);
     }
+  });
+});
+
+describe("pole widzenia", () => {
+  /** Poziomy kąt widzenia w stopniach z pionowego i proporcji ekranu. */
+  const poziome = (pionowe: number, proporcja: number) => (2 * Math.atan(Math.tan((pionowe * Math.PI) / 360) * proporcja) * 180) / Math.PI;
+
+  it("w Spacerze ma ok. 80° w poziomie na komputerze i na telefonie w pionie i w poziomie", () => {
+    for (const proporcja of [16 / 9, 4 / 3, 375 / 812, 812 / 375]) {
+      expect(poziome(poleWidzenia("spacer", proporcja), proporcja)).toBeCloseTo(80, 5);
+    }
+  });
+
+  it("w Orbicie zostaje jak było: 45° w pionie i co najmniej 55° w poziomie na wąskim ekranie", () => {
+    expect(poleWidzenia("orbita", 16 / 9)).toBe(45);
+    expect(poziome(poleWidzenia("orbita", 375 / 812), 375 / 812)).toBeCloseTo(55, 5);
+  });
+});
+
+describe("Przekrój", () => {
+  it("ma przełącznik Całość, Poddasze, Parter w tej kolejności", () => {
+    expect(PRZEKROJE.map((p) => p.nazwa)).toEqual(["Całość", "Poddasze", "Parter"]);
+  });
+
+  it("Całość niczego nie zdejmuje, Poddasze zdejmuje dach, a Parter dach i poddasze ponad stropem", () => {
+    expect(zdjete("calosc", 3)).toEqual({ dach: false, poddasze: false, ponad: Infinity });
+    expect(zdjete("poddasze", 3)).toEqual({ dach: true, poddasze: false, ponad: Infinity });
+    expect(zdjete("parter", 3)).toEqual({ dach: true, poddasze: true, ponad: 3 });
   });
 });
