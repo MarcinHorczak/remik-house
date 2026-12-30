@@ -487,7 +487,11 @@
         "kolor": "#d6b383",
         "faktura": "deska",
         "rozstaw": 0.12
-      }
+      },
+      "juta": { "kolor": "#bfa47c", "faktura": "tkanina" },
+      "abazur": { "kolor": "#f1e6cf", "faktura": "tkanina" },
+      "lustro": { "kolor": "#c3ccce", "faktura": "gladka" },
+      "szalwia": { "kolor": "#a9b39a", "faktura": "tkanina" }
     },
     "elementy": {
       "sciany": "tynk",
@@ -514,7 +518,54 @@
       "akcenty": "czern",
       "fronty": "matowyFront",
       "blat": "deskaDebowa",
-      "plytki": "plytki"
+      "plytki": "plytki",
+      "dywan": "juta",
+      "abazur": "abazur",
+      "lustro": "lustro",
+      "recznik": "szalwia"
     }
+  },
+  "wystroj": {
+    "grzbietyKsiazek": ["#7a2e2a", "#2f4a5c", "#c9b48a", "#e8e1d3", "#3d5240", "#a5643a", "#1f2a33", "#b8443a", "#d9c7a0", "#5a4a6b", "#8a8f5a", "#f0ece4"],
+    "parter": [
+      { "nazwa": "dywan w salonie", "rodzaj": "dywan", "od": [5.8, 4.95], "do": [7.45, 6.75] },
+      { "nazwa": "lampa stojąca w salonie", "rodzaj": "lampaStojaca", "miejsce": [8.0, 4.6], "wysokosc": 1.6 },
+      { "nazwa": "roślina przy szafce RTV", "rodzaj": "model", "model": "potted_plant_02", "miejsce": [5.35, 4.45], "wysokosc": 0.75 },
+      { "nazwa": "roślina na szafce RTV", "rodzaj": "model", "model": "potted_plant_04", "miejsce": [5.15, 6.45], "nad": 0.5, "wysokosc": 0.3 },
+      { "nazwa": "poduszki na sofie", "rodzaj": "model", "model": "throw_pillows_01", "miejsce": [7.95, 5.85], "nad": 0.45, "wysokosc": 0.3, "obrot": 90 },
+      { "nazwa": "obraz w salonie", "rodzaj": "obraz", "od": [4.985, 5.45], "do": [5.005, 6.15], "nad": 1.25, "wysokosc": 0.9 },
+      { "nazwa": "misa na blacie", "rodzaj": "model", "model": "wooden_bowl_01", "miejsce": [9.4, 0.65], "nad": 0.9, "wysokosc": 0.08 },
+      { "nazwa": "wazon na blacie", "rodzaj": "model", "model": "ceramic_vase_01", "miejsce": [10.6, 0.62], "nad": 0.9, "wysokosc": 0.25 },
+      { "nazwa": "roślina na wyspie", "rodzaj": "model", "model": "potted_plant_04", "miejsce": [11.25, 2.9], "nad": 0.9, "wysokosc": 0.3 },
+      { "nazwa": "dywan w pokoju", "rodzaj": "dywan", "od": [1.3, 4.25], "do": [2.55, 6.45] },
+      { "nazwa": "lampka nocna północna w pokoju", "rodzaj": "lampkaNocna", "miejsce": [0.57, 4.3], "nad": 0.5 },
+      { "nazwa": "lampka nocna południowa w pokoju", "rodzaj": "lampkaNocna", "miejsce": [0.57, 6.4], "nad": 0.5 },
+      { "nazwa": "lustro w łazience", "rodzaj": "lustro", "od": [4.6, 1.7], "do": [4.62, 2.3], "nad": 1.0, "wysokosc": 0.7 },
+      { "nazwa": "ręcznik w łazience", "rodzaj": "recznik", "od": [2.14, 1.35], "do": [2.17, 1.85], "nad": 0.9, "wysokosc": 0.6 }
+    ],
+    "poddasze": [
+      { "nazwa": "regał północny", "rodzaj": "regal", "od": [8.2, 0.35], "do": [11.6, 0.7], "tyl": "polnoc", "wysokosc": 0.8, "polki": 2 },
+      { "nazwa": "regał południowy zachodni", "rodzaj": "regal", "od": [8.2, 6.7], "do": [9.25, 7.05], "tyl": "poludnie", "wysokosc": 0.8, "polki": 2 },
+      { "nazwa": "regał południowy wschodni", "rodzaj": "regal", "od": [10.85, 6.7], "do": [11.6, 7.05], "tyl": "poludnie", "wysokosc": 0.8, "polki": 2 },
+      { "nazwa": "dywan w biblioteczce", "rodzaj": "dywan", "od": [9.4, 1.3], "do": [11.4, 3.3] },
+      { "nazwa": "koc na fotelu", "rodzaj": "koc", "od": [10.6, 1.77], "do": [11.05, 1.98], "nad": 0.12, "wysokosc": 0.525 },
+      { "nazwa": "poduszka na fotelu", "rodzaj": "model", "model": "throw_pillows_01", "miejsce": [11.05, 2.2], "nad": 0.42, "wysokosc": 0.25, "obrot": 90 },
+      { "nazwa": "pufa", "rodzaj": "pufa", "od": [9.75, 1.95], "do": [10.25, 2.45], "wysokosc": 0.42 },
+      { "nazwa": "lampa stojąca w biblioteczce", "rodzaj": "lampaStojaca", "miejsce": [11.35, 1.4], "wysokosc": 1.55 },
+      { "nazwa": "lampka na biurku", "rodzaj": "model", "model": "desk_lamp_arm_01", "miejsce": [10.55, 6.45], "nad": 0.75, "wysokosc": 0.45, "obrot": 180, "swiatlo": true },
+      { "nazwa": "roślina na regale północnym", "rodzaj": "model", "model": "potted_plant_04", "miejsce": [8.6, 0.6], "nad": 0.8, "wysokosc": 0.18 },
+      { "nazwa": "wazon na regale północnym", "rodzaj": "model", "model": "ceramic_vase_01", "miejsce": [9.3, 0.6], "nad": 0.8, "wysokosc": 0.15 },
+      { "nazwa": "kosz na regale północnym", "rodzaj": "model", "model": "wicker_basket_02", "miejsce": [10.4, 0.6], "nad": 0.8, "wysokosc": 0.15 },
+      { "nazwa": "wazon na regale południowym", "rodzaj": "model", "model": "ceramic_vase_01", "miejsce": [11.3, 6.8], "nad": 0.8, "wysokosc": 0.15 },
+      { "nazwa": "roślina na regale południowym", "rodzaj": "model", "model": "potted_plant_04", "miejsce": [8.6, 6.8], "nad": 0.8, "wysokosc": 0.18 },
+      { "nazwa": "roślina przy oknach", "rodzaj": "model", "model": "potted_plant_02", "miejsce": [11.35, 3.7], "wysokosc": 0.7 },
+      { "nazwa": "kosz przy biurku", "rodzaj": "model", "model": "wicker_basket_01", "miejsce": [11.2, 6.25], "wysokosc": 0.12 },
+      { "nazwa": "kosz przy szafie", "rodzaj": "model", "model": "wicker_basket_02", "miejsce": [8.5, 1.05], "wysokosc": 0.3 },
+      { "nazwa": "dywan w sypialni", "rodzaj": "dywan", "od": [0.8, 2.2], "do": [2.9, 3.6] },
+      { "nazwa": "lampka nocna zachodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [0.9, 0.6], "nad": 0.45 },
+      { "nazwa": "lampka nocna wschodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [2.78, 0.6], "nad": 0.45 },
+      { "nazwa": "lustro w WC", "rodzaj": "lustro", "od": [4.9, 4.45], "do": [4.92, 4.95], "nad": 1.0, "wysokosc": 0.6 },
+      { "nazwa": "ręcznik w WC", "rodzaj": "recznik", "od": [5.6, 5.36], "do": [6.0, 5.39], "nad": 0.8, "wysokosc": 0.5 }
+    ]
   }
 }

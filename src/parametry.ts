@@ -223,7 +223,11 @@ export type ElementDomu =
   | "akcenty"
   | "fronty"
   | "blat"
-  | "plytki";
+  | "plytki"
+  | "dywan"
+  | "abazur"
+  | "lustro"
+  | "recznik";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -250,7 +254,36 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "fronty",
   "blat",
   "plytki",
+  "dywan",
+  "abazur",
+  "lustro",
+  "recznik",
 ];
+
+/**
+ * Element Wystroju z punktami jak na Rzucie. Regały, dywany, pufy, koce, obrazy, lustra, ręczniki i lampy powstają w kodzie
+ * (`od`–`do` to prostokąt w rzucie, `nad` to spód nad podłogą kondygnacji), a `model` to gotowy model CC0
+ * z public/wystroj (ADR 0002) postawiony środkiem podstawy w `miejsce`, przeskalowany proporcjonalnie do `wysokosc`
+ * i obrócony o `obrot` stopni w lewo (patrząc z góry). Lampy i modele ze `swiatlo` świecą po zmroku.
+ */
+export type ElementWystrojuParametrow =
+  | { nazwa: string; rodzaj: "regal"; od: PunktRzutuParteru; do: PunktRzutuParteru; tyl: StronaSwiata; wysokosc: number; polki: number }
+  | { nazwa: string; rodzaj: "dywan"; od: PunktRzutuParteru; do: PunktRzutuParteru }
+  | { nazwa: string; rodzaj: "koc" | "lustro" | "recznik" | "pufa" | "obraz"; od: PunktRzutuParteru; do: PunktRzutuParteru; nad: number; wysokosc: number }
+  | { nazwa: string; rodzaj: "lampaStojaca"; miejsce: PunktRzutuParteru; wysokosc: number }
+  | { nazwa: string; rodzaj: "lampkaNocna"; miejsce: PunktRzutuParteru; nad: number }
+  | {
+      nazwa: string;
+      rodzaj: "model";
+      model: string;
+      miejsce: PunktRzutuParteru;
+      nad: number;
+      wysokosc: number;
+      obrot: number;
+      swiatlo: boolean;
+    };
+export type RodzajWystroju = ElementWystrojuParametrow["rodzaj"];
+const RODZAJE_WYSTROJU: readonly RodzajWystroju[] = ["regal", "dywan", "koc", "pufa", "obraz", "lustro", "recznik", "lampaStojaca", "lampkaNocna", "model"];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
 export interface Parametry {
@@ -342,6 +375,8 @@ export interface Parametry {
   okladzina: { grubosc: number; poludniowa: { od: number; do: number }; szczytZachodniOd: number };
   /** Materiał każdego elementu, po rozwiązaniu nazw z `wyglad.elementy` na `wyglad.materialy`. */
   wyglad: Record<ElementDomu, Material>;
+  /** Wystrój parteru i poddasza; grzbiety książek w regałach mają kolory z `grzbietyKsiazek` (#rrggbb). */
+  wystroj: { grzbietyKsiazek: string[]; parter: ElementWystrojuParametrow[]; poddasze: ElementWystrojuParametrow[] };
 }
 
 /** Widok startowy tak, jak zapisuje go autor w pliku parametrów. */
@@ -502,7 +537,57 @@ export function wczytajParametry(dane: unknown): Parametry {
       szczytZachodniOd: c.liczba("okladzina.szczytZachodniOd"),
     },
     wyglad: wczytajWyglad(c),
+    wystroj: wczytajWystroj(c),
   };
+}
+
+function wczytajWystroj(c: Czytnik): Parametry["wystroj"] {
+  const grzbietyKsiazek = c.lista("wystroj.grzbietyKsiazek", (s) => wczytajKolor(c, s));
+  if (grzbietyKsiazek.length === 0) throw new Error("Parametr wystroj.grzbietyKsiazek musi mieć co najmniej jeden kolor.");
+  const kondygnacja = (k: string) =>
+    c.lista(`wystroj.${k}`, (s): ElementWystrojuParametrow => {
+      const nazwa = c.napis(`${s}.nazwa`);
+      const opis = ` (${nazwa})`;
+      const rodzaj = c.jeden(`${s}.rodzaj`, RODZAJE_WYSTROJU, opis);
+      const prostokat = () => {
+        const [od, d] = [wczytajPunkt(c, `${s}.od`), wczytajPunkt(c, `${s}.do`)];
+        if (od[0] >= d[0] || od[1] >= d[1]) throw new Error(`Parametr ${s}${opis} musi mieć \`od\` na północny zachód od \`do\`.`);
+        return { od, do: d };
+      };
+      const liczba = (pole: string, sprawdzenie: Sprawdzenie = "dodatnia") => c.liczba(`${s}.${pole}`, sprawdzenie, opis);
+      const nad = () => liczba("nad", "nieujemna");
+      switch (rodzaj) {
+        case "regal": {
+          const polki = liczba("polki");
+          if (!Number.isInteger(polki)) throw new Error(`Parametr ${s}.polki${opis} musi być liczbą całkowitą, a jest: ${polki}`);
+          return { nazwa, rodzaj, ...prostokat(), tyl: c.jeden(`${s}.tyl`, STRONY_SWIATA, opis), wysokosc: liczba("wysokosc"), polki };
+        }
+        case "dywan":
+          return { nazwa, rodzaj, ...prostokat() };
+        case "koc":
+        case "lustro":
+        case "recznik":
+        case "pufa":
+        case "obraz":
+          return { nazwa, rodzaj, ...prostokat(), nad: c.wartosc(`${s}.nad`) === undefined ? 0 : nad(), wysokosc: liczba("wysokosc") };
+        case "lampaStojaca":
+          return { nazwa, rodzaj, miejsce: wczytajPunkt(c, `${s}.miejsce`), wysokosc: liczba("wysokosc") };
+        case "lampkaNocna":
+          return { nazwa, rodzaj, miejsce: wczytajPunkt(c, `${s}.miejsce`), nad: nad() };
+        case "model":
+          return {
+            nazwa,
+            rodzaj,
+            model: c.napis(`${s}.model`),
+            miejsce: wczytajPunkt(c, `${s}.miejsce`),
+            nad: c.wartosc(`${s}.nad`) === undefined ? 0 : nad(),
+            wysokosc: liczba("wysokosc"),
+            obrot: c.wartosc(`${s}.obrot`) === undefined ? 0 : c.liczba(`${s}.obrot`, "nieujemna", opis),
+            swiatlo: wczytajPrzelacznik(c, `${s}.swiatlo`, opis),
+          };
+      }
+    });
+  return { grzbietyKsiazek, parter: kondygnacja("parter"), poddasze: kondygnacja("poddasze") };
 }
 
 /** Para współrzędnych [wschód, północ]. */
@@ -739,6 +824,14 @@ function wczytajTarasy(c: Czytnik): Tarasy {
       },
     },
   };
+}
+
+/** Opcjonalna wartość true/false; bez niej false. */
+function wczytajPrzelacznik(c: Czytnik, sciezka: string, opis: string): boolean {
+  const wartosc = c.wartosc(sciezka);
+  if (wartosc === undefined) return false;
+  if (typeof wartosc !== "boolean") throw new Error(`Parametr ${sciezka}${opis} musi być true albo false, a jest: ${JSON.stringify(wartosc)}`);
+  return wartosc;
 }
 
 function wczytajKolor(c: Czytnik, sciezka: string): string {

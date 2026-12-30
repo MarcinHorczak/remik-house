@@ -1,6 +1,6 @@
 import { geometriaDachu, otworyOkienDachowych, pasyZOtworami, pryzmaPasa, type Belka, type Bryla, type Prostopadloscian, type Pryzma } from "./bryla";
 import type { Parametry } from "./parametry";
-import { otworSchodow, wnetrze, wokolSchodow, wRzucie, type Wnetrze } from "./parter";
+import { otworSchodow, wnetrze, wokolSchodow, wRzucie, type Kondygnacja, type Wnetrze } from "./parter";
 import { NAJNIZSZY_STROP, type Przeszkoda, type Skos } from "./spacer";
 
 /** Wnętrza poddasza w układzie lokalnym bryły (x na wschód, z na południe, y w górę od ±0,00). */
@@ -44,7 +44,7 @@ export function poddasze(p: Parametry, b: Bryla): Poddasze {
   /** Spód krokwi nad ±0,00. */
   const podKrokwiami = (z: number) => podObiciem(z) - naPionie(k.przekroj);
 
-  const w = wnetrze(p, p.poddasze, { poziom, wysokosc: (z) => podObiciem(z) - poziom, sufit: "skosem" });
+  const w = wnetrze(p, p.poddasze, kondygnacjaPoddasza(p));
 
   // Schody: ścianka między biegami i barierka nad biegiem wschodnim (bieg zachodni prowadzi na poddasze).
   const [x0, z0, x1, z1] = otworSchodow(p);
@@ -130,6 +130,14 @@ export function poddasze(p: Parametry, b: Bryla): Poddasze {
     jetki,
     skosy,
   };
+}
+
+/** Poddasze jako kondygnacja: podłoga na wierzchu stropu, a nad nią obicie skosów. */
+export function kondygnacjaPoddasza(p: Parametry): Kondygnacja {
+  const dach = geometriaDachu(p);
+  const poziom = p.parter.wysokoscWSwietle + p.strop.grubosc;
+  const obicie = p.poddasze.skosy.obicie / dach.cos;
+  return { poziom, wysokosc: (z) => dach.spod(z) - obicie - poziom, sufit: "skosem" };
 }
 
 const punkt = (x: number, y: number, z: number): [number, number, number] => [zaokraglij(x), zaokraglij(y), zaokraglij(z)];

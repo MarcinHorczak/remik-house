@@ -4,8 +4,8 @@
 
 **Blocked by:** 20 (Wystrój biblioteczki)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Każde pomieszczenie z listy ma swój Wystrój.
-- [ ] Po zachodzie słońca lampy świecą i oświetlają pomieszczenie; w dzień są wyłączone.
-- [ ] Lampy nie rzucają własnych cieni, a obraz na telefonie pozostaje płynny.
+- [x] Każde pomieszczenie z listy ma swój Wystrój.
+- [x] Po zachodzie słońca lampy świecą i oświetlają pomieszczenie; w dzień są wyłączone.
+- [x] Lampy nie rzucają własnych cieni, a obraz na telefonie pozostaje płynny.

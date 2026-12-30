@@ -101,6 +101,15 @@ describe("oświetlenie zależne od wysokości słońca", () => {
     expect(jasnosc(noc.tlo)).toBeLessThan(jasnosc(oswietlenie(45).tlo) / 2);
   });
 
+  it("lampy z Wystroju są wyłączone w dzień i świecą w pełni po zachodzie słońca", () => {
+    expect(oswietlenie(45).lampy).toBe(0);
+    expect(oswietlenie(0.5).lampy).toBe(0);
+    expect(oswietlenie(-4).lampy).toBe(1);
+    expect(oswietlenie(-30).lampy).toBe(1);
+    expect(oswietlenie(-1.5).lampy).toBeGreaterThan(0);
+    expect(oswietlenie(-1.5).lampy).toBeLessThan(1);
+  });
+
   it("nisko nad horyzontem słońce jest słabsze i cieplejsze", () => {
     const nisko = oswietlenie(3);
     expect(nisko.slonce).toBeGreaterThan(0);

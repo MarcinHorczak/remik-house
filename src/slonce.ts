@@ -136,6 +136,8 @@ export interface Oswietlenie {
   /** Natężenie rozproszonego światła nieba. */
   niebo: number;
   tlo: Kolor;
+  /** Jasność lamp z Wystroju od 0 (wyłączone) do 1: włączają się, gdy słońce schodzi pod horyzont. */
+  lampy: number;
 }
 
 /** Pełny dzień: tak scena była oświetlona przed suwakami Słońca. */
@@ -162,6 +164,7 @@ export function oswietlenie(wysokosc: number): Oswietlenie {
     kolorSlonca: mieszaj(ZACHOD, [1, 1, 1], przejscie(0, 25, wysokosc)),
     niebo: NOC.niebo + (DZIEN.niebo - NOC.niebo) * zmierzch,
     tlo: mieszaj(NOC.tlo, DZIEN.tlo, zmierzch),
+    lampy: 1 - przejscie(-3, 0, wysokosc),
   };
 }
 

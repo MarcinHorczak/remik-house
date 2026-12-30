@@ -63,7 +63,8 @@ import {
   type Geografia,
 } from "./slonce";
 import { materialyElementow, metryczneUV } from "./wyglad";
-import { oswietlWnetrza, uniformyWnetrz, type UniformyWnetrz } from "./oswietlenie";
+import { KOLOR_LAMP, MOC_LAMP, oswietlWnetrza, uniformyWnetrz, type LampaWnetrza, type UniformyWnetrz } from "./oswietlenie";
+import { wystroj, type ElementWystroju, type RozmiaryModeli } from "./wystroj";
 import { PrzyciemnienieNaroznikow } from "./przyciemnienie";
 import { swiatloWnetrz } from "./swiatloWnetrz";
 import { ramaOkna, skrzydloDrzwi, skrzydloOkna, type Okucie, type Profil } from "./stolarka";
@@ -256,8 +257,10 @@ podpowiedzDrzwi.addEventListener("click", () => {
   const i = drzwiNaWprost();
   if (i >= 0) przelaczDrzwi(i);
 });
-/** Kliknięcie lub stuknięcie to puszczenie wskaźnika blisko miejsca wciśnięcia i krótko po nim. */
-const KLIKNIECIE = { piksele: 6, ms: 500 };
+/** Kliknięcie lub stuknięcie to puszczenie wskaźnika blisko miejsca wciśnięcia i krótko po nim; palec drży bardziej niż mysz. */
+const KLIKNIECIE = { piksele: 6, pikseleDotyku: 16, ms: 500 };
+/** Do kiedy (ms) przycisk drzwi mówi, że trzeba się odsunąć, bo skrzydło zahaczyłoby o oglądającego. */
+let odsunSieDo = -Infinity;
 /** Z jakiej odległości (m) od oka da się kliknąć skrzydło. */
 const ZASIEG_KLIKNIECIA = 2.5;
 const promien = new THREE.Raycaster();
@@ -269,7 +272,10 @@ function przelaczDrzwi(i: number) {
   if (!drzwi) return;
   const czas = performance.now();
   const teraz = drzwi.stan.otwarcie(i, czas);
-  if (!moznaPrzelozyc(drzwi.skrzydla[i]!, stopy, teraz, drzwi.stan.otwarte(i) ? 0 : 1)) return;
+  if (!moznaPrzelozyc(drzwi.skrzydla[i]!, stopy, teraz, drzwi.stan.otwarte(i) ? 0 : 1)) {
+    odsunSieDo = czas + 1500;
+    return;
+  }
   drzwi.stan.przelacz(i, czas);
   ruchDrzwiDo = czas + CZAS_RUCHU;
 }
@@ -315,7 +321,8 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointerup", (e) => {
   if (rozgladanie?.id !== e.pointerId) return;
   const przesuniecie = Math.hypot(e.clientX - rozgladanie.startX, e.clientY - rozgladanie.startY);
-  if (przesuniecie < KLIKNIECIE.piksele && performance.now() - rozgladanie.czas < KLIKNIECIE.ms) {
+  const prog = e.pointerType === "mouse" ? KLIKNIECIE.piksele : KLIKNIECIE.pikseleDotyku;
+  if (przesuniecie < prog && performance.now() - rozgladanie.czas < KLIKNIECIE.ms) {
     const i = drzwiPodWskaznikiem(e.clientX, e.clientY);
     if (i >= 0) przelaczDrzwi(i);
   }
@@ -447,6 +454,11 @@ function ustawSlonce(geo: Geografia, obrot: number) {
   slonce.color.setRGB(...swiatlo.kolorSlonca);
   niebo.intensity = swiatlo.niebo;
   wnetrzaSwiatlo?.uNiebo.value.copy(niebo.color).multiplyScalar(swiatlo.niebo);
+  wnetrzaSwiatlo?.uSwiatloLamp.value.copy(KOLOR_LAMP).multiplyScalar(MOC_LAMP * swiatlo.lampy);
+  // Abażury świecą razem z lampami.
+  const abazur = material.abazur as THREE.MeshStandardMaterial;
+  abazur.emissive.copy(KOLOR_LAMP);
+  abazur.emissiveIntensity = 0.9 * swiatlo.lampy;
   (scena.background as THREE.Color).setRGB(...swiatlo.tlo, THREE.SRGBColorSpace);
   renderer.shadowMap.needsUpdate = true;
 }
@@ -619,6 +631,40 @@ function okucie(o: Okucie, obrot = 0): THREE.Object3D {
   return model;
 }
 
+/** Gotowe modele Wystroju (ADR 0002), ze środkiem podstawy w początku układu; wczytywane przed budową Modelu. */
+const modeleWystroju = new Map<string, THREE.Object3D>();
+
+/**
+ * Wystrój kondygnacji: bryły z kodu, książki jako jedna siatka z kopiami (każda z kolorem grzbietu)
+ * i kopie gotowych modeli przeskalowane proporcjonalnie.
+ */
+function wystrojKondygnacji(elementy: ElementWystroju[]): THREE.Group {
+  const grupa = new THREE.Group();
+  for (const e of elementy) {
+    for (const c of e.czesci) grupa.add(czescWnetrza(c));
+    if (e.model) {
+      const model = modeleWystroju.get(e.model.nazwa)!.clone();
+      model.position.set(...e.model.polozenie);
+      model.scale.setScalar(e.model.skala);
+      model.rotation.y = e.model.obrot;
+      grupa.add(model);
+    }
+  }
+  const ksiazki = elementy.flatMap((e) => e.ksiazki);
+  if (ksiazki.length) {
+    const siatka = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), ksiazki.length);
+    const macierz = new THREE.Matrix4();
+    const kolor = new THREE.Color();
+    for (const [i, { od, do: d, kolor: grzbiet }] of ksiazki.entries()) {
+      macierz.makeScale(d[0] - od[0], d[1] - od[1], d[2] - od[2]).setPosition((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
+      siatka.setMatrixAt(i, macierz);
+      siatka.setColorAt(i, kolor.set(grzbiet));
+    }
+    grupa.add(siatka);
+  }
+  return grupa;
+}
+
 /** Okno dachowe: ościeżnica i skrzydło z szybą, przez którą (z otworem w połaci) wpada światło na poddasze. */
 function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   const grupa = new THREE.Group();
@@ -789,6 +835,8 @@ let modelGotowy = false;
 try {
   const parametry = wczytajParametry(plikParametrow);
   material = materialyElementow(parametry.wyglad, Math.min(4, anizotropia));
+  // Abażury świecą po zmroku: mają własną kopię materiału, żeby nie świeciło nic, co dzieli z nimi wygląd.
+  material.abazur = material.abazur.clone();
   const wczytywacz = new GLTFLoader();
   const modeleOkuc = await Promise.all(
     (Object.keys(okucia) as Okucie["model"][]).map(async (nazwa) => {
@@ -799,6 +847,20 @@ try {
     }),
   );
   for (const [nazwa, model] of modeleOkuc) okucia[nazwa] = model;
+  // Modele Wystroju: każdy osadzony środkiem podstawy w początku układu, żeby stawiać go na podłodze albo meblu.
+  const rozmiaryModeli: RozmiaryModeli = {};
+  await Promise.all(
+    [...new Set([...parametry.wystroj.parter, ...parametry.wystroj.poddasze].flatMap((e) => (e.rodzaj === "model" ? [e.model] : [])))].map(async (nazwa) => {
+      const plik = await wczytywacz.loadAsync(`${import.meta.env.BASE_URL}wystroj/${nazwa}/${nazwa}.gltf`).catch(() => {
+        throw new Error(`Nie udało się wczytać modelu Wystroju „${nazwa}”.`);
+      });
+      const pudlo = new THREE.Box3().setFromObject(plik.scene);
+      const [srodek, rozmiar] = [pudlo.getCenter(new THREE.Vector3()), pudlo.getSize(new THREE.Vector3())];
+      plik.scene.position.sub(new THREE.Vector3(srodek.x, pudlo.min.y, srodek.z));
+      modeleWystroju.set(nazwa, new THREE.Group().add(plik.scene));
+      rozmiaryModeli[nazwa] = [rozmiar.x, rozmiar.y, rozmiar.z];
+    }),
+  );
   const b = bryla(parametry);
   const dom = new THREE.Group();
   scena.add(dom);
@@ -822,6 +884,9 @@ try {
   dom.add(wnetrza(wn));
   const pd = poddasze(parametry, b);
   zdejmowane.poddasze.add(wnetrzaPoddasza(pd));
+  const ws = wystroj(parametry, rozmiaryModeli);
+  dom.add(wystrojKondygnacji(ws.parter));
+  zdejmowane.poddasze.add(wystrojKondygnacji(ws.poddasze));
   for (const s of wn.strop) zdejmowane.poddasze.add(prostopadloscian(s.od, s.do, material.sciany));
   // Ścianka między biegami schodów sięga od parteru do wierzchu barierki na poddaszu; ścina ją Przekrój „Parter”.
   dom.add(prostopadloscian(pd.sciankaSchodow.od, pd.sciankaSchodow.do, material.sciany));
@@ -864,7 +929,7 @@ try {
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
   // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach, po parterze (wchodzi się przez otwory z przejściem), schodami na poddasze i w granicach Okolicy, ale nie przez ściany i budynki.
-  const domSpaceru = opisDomu(parametry, b, wn, pd);
+  const domSpaceru = opisDomu(parametry, b, wn, pd, ws);
   const { zachod, poludnie, wschod, polnoc } = o.zasieg;
   swiat = swiatSpaceru({
     teren: (x, z) => wysokoscTerenu(o, d.doSwiata([x, z]), d.teren) - d.poziomZero,
@@ -890,7 +955,11 @@ try {
   dom.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
   // Wnętrza oświetla światło nieba z okien ich pomieszczeń, a nie równe światło nieba sceny.
   const sw = swiatloWnetrz(parametry, b);
-  wnetrzaSwiatlo = uniformyWnetrz(sw);
+  // Lampy z Wystroju oświetlają po zmroku tylko swoje pomieszczenie, bez cieni.
+  const lampy = [...ws.parter, ...ws.poddasze].flatMap((e): LampaWnetrza[] =>
+    e.swiatlo ? [{ punkt: e.swiatlo, pomieszczenie: sw.pomieszczenieW(e.swiatlo) }] : [],
+  );
+  wnetrzaSwiatlo = uniformyWnetrz(sw, lampy.filter((l) => l.pomieszczenie >= 0));
   otoczenieWnetrz = wnetrzaSwiatlo.uOtoczenieWnetrz.value;
   pomieszczenieOczu = sw.pomieszczenieW;
   const materialyDomu = new Set<THREE.MeshStandardMaterial>();
@@ -977,7 +1046,8 @@ renderer.setAnimationLoop((czas) => {
     podpowiedzDrzwi.hidden = i < 0;
     if (i >= 0) {
       const otwarte = drzwi!.stan.otwarte(i);
-      const napis = dotyk ? (otwarte ? "Zamknij drzwi" : "Otwórz drzwi") : otwarte ? "E – zamknij" : "E – otwórz";
+      const napis =
+        czas < odsunSieDo ? "Odsuń się od skrzydła" : dotyk ? (otwarte ? "Zamknij drzwi" : "Otwórz drzwi") : otwarte ? "E – zamknij" : "E – otwórz";
       if (podpowiedzDrzwi.textContent !== napis) podpowiedzDrzwi.textContent = napis;
     }
     // Po dłuższej przerwie (np. karta w tle) oglądający nie przeskakuje dalej niż o jedną krótką klatkę.
@@ -990,9 +1060,3 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
-
-
-
-
-
-

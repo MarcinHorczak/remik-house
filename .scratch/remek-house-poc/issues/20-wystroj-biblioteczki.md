@@ -4,9 +4,9 @@
 
 **Blocked by:** 19 (Styl wnętrz i lepsze meble)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Regały z książkami stoją wzdłuż obu ścianek kolankowych; szafy z Rzutu przy ścianie działowej zostają.
-- [ ] Książki różnią się wysokością, grubością i kolorem grzbietów.
-- [ ] Dywan, fotel z kocem, pufa, lampy, rośliny i kosze stoją mniej więcej tak jak na Wizualizacji.
-- [ ] Spacer nie przechodzi przez regały i inne elementy Wystroju stojące na podłodze.
+- [x] Regały z książkami stoją wzdłuż obu ścianek kolankowych; szafy z Rzutu przy ścianie działowej zostają.
+- [x] Książki różnią się wysokością, grubością i kolorem grzbietów.
+- [x] Dywan, fotel z kocem, pufa, lampy, rośliny i kosze stoją mniej więcej tak jak na Wizualizacji.
+- [x] Spacer nie przechodzi przez regały i inne elementy Wystroju stojące na podłodze.

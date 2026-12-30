@@ -5,6 +5,7 @@ import type { Parametry } from "./parametry";
 import { parter, type Parter } from "./parter";
 import { poddasze, type Poddasze } from "./poddasze";
 import type { PunktRzutu } from "./tarasy";
+import type { Wystroj } from "./wystroj";
 
 /** Miejsce stóp w Spacerze: układ lokalny domu, y w metrach od ±0,00 parteru. */
 export interface Stopy {
@@ -235,6 +236,7 @@ export function opisDomu(
   b: Bryla,
   wnetrza: Parter = parter(p, b),
   gora: Poddasze = poddasze(p, b),
+  wystrojDomu: Wystroj = { parter: [], poddasze: [] },
 ): Required<Pick<OpisSwiataSpaceru, "przeszkody" | "podesty" | "stropy" | "skosy">> & { drzwi: SkrzydloDrzwi[] } {
   const [dx, dz] = [p.obrys.dlugosc / 2, p.obrys.szerokosc / 2];
   const dom: PunktRzutu[] = [
@@ -250,6 +252,7 @@ export function opisDomu(
       ...gora.scianyWRzucie,
       rzut(b.komin),
       ...b.tarasy.flatMap((t) => (t.zadaszenie?.slupy ?? []).map(rzut)),
+      ...[...wystrojDomu.parter, ...wystrojDomu.poddasze].flatMap((e) => (e.przeszkoda ? [e.przeszkoda] : [])),
     ],
     podesty: [
       { obrys: dom, wierzch: 0 },

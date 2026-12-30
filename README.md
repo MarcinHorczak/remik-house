@@ -47,6 +47,20 @@ Okna dachowe mają otwory w połaci i w obiciu, więc wpada przez nie światło.
 
 Przykład: żeby jętki były wyżej, zwiększ `poddasze.skosy.jetki.nadPodloga`, np. do `2.8`.
 
+### Wystrój
+
+`wystroj.parter` i `wystroj.poddasze` to Wystrój kondygnacji, z położeniami w `[u, v]` jak meble. Każdy element ma `nazwa` i `rodzaj`:
+
+- `regal`: regał z książkami w prostokącie `od`–`do`, plecami do strony `tyl`, o wysokości `wysokosc` i z `polki` rzędami książek. Książki różnią się grubością, wysokością i kolorem grzbietu z listy `wystroj.grzbietyKsiazek`, a przy każdym wczytaniu są takie same. Regały w biblioteczce stoją wzdłuż ścianek kolankowych, czego nie ma na Rzucie.
+- `dywan`: dywan w prostokącie `od`–`do`; chodzi się po nim w Spacerze.
+- `pufa`, `koc`, `obraz`, `lustro`, `recznik`: bryły w prostokącie `od`–`do`, od wysokości `nad` nad podłogą (pufa stoi na podłodze), o wysokości `wysokosc`. Koc przewiesza się przez podłokietnik. Obraz, lustro i ręcznik wiszą na ścianie: ich prostokąt jest cienki i dotyka lica ściany.
+- `lampaStojaca` (w punkcie `miejsce`, o wysokości `wysokosc`) i `lampkaNocna` (w punkcie `miejsce` na meblu wysokości `nad`).
+- `model`: gotowy model z [public/wystroj](public/wystroj) (CC0, katalog o nazwie `model`), postawiony środkiem podstawy w `miejsce`, `nad` m nad podłogą (np. na blacie, `0.9`), przeskalowany proporcjonalnie do wysokości `wysokosc` i obrócony o `obrot` stopni. Z `"swiatlo": true` świeci jak lampa.
+
+W Spacerze nie wchodzi się w regały, pufy, lampy stojące i modele stojące na podłodze. Gdy słońce zajdzie (suwak godziny po zachodzie), lampy włączają się ciepłym światłem, które oświetla tylko ich pomieszczenie i nie rzuca cieni. Element, który wychodzi poza dom albo nie mieści się pod stropem lub skosem, daje błąd z jego nazwą.
+
+Przykład: żeby postawić roślinę w rogu sypialni na poddaszu, dodaj do `wystroj.poddasze` `{ "nazwa": "roślina w sypialni", "rodzaj": "model", "model": "potted_plant_02", "miejsce": [2.6, 6.6], "wysokosc": 0.7 }`.
+
 ### Tarasy
 
 - `parter.nadTerenem`: o ile ±0,00 parteru leży nad wyrównanym terenem pod domem i tarasami.
