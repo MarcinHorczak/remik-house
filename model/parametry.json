@@ -242,6 +242,13 @@
       [516151.7, 256143.3]
     ]
   },
+  "drzewaPrzyLesie": {
+    "granica": [
+      [516135.4, 256089.5],
+      [516170.8, 256138.2]
+    ],
+    "szerokosc": 15.0
+  },
   "rynny": {
     "srednica": 0.125,
     "srednicaRury": 0.08,

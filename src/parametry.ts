@@ -155,6 +155,11 @@ export interface Parametry {
    * o promieniu `promienLuku` m (mniejszym, gdy odcinek jest za krótki).
    */
   dojazd: { szerokosc: number; przebieg: [wschod: number, polnoc: number][]; promienLuku: number };
+  /**
+   * Pas na Działce bez drzew wzdłuż jej granicy z lasem: `granica` to łamana w PL-1992 (EPSG:2180) jak `posadowienie`,
+   * a `szerokosc` to szerokość pasu w metrach, liczona od granicy w głąb Działki.
+   */
+  drzewaPrzyLesie: { granica: [wschod: number, polnoc: number][]; szerokosc: number };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -294,6 +299,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     wiazar: { belka: c.liczba("wiazar.belka"), jetkaPodKalenica: c.liczba("wiazar.jetkaPodKalenica") },
     tarasy: wczytajTarasy(c),
     dojazd: wczytajDojazd(c),
+    drzewaPrzyLesie: wczytajDrzewaPrzyLesie(c),
     rynny: {
       srednica: c.liczba("rynny.srednica"),
       srednicaRury: c.liczba("rynny.srednicaRury"),
@@ -311,17 +317,30 @@ export function wczytajParametry(dane: unknown): Parametry {
   };
 }
 
-function wczytajDojazd(c: Czytnik): Parametry["dojazd"] {
-  const przebieg = c.lista("dojazd.przebieg", (s): [number, number] => {
+/** Łamana z par współrzędnych [wschód, północ], z co najmniej dwoma punktami. */
+function wczytajLamana(c: Czytnik, sciezka: string): [number, number][] {
+  const lamana = c.lista(sciezka, (s): [number, number] => {
     const punkt = c.wartosc(s);
     if (!Array.isArray(punkt) || punkt.length !== 2) {
       throw new Error(`Parametr ${s} musi być parą współrzędnych [wschód, północ], a jest: ${JSON.stringify(punkt)}`);
     }
     return [c.liczba(`${s}[0]`), c.liczba(`${s}[1]`)];
   });
-  if (przebieg.length < 2) {
-    throw new Error(`Parametr dojazd.przebieg musi mieć co najmniej 2 punkty, a ma: ${przebieg.length}`);
+  if (lamana.length < 2) {
+    throw new Error(`Parametr ${sciezka} musi mieć co najmniej 2 punkty, a ma: ${lamana.length}`);
   }
+  return lamana;
+}
+
+function wczytajDrzewaPrzyLesie(c: Czytnik): Parametry["drzewaPrzyLesie"] {
+  return {
+    granica: wczytajLamana(c, "drzewaPrzyLesie.granica"),
+    szerokosc: c.liczba("drzewaPrzyLesie.szerokosc", "nieujemna"),
+  };
+}
+
+function wczytajDojazd(c: Czytnik): Parametry["dojazd"] {
+  const przebieg = wczytajLamana(c, "dojazd.przebieg");
   const szerokosc = c.liczba("dojazd.szerokosc");
   const promienLuku = c.liczba("dojazd.promienLuku");
   if (promienLuku < szerokosc / 2) {

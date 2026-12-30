@@ -5,7 +5,7 @@ import opis from "../model/okolica/okolica.json";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
 import { osDojazdu } from "./dojazd";
-import { drzewaPozaDojazdem, drzewaPozaDomem, type Drzewo } from "./drzewa";
+import { drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
 import { odlegloscOdLamanej, odlegloscOdWielokata, okolica, wWielokacie, type Punkt2180 } from "./okolica";
 import { wczytajParametry, type Parametry } from "./parametry";
 import { posadowienie } from "./posadowienie";
@@ -122,5 +122,30 @@ describe("drzewa z NMPT", () => {
       expect(h).toBeLessThan(45);
       expect(r).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("drzewa przy lesie", () => {
+  const pas = parametry.drzewaPrzyLesie;
+  const naDzialce = ([e, n]: Drzewo) => wWielokacie([e, n], zPlikow.granica);
+  const odLasu = ([e, n]: Drzewo) => odlegloscOdLamanej([e, n], pas.granica);
+
+  it("na Działce nie ma drzew bliżej niż 15 m od granicy z lasem", () => {
+    const drzewa = drzewaPozaPasemPrzyLesie(wszystkie, zPlikow.granica, pas);
+
+    expect(pas.szerokosc).toBe(15);
+    expect(drzewa.filter((t) => naDzialce(t) && odLasu(t) < 15)).toEqual([]);
+  });
+
+  it("usuwa tylko te kilka drzew z Działki, a las za granicą i reszta Działki zostają", () => {
+    const drzewa = drzewaPozaPasemPrzyLesie(wszystkie, zPlikow.granica, pas);
+    const usuniete = wszystkie.filter((t) => !drzewa.includes(t));
+
+    expect(usuniete.length).toBe(10);
+    for (const t of usuniete) expect(naDzialce(t)).toBe(true);
+    const lasZaGranica = wszystkie.filter((t) => !naDzialce(t) && odLasu(t) < 15);
+    expect(lasZaGranica.length).toBeGreaterThan(20);
+    for (const t of lasZaGranica) expect(drzewa).toContainEqual(t);
+    expect(drzewa.filter(naDzialce).length).toBeGreaterThan(0);
   });
 });

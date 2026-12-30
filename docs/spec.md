@@ -72,7 +72,9 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
 - Kalenica biegnie równolegle do granic Działki (ok. 125°/305°). Taras jest od południowego zachodu.
 - Zalesiony stok na sąsiedniej działce od południowego zachodu jest widoczny za domem, razem z prawdziwymi drzewami.
 - Na Działce:
-  - drzewa w obrysie domu i tarasów, z buforem 2 m, są usunięte; pozostałe drzewa zostają;
+  - drzewa w obrysie domu i tarasów, z buforem 2 m, są usunięte;
+  - drzewa w pasie 15 m wzdłuż granicy z lasem (południowo-wschodniej) są usunięte, a sam las za granicą zostaje;
+  - pozostałe drzewa na Działce zostają;
   - w granicach Działki widać zdjęcie lotnicze, tak jak w Okolicy (bez trawnika);
   - granica Działki jest zaznaczona na terenie.
 - Ogrodzenie, podjazd i reszta zagospodarowania dojdą później.

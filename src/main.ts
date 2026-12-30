@@ -16,8 +16,10 @@ import opisOkolicy from "../model/okolica/okolica.json";
 import ortofotomapaUrl from "../model/okolica/ortofotomapa.jpg";
 import terenUrl from "../model/okolica/teren.bin?url";
 import plikDrzew from "../model/okolica/drzewa.json";
+import plikBudynkow from "../model/okolica/budynki.json";
+import type { Budynek } from "./budynki";
 import { dojazd, type PasDojazdu } from "./dojazd";
-import { drzewaPozaDojazdem, drzewaPozaDomem, type Drzewo } from "./drzewa";
+import { drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
 import { okolica } from "./okolica";
 import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
@@ -272,11 +274,12 @@ try {
   ortofotomapa.anisotropy = anizotropia;
   const o = okolica(opisOkolicy, new Float32Array(terenBin));
   const d = posadowienie(parametry, b, o);
-  const drzewa = drzewaPozaDojazdem(
-    drzewaPozaDomem(plikDrzew as Drzewo[], d.obrysy, parametry.posadowienie.buforDrzew),
-    parametry.dojazd,
+  const drzewa = drzewaPozaPasemPrzyLesie(
+    drzewaPozaDojazdem(drzewaPozaDomem(plikDrzew as Drzewo[], d.obrysy, parametry.posadowienie.buforDrzew), parametry.dojazd),
+    o.granica,
+    parametry.drzewaPrzyLesie,
   );
-  scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa));
+  scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, plikBudynkow as Budynek[]));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
   const start = widokStartowy(o, d);
   kamera.position.set(...start.miejsce);
