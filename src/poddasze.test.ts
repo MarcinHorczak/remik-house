@@ -80,6 +80,29 @@ describe("poddasze", () => {
     ).toThrow(/drzwi sypialni.*skosem/);
   });
 
+  it("do biblioteczki prowadzi Przejście 1,0 × 2,05 m bez skrzydła, z tunelem i opaskami, które nie zachodzą na szafy", () => {
+    // Ściana „korytarz i WC–biblioteczka”: oś x 8,07, grubość 0,13, czyli lica w 8,005 i 8,135 na Rzucie.
+    // Otwór 2,91–3,91 w z; szafy w biblioteczce kończą się w 2,82 i zaczynają w 4,00.
+    expect(pd.drzwi.map((d) => d.nazwa)).not.toContain("drzwi biblioteczki");
+    expect(pd.drzwi.map((d) => d.nazwa)).not.toContain("przejście do biblioteczki");
+    const przyScianie = pd.oscieznice
+      .map((o) => ({ x0: o.od[0] + L / 2, x1: o.do[0] + L / 2, y1: o.do[1] - pd.poziom, z0: o.od[2] + W / 2, z1: o.do[2] + W / 2 }))
+      .filter((o) => o.x1 > 7.9 && o.x0 < 8.25);
+    const tunel = przyScianie.filter((o) => o.x0 <= 8.005 + 1e-6 && o.x1 >= 8.135 - 1e-6);
+    const opaskiKorytarza = przyScianie.filter((o) => o.x1 <= 8.005 + 1e-6);
+    const opaskiBiblioteczki = przyScianie.filter((o) => o.x0 >= 8.135 - 1e-6);
+
+    expect(tunel.map((o) => [o.z0, o.z1, o.y1].map((n) => Math.round(n * 100) / 100))).toEqual(
+      expect.arrayContaining([expect.arrayContaining([2.91]), expect.arrayContaining([3.91]), expect.arrayContaining([2.05])]),
+    );
+    expect(opaskiKorytarza).toHaveLength(3);
+    expect(opaskiBiblioteczki).toHaveLength(3);
+    for (const o of przyScianie) {
+      expect(o.z0).toBeGreaterThanOrEqual(2.82);
+      expect(o.z1).toBeLessThanOrEqual(4.0);
+    }
+  });
+
   it("WC na poddaszu ma płytki na podłodze poddasza", () => {
     expect(pd.posadzki.map((p) => p.nazwa)).toEqual(["WC"]);
     expect(pd.posadzki[0]!.czesci.every((c) => c.od[1] >= pd.poziom + 0.01)).toBe(true);

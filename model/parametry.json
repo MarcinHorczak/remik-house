@@ -103,7 +103,7 @@
     "drzwi": [
       { "nazwa": "drzwi sypialni", "sciana": "sypialnia–schody i korytarz", "srodek": 3.39, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "poludnie", "otwieraDo": "zachod" } },
       { "nazwa": "drzwi WC", "sciana": "korytarz–WC", "srodek": 6.6, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "wschod", "otwieraDo": "poludnie" } },
-      { "nazwa": "drzwi biblioteczki", "sciana": "korytarz i WC–biblioteczka", "srodek": 3.39, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "poludnie", "otwieraDo": "wschod" } }
+      { "nazwa": "przejście do biblioteczki", "sciana": "korytarz i WC–biblioteczka", "srodek": 3.41, "szerokosc": 1.0, "wysokosc": 2.05, "obrobka": "tunel" }
     ],
     "meble": [
       { "nazwa": "łóżko", "rodzaj": "lozko", "od": [1.15, 0.38], "do": [2.6, 2.45], "tyl": "polnoc", "wysokosc": 0.55 },

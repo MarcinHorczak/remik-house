@@ -44,7 +44,7 @@ export interface StopienSchodow {
 export interface Wnetrze {
   /** Ściany działowe jako płyty z otworami drzwi, do rysowania tak jak ściany zewnętrzne. */
   scianyDzialowe: ScianaBryly[];
-  /** Ościeżnice drzwi w ścianach działowych. */
+  /** Ościeżnice drzwi i tunele Przejść w ścianach działowych. */
   oscieznice: Prostopadloscian[];
   /** Skrzydła drzwi w ścianach działowych, które otwiera się w Spacerze. */
   drzwi: SkrzydloDrzwi[];
@@ -82,6 +82,10 @@ const EPS = 1e-6;
 const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 const GRUBOSC_SKRZYDLA = 0.04;
 const SZEROKOSC_OSCIEZNICY = 0.05;
+/** Tunel w Przejściu: grubość okładziny otworu oraz szerokość i grubość płaskich opasek na licach ściany. */
+const GRUBOSC_TUNELU = 0.02;
+const SZEROKOSC_OPASKI = 0.07;
+const GRUBOSC_OPASKI = 0.015;
 
 const prostokat = (x0: number, z0: number, x1: number, z1: number): PunktRzutu[] => [
   [zaokraglij(x0), zaokraglij(z0)],
@@ -330,13 +334,21 @@ export function wnetrze(
 
     for (const dr of drzwi) {
       const [u0, u1] = dr.zakres;
-      const [w0, w1] = [c0 - 0.015, c1 + 0.015];
+      const h = dr.wysokosc;
       const s = SZEROKOSC_OSCIEZNICY;
-      for (const [a0, a1, y0, y1] of [
-        [u0, u0 + s, 0, dr.wysokosc],
-        [u1 - s, u1, 0, dr.wysokosc],
-        [u0, u1, dr.wysokosc - s, dr.wysokosc],
-      ] as const) {
+      /** Deski obróbki otworu jako [u0, u1, y0, y1, w0, w1] w układzie ściany (u wzdłuż niej, w w poprzek). */
+      const deski: [number, number, number, number, number, number][] = [];
+      if (dr.obrobka === "tunel") {
+        const [t, o, g] = [GRUBOSC_TUNELU, SZEROKOSC_OPASKI, GRUBOSC_OPASKI];
+        deski.push([u0, u0 + t, 0, h, c0, c1], [u1 - t, u1, 0, h, c0, c1], [u0 + t, u1 - t, h - t, h, c0, c1]);
+        for (const [w0, w1] of [[c0 - g, c0], [c1, c1 + g]] as const) {
+          deski.push([u0 - o, u0, 0, h + o, w0, w1], [u1, u1 + o, 0, h + o, w0, w1], [u0, u1, h, h + o, w0, w1]);
+        }
+      } else {
+        const [w0, w1] = [c0 - 0.015, c1 + 0.015];
+        deski.push([u0, u0 + s, 0, h, w0, w1], [u1 - s, u1, 0, h, w0, w1], [u0, u1, h - s, h, w0, w1]);
+      }
+      for (const [a0, a1, y0, y1, w0, w1] of deski) {
         const [g0, g1] = [k.poziom + y0, k.poziom + y1];
         oscieznice.push(os === "x" ? bryla3(a0, g0, w0, a1, g1, w1) : bryla3(w0, g0, a0, w1, g1, a1));
       }

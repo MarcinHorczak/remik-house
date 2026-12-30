@@ -318,10 +318,17 @@ describe("wnętrza parteru w pliku parametrów", () => {
 });
 
 describe("wnętrza poddasza w pliku parametrów", () => {
+  it("odrzuca tunel w drzwiach ze skrzydłem, bo tunel ma tylko Przejście", () => {
+    const zly = structuredClone(plik) as Record<string, any>;
+    zly.poddasze.drzwi[0].obrobka = "tunel";
+
+    expect(() => wczytajParametry(zly)).toThrow(/poddasze\.drzwi\[0\]\.obrobka.*drzwi sypialni/);
+  });
+
   it("mają pomieszczenia z Rzutu poddasza: sypialnię, biblioteczkę i WC, a skosy krokwie i jętki", () => {
     const p = wczytajParametry(plik);
 
-    expect(p.poddasze.drzwi.map((d) => d.nazwa)).toEqual(["drzwi sypialni", "drzwi WC", "drzwi biblioteczki"]);
+    expect(p.poddasze.drzwi.map((d) => d.nazwa)).toEqual(["drzwi sypialni", "drzwi WC", "przejście do biblioteczki"]);
     expect(p.poddasze.meble.map((m) => m.rodzaj)).toEqual(expect.arrayContaining(["lozko", "fotel", "stol", "wc", "umywalka"]));
     expect(p.poddasze.skosy.krokwie.maksRozstaw).toBeGreaterThan(0);
     expect(p.wyglad.obicieSkosow.faktura).toBe("deska");

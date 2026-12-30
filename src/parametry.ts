@@ -62,7 +62,10 @@ export interface ScianaDzialowa {
   grubosc: number;
 }
 
-/** Drzwi w ścianie działowej `sciana`: `srodek` to u albo v środka drzwi na Rzucie, wzdłuż ściany. Bez `skrzydlo` to samo przejście. */
+/**
+ * Drzwi w ścianie działowej `sciana`: `srodek` to u albo v środka drzwi na Rzucie, wzdłuż ściany. Bez `skrzydlo` to samo
+ * Przejście. `obrobka` to ościeżnica (domyślnie) albo, tylko w Przejściu, tunel na całą grubość ściany z opaskami.
+ */
 export interface DrzwiWewnetrzne {
   nazwa: string;
   sciana: string;
@@ -70,7 +73,11 @@ export interface DrzwiWewnetrzne {
   szerokosc: number;
   wysokosc: number;
   skrzydlo?: Skrzydlo;
+  obrobka?: ObrobkaOtworu;
 }
+
+export const OBROBKI_OTWORU = ["oscieznica", "tunel"] as const;
+export type ObrobkaOtworu = (typeof OBROBKI_OTWORU)[number];
 
 /**
  * Schody dwubiegowe zabiegowe na poddasze w prostokącie od `od` do `do` na Rzucie: bieg wschodni zaczyna się od północy
@@ -664,6 +671,10 @@ function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "pomie
     };
     if (c.wartosc(`${s}.skrzydlo`) !== undefined) {
       d.skrzydlo = wczytajSkrzydlo(c, `${s}.skrzydlo`, sd.od[1] === sd.do[1] ? "x" : "z", opis);
+    }
+    if (c.wartosc(`${s}.obrobka`) !== undefined) {
+      d.obrobka = c.jeden(`${s}.obrobka`, OBROBKI_OTWORU, opis);
+      if (d.obrobka === "tunel" && d.skrzydlo) throw new Error(`Parametr ${s}.obrobka${opis}: tunel ma tylko Przejście, bez \`skrzydlo\`.`);
     }
     return d;
   });

@@ -229,7 +229,7 @@ describe("Spacer po parterze", () => {
     expect(v(naPoddaszu)).toBeLessThan(4);
   });
 
-  it("z korytarza poddasza wchodzi się drzwiami do sypialni i biblioteczki, a barierka nie puszcza nad bieg wschodni", () => {
+  it("z korytarza poddasza wchodzi się drzwiami do sypialni i Przejściem do biblioteczki, a barierka nie puszcza nad bieg wschodni", () => {
     const wKorytarzu = naRzucie(6, 3.4, poziomPoddasza);
     const u = (stopy: Stopy) => stopy.x + p.obrys.dlugosc / 2;
 

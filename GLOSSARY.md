@@ -26,6 +26,10 @@ _Avoid_: model 3D, makieta, bryła
 Wyposażenie wnętrz **Modelu**, którego nie ma wśród mebli z **Rzutu**: regały z książkami, dywany, lampy, rośliny, tekstylia, obrazy. Jego wygląd wynika z **Wizualizacji**.
 _Avoid_: dekoracje, aranżacja, wyposażenie
 
+**Przejście**:
+Otwór w ścianie działowej bez skrzydła drzwi, którym przechodzi się między pomieszczeniami. **Drzwi** mają zawsze skrzydło.
+_Avoid_: framuga, otwór, drzwi bez skrzydła
+
 **Działka**:
 Działka ewidencyjna, na której ma stanąć dom.
 _Avoid_: parcela, posesja, teren

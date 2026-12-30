@@ -20,12 +20,11 @@ const zasieg = (s: SkrzydloDrzwi, otwarcie: number) => {
 };
 
 describe("drzwi z Rzutu", () => {
-  it("każde drzwi skrzydłowe da się otwierać, drzwi tarasowe się przesuwają, a przejście do spiżarni nie ma skrzydła", () => {
+  it("każde drzwi skrzydłowe da się otwierać, drzwi tarasowe się przesuwają, a przejścia do spiżarni i biblioteczki nie mają skrzydła", () => {
     const nazwy = drzwi.map((d) => `${d.nazwa}: ${d.ruch.rodzaj}`).sort();
 
     expect(nazwy).toEqual(
       [
-        "drzwi biblioteczki: obrot",
         "drzwi kotłowni: obrot",
         "drzwi na taras z doświetlem: obrot",
         "drzwi pokoju: obrot",
