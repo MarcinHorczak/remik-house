@@ -26,8 +26,8 @@ Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy k
 
 ### Materiały, okładzina i rynny
 
-- `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska` (okładzina bez łączeń), `deskaTarasowa` (z łączeniami czołowymi), `drewno`, `cegla` albo `szklo`. Przy `rabek`, `deska`, `deskaTarasowa` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły. Deski tarasów biegną równolegle do ściany, przy której leży taras.
-- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`).
+- `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska` (okładzina bez łączeń), `deskaTarasowa` (z łączeniami czołowymi), `drewno`, `cegla`, `szklo` albo `kruszywo`. Przy `rabek`, `deska`, `deskaTarasowa` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły. Deski tarasów biegną równolegle do ściany, przy której leży taras.
+- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`, `dojazd`).
 - `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego w trójkącie szczytu zachodniego od `szczytZachodniOd` m nad ±0,00, a na szczycie wschodnim od dachu tarasu w górę.
 - `rynny.rurySpustowe`: rury przy ścianie `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego.
 
@@ -41,6 +41,15 @@ Przykład: żeby dach był czerwony, zmień `wyglad.materialy.blachaNaRabek.kolo
 - `posadowienie.buforDrzew`: drzew nie ma w obrysie domu i tarasów ani bliżej niż tyle metrów od niego. Po przesunięciu domu drzewa znikają w nowym miejscu, a w starym wracają.
 
 Przykład: żeby przesunąć dom o 5 m na północ, zwiększ `posadowienie.polnoc` o `5`. Gdy dom albo taras wyjdzie poza Działkę, strona i testy pokażą błąd.
+
+### Dojazd
+
+- `dojazd.przebieg`: oś drogi jako lista punktów `[wschód, północ]` w układzie PL-1992 (EPSG:2180), jak `posadowienie`. Pierwszy punkt leży na ul. Długiej, kolejne prowadzą istniejącą gruntową drogą i wąskim klinem Działki od północnego wschodu, a ostatni jest przy wejściu do domu.
+- `dojazd.promienLuku`: w każdym wewnętrznym punkcie przebiegu droga skręca łukiem o tym promieniu w metrach. Gdy odcinek jest za krótki, łuk jest ciaśniejszy.
+- `dojazd.szerokosc`: szerokość drogi w metrach. Droga leży na terenie i podąża za jego spadkiem. Na drodze i w pasie 1 m przy niej nie ma drzew.
+- Klin ma ok. 6,4 m szerokości przy głównej części Działki i zwęża się do zera przy końcu, więc droga szerokości 5 m mieści się w nim tylko na pierwszych kilku metrach. Dalej wychodzi na gruntową drogę do ul. Długiej.
+
+Przykład: żeby droga skręcała do domu dalej od tarasu, przesuń przedostatni punkt `dojazd.przebieg`. Żeby skręty były łagodniejsze, zwiększ `dojazd.promienLuku`. Punkty łatwo odczytać z Geoportalu.
 
 ## Dane Okolicy
 

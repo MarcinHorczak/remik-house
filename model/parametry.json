@@ -228,6 +228,20 @@
       }
     }
   },
+  "dojazd": {
+    "szerokosc": 5.0,
+    "promienLuku": 4.0,
+    "przebieg": [
+      [516204.1, 256185.6],
+      [516199.0, 256176.5],
+      [516194.5, 256171.7],
+      [516190.7, 256168.1],
+      [516179.3, 256155.1],
+      [516167.4, 256139.0],
+      [516159.0, 256144.9],
+      [516155.8, 256140.4]
+    ]
+  },
   "rynny": {
     "srednica": 0.125,
     "srednicaRury": 0.08,
@@ -303,6 +317,10 @@
       "beton": {
         "kolor": "#8c8c88",
         "faktura": "gladka"
+      },
+      "kruszywo": {
+        "kolor": "#a39d92",
+        "faktura": "kruszywo"
       }
     },
     "elementy": {
@@ -318,7 +336,8 @@
       "podesty": "deskaTarasowa",
       "slupy": "drewnoKonstrukcyjne",
       "dachTarasu": "blachaNaRabek",
-      "cokol": "beton"
+      "cokol": "beton",
+      "dojazd": "kruszywo"
     }
   }
 }

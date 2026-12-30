@@ -4,8 +4,9 @@ import plikDrzew from "../model/okolica/drzewa.json";
 import opis from "../model/okolica/okolica.json";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
-import { drzewaPozaDomem, type Drzewo } from "./drzewa";
-import { odlegloscOdWielokata, okolica, wWielokacie, type Punkt2180 } from "./okolica";
+import { osDojazdu } from "./dojazd";
+import { drzewaPozaDojazdem, drzewaPozaDomem, type Drzewo } from "./drzewa";
+import { odlegloscOdLamanej, odlegloscOdWielokata, okolica, wWielokacie, type Punkt2180 } from "./okolica";
 import { wczytajParametry, type Parametry } from "./parametry";
 import { posadowienie } from "./posadowienie";
 
@@ -52,6 +53,37 @@ describe("drzewa wokół domu", () => {
     expect(wStarymMiejscu.length).toBeGreaterThan(0);
     for (const t of wNowymMiejscu) expect(po.drzewa).not.toContainEqual(t);
     for (const t of wStarymMiejscu) expect(po.drzewa).toContainEqual(t);
+  });
+});
+
+describe("drzewa przy Dojeździe", () => {
+  const odOsi = ([e, n]: Drzewo, przebieg: Punkt2180[]) => odlegloscOdLamanej([e, n], przebieg);
+
+  it("nie stoją na Dojeździe, także na łukach, a pozostałe drzewa zostają", () => {
+    // Oś, którą biegnie narysowana droga, z zaokrąglonymi narożnikami.
+    const przebieg = osDojazdu(parametry.dojazd);
+    const drzewa = drzewaPozaDojazdem(wszystkie, parametry.dojazd);
+    const wyciete = wszystkie.filter((t) => !drzewa.includes(t));
+
+    expect(wszystkie.filter((t) => odOsi(t, przebieg) < 2.5).length).toBeGreaterThan(0);
+    for (const t of drzewa) expect(odOsi(t, przebieg)).toBeGreaterThanOrEqual(2.5);
+    expect(wyciete.length).toBeLessThan(30);
+    // Wycięte są tylko drzewa na drodze i tuż przy jej krawędzi.
+    for (const t of wyciete) expect(odOsi(t, przebieg)).toBeLessThan(4);
+  });
+
+  it("po zmianie przebiegu są usuwane wzdłuż nowego przebiegu", () => {
+    const p = structuredClone(parametry);
+    p.dojazd.przebieg = [
+      [516150, 256230],
+      [516150, 256170],
+    ];
+    const drzewa = new Set(drzewaPozaDojazdem(wszystkie, p.dojazd));
+
+    const naNowym = wszystkie.filter((t) => odOsi(t, p.dojazd.przebieg) < 2.5);
+    expect(naNowym.length).toBeGreaterThan(0);
+    expect(naNowym.filter((t) => drzewa.has(t))).toEqual([]);
+    expect(wszystkie.filter((t) => odOsi(t, p.dojazd.przebieg) >= 4 && !drzewa.has(t))).toEqual([]);
   });
 });
 

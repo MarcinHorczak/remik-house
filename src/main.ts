@@ -16,7 +16,8 @@ import opisOkolicy from "../model/okolica/okolica.json";
 import ortofotomapaUrl from "../model/okolica/ortofotomapa.jpg";
 import terenUrl from "../model/okolica/teren.bin?url";
 import plikDrzew from "../model/okolica/drzewa.json";
-import { drzewaPozaDomem, type Drzewo } from "./drzewa";
+import { dojazd, type PasDojazdu } from "./dojazd";
+import { drzewaPozaDojazdem, drzewaPozaDomem, type Drzewo } from "./drzewa";
 import { okolica } from "./okolica";
 import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
@@ -188,6 +189,42 @@ function rura({ punkty, srednica }: Rura, mat: THREE.Material): THREE.Group {
   return grupa;
 }
 
+/** Nawierzchnia Dojazdu: siatka z przekrojów pasa, z teksturą w metrach wzdłuż i w poprzek drogi. */
+function nawierzchnia({ przekroje }: PasDojazdu, mat: THREE.Material): THREE.Mesh {
+  const naPrzekroj = przekroje[0]!.length;
+  const pozycje = new Float32Array(przekroje.length * naPrzekroj * 3);
+  const uv = new Float32Array(przekroje.length * naPrzekroj * 2);
+  let wzdluz = 0;
+  for (const [i, przekroj] of przekroje.entries()) {
+    if (i > 0) {
+      const [a, b] = [przekroje[i - 1]![naPrzekroj >> 1]!, przekroj[naPrzekroj >> 1]!];
+      wzdluz += Math.hypot(b[0] - a[0], b[2] - a[2]);
+    }
+    for (const [j, punkt] of przekroj.entries()) {
+      const k = i * naPrzekroj + j;
+      pozycje.set(punkt, k * 3);
+      uv.set([Math.hypot(punkt[0] - przekroj[0]![0], punkt[2] - przekroj[0]![2]), wzdluz], k * 2);
+    }
+  }
+  const indeksy: number[] = [];
+  for (let i = 0; i < przekroje.length - 1; i++) {
+    for (let j = 0; j < naPrzekroj - 1; j++) {
+      const a = i * naPrzekroj + j;
+      const [b, c, e] = [a + 1, a + naPrzekroj, a + naPrzekroj + 1];
+      indeksy.push(a, b, c, b, e, c);
+    }
+  }
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute("position", new THREE.BufferAttribute(pozycje, 3));
+  geometria.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geometria.setIndex(indeksy);
+  geometria.computeVertexNormals();
+  // Nawierzchnia leży tuż nad terenem; przesunięcie głębi chroni przed migotaniem z nim.
+  // Na kopii, bo ten sam materiał mogą mieć elementy domu.
+  const naTerenie = Object.assign(mat.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  return new THREE.Mesh(geometria, naTerenie);
+}
+
 try {
   const parametry = wczytajParametry(plikParametrow);
   material = materialyElementow(parametry.wyglad, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
@@ -221,8 +258,12 @@ try {
   ortofotomapa.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const o = okolica(opisOkolicy, new Float32Array(terenBin));
   const d = posadowienie(parametry, b, o);
-  const drzewa = drzewaPozaDomem(plikDrzew as Drzewo[], d.obrysy, parametry.posadowienie.buforDrzew);
+  const drzewa = drzewaPozaDojazdem(
+    drzewaPozaDomem(plikDrzew as Drzewo[], d.obrysy, parametry.posadowienie.buforDrzew),
+    parametry.dojazd,
+  );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa));
+  scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));

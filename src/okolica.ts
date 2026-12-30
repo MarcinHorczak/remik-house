@@ -69,13 +69,18 @@ export function wWielokacie([x, y]: Punkt2180, wielokat: Punkt2180[]): boolean {
 /** Odległość punktu od wielokąta: 0 wewnątrz, poza nim odległość od najbliższej krawędzi. */
 export function odlegloscOdWielokata(punkt: Punkt2180, wielokat: Punkt2180[]): number {
   if (wWielokacie(punkt, wielokat)) return 0;
-  const [px, py] = punkt;
+  return odlegloscOdLamanej(punkt, [...wielokat, wielokat[0]!]);
+}
+
+/** Odległość punktu od najbliższego odcinka łamanej. */
+export function odlegloscOdLamanej([px, py]: Punkt2180, lamana: Punkt2180[]): number {
   let min = Infinity;
-  for (let i = 0, j = wielokat.length - 1; i < wielokat.length; j = i++) {
-    const [ax, ay] = wielokat[j]!;
-    const [bx, by] = wielokat[i]!;
+  for (let i = 1; i < lamana.length; i++) {
+    const [ax, ay] = lamana[i - 1]!;
+    const [bx, by] = lamana[i]!;
     const [vx, vy] = [bx - ax, by - ay];
-    const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)));
+    const dlugosc2 = vx * vx + vy * vy;
+    const t = dlugosc2 === 0 ? 0 : Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / dlugosc2));
     min = Math.min(min, Math.hypot(px - ax - t * vx, py - ay - t * vy));
   }
   return min;

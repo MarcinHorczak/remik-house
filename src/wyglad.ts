@@ -105,6 +105,17 @@ function faktura(m: Material): THREE.CanvasTexture | undefined {
       }
       return tekstura(canvas, 1, 1);
     }
+    case "kruszywo": {
+      // Drobne, nieregularne kamyki w różnych odcieniach na kaflu 1 × 1 m, z ciemniejszymi szczelinami między nimi.
+      const { canvas, ctx } = plotno(256, 256, 190);
+      for (let i = 0; i < 5000; i++) {
+        ctx.fillStyle = szarosc(i % 7 === 0 ? 130 + Math.floor(los() * 40) : 215 + Math.floor(los() * 40));
+        ctx.beginPath();
+        ctx.ellipse(los() * 256, los() * 256, 0.8 + los() * 1.6, 0.6 + los() * 1.2, los() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return tekstura(canvas, 1, 1);
+    }
     case "cegla": {
       // Dwie warstwy cegieł z przesunięciem o pół cegły; cegła ma ok. 3,3 wysokości warstwy.
       const { canvas, ctx } = plotno(128, 64, 140);

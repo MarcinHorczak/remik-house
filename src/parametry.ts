@@ -72,8 +72,8 @@ export interface Tarasy {
 }
 
 /** Faktura materiału: `rabek`, `deska`, `deskaTarasowa` i `cegla` mają powtarzalny wzór co `rozstaw` m. */
-export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo";
-const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo"];
+export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo" | "kruszywo";
+const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo", "kruszywo"];
 const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "deskaTarasowa", "cegla"];
 
 /** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski albo wysokość warstwy cegły. */
@@ -97,7 +97,8 @@ export type ElementDomu =
   | "podesty"
   | "slupy"
   | "dachTarasu"
-  | "cokol";
+  | "cokol"
+  | "dojazd";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -112,6 +113,7 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "slupy",
   "dachTarasu",
   "cokol",
+  "dojazd",
 ];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
@@ -146,6 +148,13 @@ export interface Parametry {
   /** Ozdobny wiązar w szczytach: przekrój kwadratowej belki i odległość jętki pod spodem kalenicy. */
   wiazar: { belka: number; jetkaPodKalenica: number };
   tarasy: Tarasy;
+  /**
+   * Planowany Dojazd z kruszywa: pas szerokości `szerokosc` m wzdłuż łamanej `przebieg`, której punkty są
+   * w PL-1992 (EPSG:2180) jak `posadowienie`. Przebieg zaczyna się na ul. Długiej, biegnie klinem Działki
+   * od północnego wschodu i kończy się przed wejściem do domu. W wierzchołkach łamanej droga skręca łukiem
+   * o promieniu `promienLuku` m (mniejszym, gdy odcinek jest za krótki).
+   */
+  dojazd: { szerokosc: number; przebieg: [wschod: number, polnoc: number][]; promienLuku: number };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -284,6 +293,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     },
     wiazar: { belka: c.liczba("wiazar.belka"), jetkaPodKalenica: c.liczba("wiazar.jetkaPodKalenica") },
     tarasy: wczytajTarasy(c),
+    dojazd: wczytajDojazd(c),
     rynny: {
       srednica: c.liczba("rynny.srednica"),
       srednicaRury: c.liczba("rynny.srednicaRury"),
@@ -299,6 +309,27 @@ export function wczytajParametry(dane: unknown): Parametry {
     },
     wyglad: wczytajWyglad(c),
   };
+}
+
+function wczytajDojazd(c: Czytnik): Parametry["dojazd"] {
+  const przebieg = c.lista("dojazd.przebieg", (s): [number, number] => {
+    const punkt = c.wartosc(s);
+    if (!Array.isArray(punkt) || punkt.length !== 2) {
+      throw new Error(`Parametr ${s} musi być parą współrzędnych [wschód, północ], a jest: ${JSON.stringify(punkt)}`);
+    }
+    return [c.liczba(`${s}[0]`), c.liczba(`${s}[1]`)];
+  });
+  if (przebieg.length < 2) {
+    throw new Error(`Parametr dojazd.przebieg musi mieć co najmniej 2 punkty, a ma: ${przebieg.length}`);
+  }
+  const szerokosc = c.liczba("dojazd.szerokosc");
+  const promienLuku = c.liczba("dojazd.promienLuku");
+  if (promienLuku < szerokosc / 2) {
+    throw new Error(
+      `Parametr dojazd.promienLuku musi być co najmniej połową dojazd.szerokosc (${szerokosc / 2} m), a jest: ${promienLuku}`,
+    );
+  }
+  return { szerokosc, przebieg, promienLuku };
 }
 
 function wczytajWyglad(c: Czytnik): Record<ElementDomu, Material> {

@@ -181,3 +181,34 @@ describe("materiały bez elementu", () => {
     expect(() => wczytajParametry(zly)).toThrow("wyglad.materialy.zapasowy.kolor");
   });
 });
+
+describe("Dojazd w pliku parametrów", () => {
+  it("ma 5 m szerokości i przebieg z ul. Długiej do domu jako łamaną w PL-1992", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.dojazd.szerokosc).toBe(5);
+    expect(p.dojazd.przebieg.length).toBeGreaterThanOrEqual(2);
+    for (const punkt of p.dojazd.przebieg) expect(punkt).toHaveLength(2);
+  });
+
+  it("odrzuca przebieg z jednym punktem", () => {
+    const krotki = structuredClone(plik) as Record<string, any>;
+    krotki.dojazd.przebieg = [krotki.dojazd.przebieg[0]];
+
+    expect(() => wczytajParametry(krotki)).toThrow("dojazd.przebieg");
+  });
+
+  it("odrzuca punkt przebiegu, który nie jest parą współrzędnych, i podaje jego miejsce", () => {
+    const zlyPunkt = structuredClone(plik) as Record<string, any>;
+    zlyPunkt.dojazd.przebieg[1] = [516200];
+
+    expect(() => wczytajParametry(zlyPunkt)).toThrow("dojazd.przebieg[1]");
+  });
+
+  it("odrzuca promień łuku mniejszy niż połowa szerokości drogi", () => {
+    const ciasny = structuredClone(plik) as Record<string, any>;
+    ciasny.dojazd.promienLuku = 2;
+
+    expect(() => wczytajParametry(ciasny)).toThrow("dojazd.promienLuku");
+  });
+});
