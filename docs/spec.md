@@ -68,7 +68,7 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
   - narożnik wschodni: ok. 245,6 m;
   - koniec klina przy ul. Długiej: ok. 242,9 m.
   - Działka opada równomiernie z południa na północ, o ok. 8–9 m na długości (ok. 13%). Nie ma na niej płaskiej części.
-- Dom stoi w północno-wschodniej połowie głównej części Działki, blisko klina dojazdowego.
+- Dom stoi w północno-wschodniej połowie głównej części Działki, blisko klina dojazdowego, przesunięty o 5 m w stronę ul. Słowików (na północny zachód, wzdłuż kalenicy). Szczyt zachodni stoi ok. 12 m od północno-zachodniej granicy Działki.
 - Kalenica biegnie równolegle do granic Działki (ok. 125°/305°). Taras jest od południowego zachodu.
 - Zalesiony stok na sąsiedniej działce od południowego zachodu jest widoczny za domem, razem z prawdziwymi drzewami.
 - Na Działce:

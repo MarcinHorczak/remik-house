@@ -156,7 +156,8 @@ describe("teren pod domem", () => {
     const d = posadowionyDom();
 
     for (const { punkty } of d.obrysy) {
-      for (const i of komorkiW(punkty)) expect(d.teren[i]).toBeCloseTo(d.poziomTerenu, 5);
+      // Teren jest zapisany w float32: przy ~245 m krok zapisu to ok. 0,015 mm, więc tolerancja 0,05 mm.
+      for (const i of komorkiW(punkty)) expect(d.teren[i]).toBeCloseTo(d.poziomTerenu, 4);
     }
     const srodek = d.doSwiata([0, 0]);
     let daleko = 0;
