@@ -4,9 +4,9 @@
 
 **Blocked by:** 05 (Teren Działki i Okolicy z posadowionym domem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Po otwarciu linku kamera stoi w narożniku wschodnim Działki, na wysokości oczu, i patrzy na dom.
-- [ ] Na telefonie działa obracanie, przybliżanie dwoma palcami i przesuwanie.
-- [ ] Na telefonie jakość automatycznie się obniża, a strona pozostaje płynna.
-- [ ] Na ekranie nie ma napisu „Dom na Działce” ani żadnego innego tytułu w rogu. Tytuł zostaje tylko na karcie przeglądarki.
+- [x] Po otwarciu linku kamera stoi w narożniku wschodnim Działki, na wysokości oczu, i patrzy na dom.
+- [x] Na telefonie działa obracanie, przybliżanie dwoma palcami i przesuwanie.
+- [x] Na telefonie jakość automatycznie się obniża, a strona pozostaje płynna.
+- [x] Na ekranie nie ma napisu „Dom na Działce” ani żadnego innego tytułu w rogu. Tytuł zostaje tylko na karcie przeglądarki.

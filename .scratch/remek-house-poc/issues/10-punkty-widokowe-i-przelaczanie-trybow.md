@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Widok startowy i telefon)
 
-**Status:** wycofany. Punkty widokowe zostały zrobione, a potem usunięte na życzenie autora. Z tego ticketu zostaje przełącznik trybów Orbita/Spacer.
+**Status:** done
 
 - [x] Lista Punktów widokowych jest widoczna, a pierwszym punktem jest miejsce zdjęcia.
 - [x] Wybranie Punktu widokowego płynnie przenosi kamerę do ujęcia.

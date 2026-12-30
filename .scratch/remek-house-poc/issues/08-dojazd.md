@@ -4,9 +4,9 @@
 
 **Blocked by:** 05 (Teren Działki i Okolicy z posadowionym domem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Dojazd ma 5 m szerokości i nawierzchnię z kruszywa, a w wąskim klinie mieści się w jego granicach.
-- [ ] Dojazd łączy ul. Długą z domem przez klin Działki.
-- [ ] Dojazd leży na terenie i podąża za jego spadkiem.
-- [ ] Zmiana przebiegu w parametrach zmienia Dojazd w Modelu.
+- [x] Dojazd ma 5 m szerokości i nawierzchnię z kruszywa, a w wąskim klinie mieści się w jego granicach.
+- [x] Dojazd łączy ul. Długą z domem przez klin Działki.
+- [x] Dojazd leży na terenie i podąża za jego spadkiem.
+- [x] Zmiana przebiegu w parametrach zmienia Dojazd w Modelu.

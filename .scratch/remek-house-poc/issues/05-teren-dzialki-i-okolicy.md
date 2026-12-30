@@ -6,11 +6,11 @@ Teren jest pokazany dokładnie według danych, z nałożoną ortofotomapą. Wida
 
 **Blocked by:** 01 (Pierwsza bryła domu pod publicznym linkiem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Skrypt danych da się uruchomić ponownie i za każdym razem tworzy te same statyczne pliki.
-- [ ] Teren obejmuje obszar w promieniu 200 m od granic Działki, a wysokości zgadzają się z NMT (narożnik południowy ok. 252,9 m, narożnik północny ok. 244,4 m).
-- [ ] Ortofotomapa jest nałożona na teren, a granica Działki z klinem do ul. Długiej jest widoczna.
-- [ ] Dom stoi w północno-wschodniej połowie głównej części Działki, obrócony równolegle do granic, z tarasem od południowego zachodu.
-- [ ] ±0,00 = średnia wysokość terenu pod obrysem + 0,30 m, a pod domem i tarasami teren jest wyrównany.
-- [ ] Zmiana położenia lub obrotu w parametrach przesuwa dom na Działce.
+- [x] Skrypt danych da się uruchomić ponownie i za każdym razem tworzy te same statyczne pliki.
+- [x] Teren obejmuje obszar w promieniu 200 m od granic Działki, a wysokości zgadzają się z NMT (narożnik południowy ok. 252,9 m, narożnik północny ok. 244,4 m).
+- [x] Ortofotomapa jest nałożona na teren, a granica Działki z klinem do ul. Długiej jest widoczna.
+- [x] Dom stoi w północno-wschodniej połowie głównej części Działki, obrócony równolegle do granic, z tarasem od południowego zachodu.
+- [x] ±0,00 = średnia wysokość terenu pod obrysem + 0,30 m, a pod domem i tarasami teren jest wyrównany.
+- [x] Zmiana położenia lub obrotu w parametrach przesuwa dom na Działce.

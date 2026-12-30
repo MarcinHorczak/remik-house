@@ -4,11 +4,11 @@
 
 **Blocked by:** 03 (Tarasy), 05 (Teren Działki i Okolicy z posadowionym domem)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Drzewa stoją w miejscach i mają wysokości wynikające z NMPT, a las za granicą południowo-wschodnią jest widoczny.
-- [ ] Żadne drzewo nie stoi w obrysie domu i tarasów ani w buforze 2 m wokół nich.
-- [ ] Po przesunięciu domu w parametrach drzewa usuwane są w nowym miejscu.
-- [ ] Na Działce nie ma drzew bliżej niż 15 m od granicy z lasem, a drzewa lasu za granicą zostają.
-- [ ] W granicach Działki widać ortofotomapę, bez trawnika.
-- [ ] Na telefonie strona nadal płynnie reaguje na obracanie.
+- [x] Drzewa stoją w miejscach i mają wysokości wynikające z NMPT, a las za granicą południowo-wschodnią jest widoczny.
+- [x] Żadne drzewo nie stoi w obrysie domu i tarasów ani w buforze 2 m wokół nich.
+- [x] Po przesunięciu domu w parametrach drzewa usuwane są w nowym miejscu.
+- [x] Na Działce nie ma drzew bliżej niż 15 m od granicy z lasem, a drzewa lasu za granicą zostają.
+- [x] W granicach Działki widać ortofotomapę, bez trawnika.
+- [x] Na telefonie strona nadal płynnie reaguje na obracanie.
