@@ -250,7 +250,12 @@ let drzwi: {
 } | null = null;
 /** Do kiedy (ms) jakieś skrzydło jest w ruchu: do tego czasu skrzydła i cienie ustawia się w każdej klatce. */
 let ruchDrzwiDo = -Infinity;
-const podpowiedzDrzwi = document.querySelector<HTMLElement>(".podpowiedz-drzwi")!;
+const podpowiedzDrzwi = document.querySelector<HTMLButtonElement>(".podpowiedz-drzwi")!;
+// Przycisk drzwi: na telefonie to główny sposób otwierania, na komputerze napis dla klawisza E, który też da się kliknąć.
+podpowiedzDrzwi.addEventListener("click", () => {
+  const i = drzwiNaWprost();
+  if (i >= 0) przelaczDrzwi(i);
+});
 /** Kliknięcie lub stuknięcie to puszczenie wskaźnika blisko miejsca wciśnięcia i krótko po nim. */
 const KLIKNIECIE = { piksele: 6, ms: 500 };
 /** Z jakiej odległości (m) od oka da się kliknąć skrzydło. */
@@ -414,6 +419,14 @@ slonce.shadow.radius = 2;
 scena.add(slonce, slonce.target);
 
 const formularzSlonca = document.querySelector<HTMLFormElement>(".slonce")!;
+// Na telefonie suwaki Słońca są w menu: przycisk je otwiera i zamyka, a dotknięcie Modelu zamyka.
+const menuSlonca = document.querySelector<HTMLButtonElement>(".menu-slonca")!;
+function pokazSlonce(otwarte: boolean) {
+  formularzSlonca.classList.toggle("otwarte", otwarte);
+  menuSlonca.setAttribute("aria-expanded", String(otwarte));
+}
+menuSlonca.addEventListener("click", () => pokazSlonce(!formularzSlonca.classList.contains("otwarte")));
+canvas.addEventListener("pointerdown", () => pokazSlonce(false));
 const suwakDnia = formularzSlonca.elements.namedItem("dzien") as HTMLInputElement;
 const suwakGodziny = formularzSlonca.elements.namedItem("godzina") as HTMLInputElement;
 const opisDniaSuwaka = formularzSlonca.elements.namedItem("opisDnia") as HTMLOutputElement;
@@ -959,10 +972,14 @@ renderer.setAnimationLoop((czas) => {
     kamera.updateProjectionMatrix();
     if (postep >= 1) wyladuj(lot.na, lot.tryb);
   } else if (tryb === "spacer") {
-    // Napis dla klawisza E, gdy przed oglądającym są drzwi w zasięgu ręki (na telefonie wystarcza stuknięcie).
-    const i = dotyk ? -1 : drzwiNaWprost();
+    // Przycisk drzwi, gdy przed oglądającym są drzwi w zasięgu ręki.
+    const i = drzwiNaWprost();
     podpowiedzDrzwi.hidden = i < 0;
-    if (i >= 0) podpowiedzDrzwi.textContent = drzwi!.stan.otwarte(i) ? "E – zamknij" : "E – otwórz";
+    if (i >= 0) {
+      const otwarte = drzwi!.stan.otwarte(i);
+      const napis = dotyk ? (otwarte ? "Zamknij drzwi" : "Otwórz drzwi") : otwarte ? "E – zamknij" : "E – otwórz";
+      if (podpowiedzDrzwi.textContent !== napis) podpowiedzDrzwi.textContent = napis;
+    }
     // Po dłuższej przerwie (np. karta w tle) oglądający nie przeskakuje dalej niż o jedną krótką klatkę.
     idz(Math.min(odstep, 100) / 1000);
   } else {
@@ -973,6 +990,7 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
+
 
 
 

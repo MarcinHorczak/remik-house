@@ -175,12 +175,47 @@ body {
   white-space: nowrap;
 }
 
+/* Przycisk menu Słońca: tylko na wąskim ekranie telefonu, gdzie suwaki zasłaniałyby Model. */
+.menu-slonca {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  .menu-slonca {
+    display: block;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font: inherit;
+    font-size: 0.875rem;
+    color: #1f2a33;
+    background: rgb(255 255 255 / 0.85);
+    border: 1px solid rgb(31 42 51 / 0.2);
+    border-radius: 6px;
+    padding: 6px 12px;
+    min-height: 36px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+
+  .menu-slonca[aria-expanded="true"] {
+    color: #fff;
+    background: #1f2a33;
+  }
+
+  .menu-slonca[hidden] {
+    display: none;
+  }
+
+  /* Suwaki otwierają się pod przyciskiem i zamykają po dotknięciu Modelu. */
   .slonce {
-    top: 64px;
+    top: 60px;
     left: 16px;
     right: 16px;
     width: auto;
+  }
+
+  .slonce:not(.otwarte) {
+    display: none;
   }
 }
 
@@ -230,7 +265,10 @@ body {
   }
 }
 
-/* Napis dla klawisza E, gdy w Spacerze przed oglądającym są drzwi w zasięgu ręki; pod środkiem ekranu. */
+/*
+ * Przycisk drzwi, gdy w Spacerze przed oglądającym są drzwi w zasięgu ręki; pod środkiem ekranu.
+ * Na komputerze to napis dla klawisza E (da się go też kliknąć), na telefonie duży przycisk do stuknięcia.
+ */
 .podpowiedz-drzwi {
   position: absolute;
   top: 58%;
@@ -238,11 +276,22 @@ body {
   transform: translateX(-50%);
   margin: 0;
   padding: 4px 10px;
+  font: inherit;
   font-size: 0.875rem;
   color: #fff;
   background: rgb(31 42 51 / 0.7);
+  border: none;
   border-radius: 6px;
-  pointer-events: none;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .podpowiedz-drzwi {
+    padding: 10px 20px;
+    min-height: 44px;
+    font-size: 1rem;
+    background: rgb(31 42 51 / 0.85);
+  }
 }
 
 .podpowiedz-drzwi[hidden] {

@@ -32,8 +32,14 @@ describe("strona", () => {
     }
   });
 
-  it("ma miejsce na napis „E – otwórz” albo „E – zamknij” przy drzwiach w Spacerze, ukryty na starcie", () => {
-    expect(body).toMatch(/<p class="podpowiedz-drzwi" hidden aria-live="polite"><\/p>/);
+  it("ma przycisk drzwi w Spacerze („E – otwórz” na komputerze, „Otwórz drzwi” na telefonie), ukryty na starcie", () => {
+    expect(body).toMatch(/<button type="button" class="podpowiedz-drzwi" hidden aria-live="polite"><\/button>/);
+  });
+
+  it("na telefonie suwaki Słońca są w menu za przyciskiem „Słońce”, żeby nie zasłaniały Modelu", () => {
+    expect(body).toMatch(/<button type="button" class="menu-slonca" aria-expanded="false" aria-controls="slonce">Słońce<\/button>/);
+    expect(body).toMatch(/<form id="slonce" class="slonce"/);
+    expect(css).toMatch(/@media \(max-width: 640px\)[\s\S]*\.slonce:not\(\.otwarte\)\s*\{\s*display: none;/);
   });
 
   it("ma wirtualny joystick do chodzenia w Spacerze", () => {

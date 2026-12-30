@@ -19,7 +19,8 @@
         <button type="button" data-przekroj="parter" aria-pressed="false">Parter</button>
       </div>
     </nav>
-    <form class="slonce" hidden aria-label="Słońce">
+    <button type="button" class="menu-slonca" aria-expanded="false" aria-controls="slonce">Słońce</button>
+    <form id="slonce" class="slonce" hidden aria-label="Słońce">
       <label>
         <span>Dzień</span>
         <input type="range" name="dzien" min="1" max="365" value="172" />
@@ -31,7 +32,7 @@
         <output name="opisGodziny"></output>
       </label>
     </form>
-    <p class="podpowiedz-drzwi" hidden aria-live="polite"></p>
+    <button type="button" class="podpowiedz-drzwi" hidden aria-live="polite"></button>
     <div class="joystick" hidden role="group" aria-label="Joystick chodzenia"><span class="galka"></span></div>
     <div class="podpis" data-tryb="orbita">
       <p class="mysz" data-tryb="orbita">Przeciągnij, aby obrócić · kółko, aby przybliżyć · prawy przycisk, aby przesunąć</p>
