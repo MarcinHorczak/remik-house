@@ -1,6 +1,6 @@
 # Specyfikacja: symulacja domu na Działce (POC)
 
-Pojęcia pisane wielką literą (Model, Działka, Okolica, Dojazd, Klient, Uwaga, Rzut, Wizualizacja) są zdefiniowane w [GLOSSARY.md](../GLOSSARY.md).
+Pojęcia pisane wielką literą (Model, Wystrój, Działka, Okolica, Dojazd, Klient, Uwaga, Rzut, Wizualizacja) są zdefiniowane w [GLOSSARY.md](../GLOSSARY.md).
 
 ## Cel
 
@@ -23,7 +23,9 @@ Pliki w [docs/projekt/](projekt/):
 | `wizualizacja-biblioteczka.webp` | Wnętrze poddasza (biblioteczka) |
 | `zdjecie-dzialki.webp` | Zdjęcie z najbardziej wysuniętego na południe punktu Działki, w kierunku północnym, z widoczną drogą do ul. Długiej |
 
-**Gdy źródła się różnią:** o geometrii (wymiary, układ ścian, położenie otworów) decyduje Rzut, a o wyglądzie (materiały, kolory, detale) decyduje Wizualizacja. Wyjątek: w szczycie wschodnim są dwa wysokie okna, tak jak na Wizualizacji, a w szczycie zachodnim jedno okno, tak jak na Rzucie.
+**Gdy źródła się różnią:** o geometrii (wymiary, układ ścian, położenie otworów) decyduje Rzut, a o wyglądzie (materiały, kolory, detale) i o Wystroju decyduje Wizualizacja. Wyjątki:
+- w szczycie wschodnim są dwa wysokie okna, tak jak na Wizualizacji, a w szczycie zachodnim jedno okno, tak jak na Rzucie;
+- w biblioteczce wzdłuż obu ścianek kolankowych stoją regały z książkami, tak jak na Wizualizacji, choć Rzut ich nie pokazuje. Szafy z Rzutu przy ścianie działowej zostają.
 
 ## Dom
 
@@ -46,12 +48,20 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
 **Materiały**
 - Dach: grafitowa blacha na rąbek, z rynnami i rurami spustowymi.
 - Ściany: biały tynk. Pionowa deska w odcieniu modrzewia na fragmencie ściany południowej i w trójkątach szczytów.
-- Stolarka okienna i drzwiowa: grafitowa.
+- Stolarka okienna i drzwiowa: grafitowa, z profilami ram i skrzydeł, panelami drzwi oraz klamkami i zawiasami.
 
-**Wnętrza** (etap 4)
+**Wnętrza** (etapy 4–5)
 - Ściany działowe, drzwi, schody i podłogi.
 - Skosy poddasza z odsłoniętymi krokwiami i jętkami, obite deską.
-- Uproszczone meble ustawione według symboli z Rzutu.
+- Meble ustawione według symboli z Rzutu, z zaokrągleniami, poduszkami, pościelą i tapicerką w osobnym materiale.
+- Styl całego domu jak na Wizualizacji biblioteczki: ciepła biel ścian, podłoga z jasnej deski dębowej, drewno sosnowe, len i beże, czarne akcenty. W łazience, WC, kotłowni i wiatrołapie płytki, w kuchni matowe jasne fronty.
+- Wystrój:
+  - biblioteczka: pełny, jak na Wizualizacji (regały z książkami, dywan, fotel z kocem, pufa, lampy, rośliny, kosze);
+  - salon: dywan, lampa stojąca, rośliny, poduszki, obraz;
+  - sypialnie: dywan, lampki nocne;
+  - kuchnia: kilka drobiazgów na blacie;
+  - łazienki: lustro, ręczniki.
+- Lampy z Wystroju same włączają się po zmroku (według suwaka Słońca) ciepłym światłem, bez własnych cieni.
 
 ## Ustawienie na Działce
 
@@ -109,16 +119,29 @@ Obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m.
   - schodami można wejść na poddasze;
   - pod skosy niższe niż ok. 1,6 m nie da się wejść.
   - Na telefonie Spacer obsługuje się wirtualnym joystickiem.
+  - Pole widzenia ok. 80° w poziomie, wewnątrz i na zewnątrz.
+- **Drzwi**:
+  - wszystkie drzwi skrzydłowe, wewnętrzne i zewnętrzne, otwiera się i zamyka w Spacerze z odległości do ok. 2 m: kliknięciem, stuknięciem albo klawiszem `E`;
+  - skrzydło obraca się płynnie w ok. 0,5 s i zasłania przejście tylko w swoim aktualnym położeniu;
+  - drzwi tarasowe się przesuwają; przejście do spiżarni jest bez skrzydła;
+  - gdy drzwi są w zasięgu, kursor zmienia się w rączkę, a na komputerze widać napis „E – otwórz” albo „E – zamknij”;
+  - na starcie wszystkie drzwi są zamknięte; stan nie jest zapamiętywany między wczytaniami strony;
+  - okna i okna dachowe się nie otwierają.
+- **Przekrój**: w Orbicie przełącznik „Całość / Poddasze / Parter” zdejmuje z góry dach, a potem poddasze, żeby widać było całe pomieszczenia. Zdjęte części nie rzucają cieni. Przejście do Spaceru przywraca całość.
 - **Słońce**: suwak daty i godziny z prawdziwym położeniem słońca dla Działki i z cieniami.
 - **Przełączanie trybów**: między Orbitą a Spacerem.
 - **Widok startowy**: ujęcie z narożnika wschodniego Działki, na wysokości oczu, skierowane na dom. Strona otwiera się nim w Orbicie i od niego zaczyna się Spacer.
 - **Bez Punktów widokowych**: aplikacja nie ma listy gotowych ujęć; zostały wycofane.
 - **Bez tytułu na ekranie**: Model nie ma nad sobą żadnego napisu z tytułem (np. „Dom na Działce”) w rogu ekranu. Tytuł może zostać tylko na karcie przeglądarki.
-- **Realizm**: umiarkowany. Prawdziwe materiały (tekstury blachy, deski i tynku), cienie i niebo, bez fotorealistycznego renderingu. Na telefonie jakość automatycznie spada.
+- **Realizm**: wyraźnie wyższy niż w prostym modelu, ale bez fotorealizmu Wizualizacji.
+  - Materiały z szorstkością i lekkimi odbiciami, tone mapping, cienie i niebo.
+  - Narożniki, styki ścian z sufitem i miejsca pod meblami są przyciemnione, więc ściany nie zlewają się ze sobą. Kontury wynikają ze światła i cienia, bez rysowanych krawędzi.
+  - W dzień wnętrze oświetla słońce i niebo przez okna; ściana przy oknie jest wyraźnie jaśniejsza niż ściana w głębi.
+  - Na telefonie jakość automatycznie spada: przyciemnienie narożników jest liczone taniej albo wyłącza się, gdy obraz zwalnia.
 
 ## Technika
 
-- Model powstaje w kodzie z jednego pliku parametrów, zobacz [ADR 0001](adr/0001-model-generowany-z-parametrow.md).
+- Model powstaje w kodzie z jednego pliku parametrów, zobacz [ADR 0001](adr/0001-model-generowany-z-parametrow.md). Gotowe modele (CC0) są dopuszczone tylko dla elementów o stałym rozmiarze, zobacz [ADR 0002](adr/0002-gotowe-modele-tylko-dla-elementow-stalego-rozmiaru.md).
 - Wyświetlanie: przeglądarka 3D w przeglądarce internetowej.
 - Dane Okolicy pobiera i przetwarza jednorazowo skrypt uruchamiany lokalnie. Wynik to statyczne pliki w repozytorium. Strona w trakcie działania nie łączy się z żadnym API.
 - Hosting: GitHub Pages z **publicznego** repozytorium, bez serwera i bez backendu.
@@ -133,6 +156,7 @@ Każdy etap kończy się wersją, którą można pokazać Klientowi.
 2. **Przełączanie trybów.** Punkty widokowe zostały zrobione, a potem wycofane.
 3. **Słońce**: suwak daty i godziny z cieniami.
 4. **Spacer, potem wnętrza.** Chodzenie po Działce, wejście do domu i na poddasze.
+5. **Wnętrza bliżej Wizualizacji.** Jakość obrazu, szersze pole widzenia i Przekrój, otwierane drzwi, lepsza stolarka, styl i meble, Wystrój.
 
 ## Poza zakresem POC
 
@@ -143,4 +167,4 @@ Każdy etap kończy się wersją, którą można pokazać Klientowi.
 - Tryb edycji na stronie.
 - Obsługa wielu domów.
 - Ogrodzenie i szczegółowe zagospodarowanie Działki.
-- Szczegółowy wystrój wnętrz.
+- Otwierane okna.

@@ -22,6 +22,10 @@ _Avoid_: render, zdjęcie
 Trójwymiarowe odwzorowanie planowanego domu, z bryłą i wnętrzami, które można zmieniać.
 _Avoid_: model 3D, makieta, bryła
 
+**Wystrój**:
+Wyposażenie wnętrz **Modelu**, którego nie ma wśród mebli z **Rzutu**: regały z książkami, dywany, lampy, rośliny, tekstylia, obrazy. Jego wygląd wynika z **Wizualizacji**.
+_Avoid_: dekoracje, aranżacja, wyposażenie
+
 **Działka**:
 Działka ewidencyjna, na której ma stanąć dom.
 _Avoid_: parcela, posesja, teren
