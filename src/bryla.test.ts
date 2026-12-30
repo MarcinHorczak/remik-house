@@ -340,6 +340,63 @@ describe("tarasy", () => {
       }
     });
 
+    it("dach to blacha na drewnianym deskowaniu, które od spodu i na krawędziach wygląda jak deska czołowa", () => {
+      const { dach } = zadaszenie(bryla(zPliku));
+
+      const wierzch = (przekroj: [number, number][], x: number) =>
+        Math.max(...przekroj.filter(([px]) => Math.abs(px - x) < 1e-6).map(([, y]) => y));
+      const spod = (przekroj: [number, number][], x: number) =>
+        Math.min(...przekroj.filter(([px]) => Math.abs(px - x) < 1e-6).map(([, y]) => y));
+      for (const x of [6, 8.35]) {
+        expect(wierzch(dach.blacha, x)).toBeCloseTo(wierzch(dach.przekroj, x));
+        expect(spod(dach.blacha, x)).toBeCloseTo(wierzch(dach.przekroj, x) - 0.03 / Math.cos(Math.PI / 18));
+        expect(wierzch(dach.deskowanie, x)).toBeCloseTo(spod(dach.blacha, x));
+        expect(spod(dach.deskowanie, x)).toBeCloseTo(spod(dach.przekroj, x));
+      }
+    });
+
+    it("dach leży na krokwiach co najwyżej co 0,90 m, opartych na belce przy ścianie i na oczepie", () => {
+      const { krokwie, belkaPrzyScianie, oczep, dach, slupy } = zadaszenie(bryla(zPliku));
+      const tg = Math.tan(Math.PI / 18);
+      const spodDachu = (x: number) => 2.8 - (x - 6) * tg;
+
+      const z = krokwie.map((k) => k.od[2]).sort((a, b) => a - b);
+      expect(z[0]! - 0.06).toBeCloseTo(dach.odZ);
+      expect(z.at(-1)! + 0.06).toBeCloseTo(dach.doZ);
+      for (const [i, zk] of z.entries()) if (i > 0) expect(zk - z[i - 1]!).toBeLessThanOrEqual(0.9);
+      for (const k of krokwie) {
+        expect(k.przekroj).toBe(0.12);
+        expect(k.od[0]).toBeCloseTo(6);
+        expect(k.do[0]).toBeCloseTo(8.35);
+        // wierzch krokwi pod spodem deskowania
+        expect(k.od[1] + 0.06 / Math.cos(Math.PI / 18)).toBeCloseTo(spodDachu(6));
+      }
+      // belka przy licu szczytu, pod krokwiami, na całej szerokości dachu nad ścianą
+      expect(belkaPrzyScianie.od[0]).toBeCloseTo(6 + 0.07);
+      // wierzch belki pod spodem krokwi nad jej zewnętrzną krawędzią, 6,00 + 0,14 m
+      expect(belkaPrzyScianie.od[1] + 0.07).toBeCloseTo(spodDachu(6.14) - 0.12 / Math.cos(Math.PI / 18));
+      expect(belkaPrzyScianie.od[2]).toBeCloseTo(dach.odZ);
+      expect(belkaPrzyScianie.do[2]).toBeCloseTo(3.7);
+      // oczep na słupach, pod krokwiami
+      expect(oczep.od[1] + 0.07).toBeCloseTo(slupy[0]!.do[1] + 0.14);
+      expect(oczep.od[1] + 0.07).toBeLessThan(spodDachu(8.05) - 0.12);
+    });
+
+    it("ma rynnę wzdłuż wschodniej krawędzi dachu i rurę spustową przy północnym słupie, do terenu", () => {
+      const { rynna, ruraSpustowa, slupy } = zadaszenie(bryla(zPliku));
+
+      const [a, b] = rynna.punkty;
+      expect(a![0]).toBeGreaterThan(8.35);
+      expect(a![0]).toBeCloseTo(b![0]);
+      expect(Math.abs(b![2] - a![2])).toBeCloseTo(6.8 + 0.6);
+      expect(ruraSpustowa.punkty[0]![1]).toBeCloseTo(a![1]);
+      const koniec = ruraSpustowa.punkty.at(-1)!;
+      expect(koniec[1]).toBeCloseTo(-0.3);
+      expect(koniec[0]).toBeGreaterThan(8.05);
+      expect(koniec[0]).toBeLessThan(8.2);
+      expect(koniec[2]).toBeCloseTo((slupy[0]!.od[2] + slupy[0]!.do[2]) / 2);
+    });
+
     it("odrzuca dach tarasu, który zasłania okno w szczycie wschodnim", () => {
       const p = structuredClone(zPliku);
       p.tarasy.wschodni.dach.wysokoscPrzyScianie = 3.3;
@@ -360,6 +417,13 @@ describe("tarasy", () => {
 
       expect(() => bryla(p)).toThrow("tarasy.wschodni.dach.wysokoscPrzyScianie");
     });
+  });
+
+  it("deski tarasów biegną równolegle do ściany, przy której leży taras", () => {
+    const b = bryla(zPliku);
+
+    expect(taras(b, "poludniowy").deskiWzdluz).toBe("x");
+    expect(taras(b, "wschodni").deskiWzdluz).toBe("z");
   });
 
   it("odrzuca taras południowy, który zaczyna się za krawędzią tarasu wschodniego", () => {
@@ -396,13 +460,18 @@ describe("okładzina z pionowej deski", () => {
     expect(o.otwory).toEqual([{ od: [5.6, 0], do: [7.2, 2.3] }]);
   });
 
-  it("pokrywa trójkąty obu szczytów od 3,00 m nad ±0,00 do kalenicy, z oknami w szczycie", () => {
+  it("pokrywa szczyt zachodni od 3,00 m, a wschodni od wierzchu dachu tarasu przy ścianie, do kalenicy, z oknami w szczycie", () => {
     const b = bryla(zPliku);
 
-    for (const sciana of ["wschodnia", "zachodnia"]) {
+    // dach tarasu: spód 2,80 m przy ścianie + 0,12 m / cos 10°
+    const odDachuTarasu = 2.8 + 0.12 / Math.cos(Math.PI / 18);
+    for (const [sciana, od] of [
+      ["wschodnia", odDachuTarasu],
+      ["zachodnia", 3],
+    ] as const) {
       const o = okladzina(b, sciana);
       const v = o.obrys.map(([, v]) => v);
-      expect(Math.min(...v)).toBe(3);
+      expect(Math.min(...v)).toBeCloseTo(od);
       expect(Math.max(...v)).toBeCloseTo(3.5 + 3.7);
       expect(Math.max(...o.obrys.map(([u]) => u))).toBeCloseTo(7.4);
     }
@@ -428,8 +497,10 @@ describe("okładzina z pionowej deski", () => {
     expect(() => bryla(zla)).toThrow(/okladzina.*drzwi na taras z doświetlem/);
   });
 
-  it("odrzuca okładzinę szczytów, której dolna krawędź przecina okno", () => {
-    expect(() => bryla({ ...zPliku, okladzina: { ...zPliku.okladzina, szczytyOd: 3.3 } })).toThrow(/okladzina.*okno biblioteczki/);
+  it("odrzuca okładzinę szczytu zachodniego, której dolna krawędź przecina okno", () => {
+    const p = zmienOtwor(zPliku, "okno sypialni", { parapet: 3.2 });
+
+    expect(() => bryla({ ...p, okladzina: { ...p.okladzina, szczytZachodniOd: 3.4 } })).toThrow(/okladzina.*okno sypialni/);
   });
 
   it("odrzuca fragment okładziny poza ścianą południową", () => {

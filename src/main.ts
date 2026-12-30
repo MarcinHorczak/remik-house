@@ -58,9 +58,9 @@ function siatka(pryzma: Pryzma, mat: THREE.Material): THREE.Mesh {
   return new THREE.Mesh(geometria, mat);
 }
 
-function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material): THREE.Mesh {
+function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material, deskiWzdluz?: "x" | "z"): THREE.Mesh {
   const [x, y, z] = [d[0] - od[0], d[1] - od[1], d[2] - od[2]];
-  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(x, y, z), x, y, z), mat);
+  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(x, y, z), x, y, z, deskiWzdluz), mat);
   mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
   return mesh;
 }
@@ -68,19 +68,25 @@ function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material): THREE.Mes
 /** Podest, stopnie i zadaszenie tarasu. */
 function taras(t: Taras): THREE.Group {
   const grupa = new THREE.Group();
-  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.podesty));
-  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.podesty));
+  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.podesty, t.deskiWzdluz));
+  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.podesty, t.deskiWzdluz));
   const z = t.zadaszenie;
   if (z) {
-    const ksztalt = new THREE.Shape(z.dach.przekroj.map(([x, y]) => new THREE.Vector2(x, y)));
-    const dach = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(ksztalt, { depth: z.dach.doZ - z.dach.odZ, bevelEnabled: false }),
-      material.dachTarasu,
-    );
-    dach.position.z = z.dach.odZ;
-    grupa.add(dach);
+    for (const [przekroj, mat] of [
+      [z.dach.blacha, material.dachTarasu],
+      [z.dach.deskowanie, material.podbitka],
+    ] as const) {
+      const ksztalt = new THREE.Shape(przekroj.map(([x, y]) => new THREE.Vector2(x, y)));
+      const warstwa = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(ksztalt, { depth: z.dach.doZ - z.dach.odZ, bevelEnabled: false }),
+        mat,
+      );
+      warstwa.position.z = z.dach.odZ;
+      grupa.add(warstwa);
+    }
     for (const s of z.slupy) grupa.add(prostopadloscian(s.od, s.do, material.slupy));
-    for (const element of [z.oczep, ...z.zastrzaly]) grupa.add(belka(element, material.slupy));
+    for (const element of [z.belkaPrzyScianie, ...z.krokwie, z.oczep, ...z.zastrzaly]) grupa.add(belka(element, material.slupy));
+    for (const r of [z.rynna, z.ruraSpustowa]) grupa.add(rura(r, material.rynny));
   }
   return grupa;
 }

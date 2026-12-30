@@ -90,18 +90,12 @@ function faktura(m: Material): THREE.CanvasTexture | undefined {
       ctx.fillRect(0, 30, 8, 8);
       return tekstura(canvas, 1, rozstaw);
     }
-    case "deska": {
-      // Jedna deska z fugą po lewej i usłojeniem wzdłuż deski; kafel ma szerokość deski i 2 m długości.
-      const { canvas, ctx } = plotno(32, 256, 232);
-      for (let i = 0; i < 14; i++) {
-        ctx.fillStyle = szarosc(205 + Math.floor(los() * 40));
-        const x = 3 + Math.floor(los() * 27);
-        ctx.fillRect(x, 0, 1 + Math.floor(los() * 2), 256);
-      }
-      ctx.fillStyle = szarosc(120);
-      ctx.fillRect(0, 0, 2, 256);
-      return tekstura(canvas, rozstaw, 2);
-    }
+    case "deska":
+      // Okładzina: 12 desek bez łączeń na 3 m długości, wąska ciemna fuga.
+      return deski(rozstaw, { liczba: 12, dlugosc: 3, fuga: 2, laczenia: 0, sloje: 0.5 });
+    case "deskaTarasowa":
+      // Deski tarasowe: szersza szczelina i łączenia czołowe przesunięte między deskami.
+      return deski(rozstaw, { liczba: 8, dlugosc: 4, fuga: 3, laczenia: 1, sloje: 0.8 });
     case "drewno": {
       // Usłojenie bez fug na kaflu 1 × 1 m.
       const { canvas, ctx } = plotno(128, 128, 232);
@@ -129,10 +123,77 @@ function faktura(m: Material): THREE.CanvasTexture | undefined {
 }
 
 /**
+ * Kafel z `liczba` desek obok siebie (wzdłuż u), każda o długości `dlugosc` m (wzdłuż v).
+ * Każda deska ma trochę inny odcień i ciepło, własne usłojenie i sęki, jak naturalne drewno na Wizualizacji.
+ * `fuga` to szerokość szczeliny w pikselach (32 px na deskę), `laczenia` to liczba łączeń czołowych na deskę.
+ */
+function deski(
+  rozstaw: number,
+  { liczba, dlugosc, fuga, laczenia, sloje }: { liczba: number; dlugosc: number; fuga: number; laczenia: number; sloje: number },
+): THREE.CanvasTexture {
+  const los = losowe(11);
+  const px = 32;
+  const wys = 1024;
+  const { canvas, ctx } = plotno(liczba * px, wys, 230);
+  const barwa = (jasnosc: number, cieplo: number, alfa = 1) =>
+    `rgba(${Math.round(jasnosc)},${Math.round(jasnosc * (0.97 - cieplo * 0.05))},${Math.round(jasnosc * (0.93 - cieplo * 0.1))},${alfa})`;
+
+  for (let i = 0; i < liczba; i++) {
+    const x0 = i * px;
+    const jasnosc = 205 + los() * 50;
+    const cieplo = los();
+    ctx.fillStyle = barwa(jasnosc, cieplo);
+    ctx.fillRect(x0, 0, px, wys);
+    // Słoje: cienkie, lekko falujące pasma wzdłuż deski.
+    for (let j = 0; j < 10; j++) {
+      const x = x0 + fuga + 1 + los() * (px - fuga - 3);
+      const faza = los() * Math.PI * 2;
+      const amplituda = 0.5 + los() * 1.5;
+      ctx.strokeStyle = barwa(jasnosc * (0.8 + los() * 0.15), cieplo + 0.3, sloje * (0.25 + los() * 0.35));
+      ctx.lineWidth = 0.6 + los() * 1.2;
+      ctx.beginPath();
+      for (let y = 0; y <= wys; y += 16) {
+        const dx = Math.sin(y / 90 + faza) * amplituda;
+        if (y === 0) ctx.moveTo(x + dx, y);
+        else ctx.lineTo(x + dx, y);
+      }
+      ctx.stroke();
+    }
+    // Sęki: rzadkie, małe, ciemniejsze owale.
+    if (los() < 0.5) {
+      const y = los() * wys;
+      ctx.fillStyle = barwa(jasnosc * 0.6, cieplo + 0.5, 0.7);
+      ctx.beginPath();
+      ctx.ellipse(x0 + fuga + 4 + los() * (px - fuga - 10), y, 2 + los() * 2, 4 + los() * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Łączenia czołowe w losowych miejscach, różnych dla sąsiednich desek.
+    for (let j = 0; j < laczenia; j++) {
+      const y = Math.floor(los() * wys);
+      ctx.fillStyle = szarosc(90);
+      ctx.fillRect(x0, y, px, 2);
+    }
+    // Fuga po lewej i jasna krawędź obok niej.
+    ctx.fillStyle = szarosc(70);
+    ctx.fillRect(x0, 0, fuga, wys);
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillRect(x0 + fuga, 0, 1, wys);
+  }
+  return tekstura(canvas, liczba * rozstaw, dlugosc);
+}
+
+/**
  * Ustawia współrzędne tekstury prostopadłościanu (BoxGeometry bez podziałów) w metrach,
  * żeby faktura miała tę samą skalę na każdej ścianie bryły.
  */
-export function metryczneUV(geometria: THREE.BoxGeometry, x: number, y: number, z: number): THREE.BoxGeometry {
+export function metryczneUV(
+  geometria: THREE.BoxGeometry,
+  x: number,
+  y: number,
+  z: number,
+  /** Gdy podany, deski (wzór biegnący wzdłuż v) leżą na wierzchu wzdłuż tej osi, a na bokach poziomo. */
+  deskiWzdluz?: "x" | "z",
+): THREE.BoxGeometry {
   const uv = geometria.getAttribute("uv") as THREE.BufferAttribute;
   // Kolejność ścian BoxGeometry: +x, −x, +y, −y, +z, −z; po 4 wierzchołki.
   const wymiary: [number, number][] = [
@@ -144,8 +205,13 @@ export function metryczneUV(geometria: THREE.BoxGeometry, x: number, y: number, 
     [x, y],
   ];
   for (let i = 0; i < uv.count; i++) {
-    const [su, sv] = wymiary[Math.floor(i / 4)]!;
-    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    const sciana = Math.floor(i / 4);
+    const [su, sv] = wymiary[sciana]!;
+    const [u, v] = [uv.getX(i) * su, uv.getY(i) * sv];
+    // Na wierzchu i spodzie v biegnie wzdłuż z, na bokach w pionie.
+    const zamien = deskiWzdluz !== undefined && (sciana === 2 || sciana === 3 ? deskiWzdluz === "x" : true);
+    if (zamien) uv.setXY(i, v, u);
+    else uv.setXY(i, u, v);
   }
   uv.needsUpdate = true;
   return geometria;

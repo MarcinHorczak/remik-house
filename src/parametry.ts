@@ -62,16 +62,19 @@ export interface Tarasy {
     dlugosc: number;
     schody: Schody;
     /** Dach jednospadowy opadający od szczytu na wschód; `wysokoscPrzyScianie` to spód dachu przy licu szczytu nad ±0,00. */
-    dach: { wysokoscPrzyScianie: number; kat: number; wysieg: number; grubosc: number };
+    /** `grubosc` to cały dach: `gruboscBlachy` na wierzchu i drewniane deskowanie pod nią. */
+    dach: { wysokoscPrzyScianie: number; kat: number; wysieg: number; grubosc: number; gruboscBlachy: number };
+    /** Krokwie pod deskowaniem rozstawione równo, nie rzadziej niż co `maksRozstaw`. */
+    krokwie: { przekroj: number; maksRozstaw: number };
     /** Słupy wzdłuż wschodniej krawędzi tarasu; `zastrzal` to wysięg zastrzału w poziomie i w pionie. */
     slupy: { liczba: number; przekroj: number; zastrzal: number };
   };
 }
 
-/** Faktura materiału: `rabek`, `deska` i `cegla` mają powtarzalny wzór co `rozstaw` m. */
-export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "drewno" | "cegla" | "szklo";
-const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "drewno", "cegla", "szklo"];
-const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "cegla"];
+/** Faktura materiału: `rabek`, `deska`, `deskaTarasowa` i `cegla` mają powtarzalny wzór co `rozstaw` m. */
+export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo";
+const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo"];
+const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "deskaTarasowa", "cegla"];
 
 /** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski albo wysokość warstwy cegły. */
 export interface Material {
@@ -113,6 +116,13 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
 export interface Parametry {
+  /**
+   * Dom na Działce: środek obrysu domu w układzie PL-1992 (EPSG:2180), `wschod` i `polnoc` w metrach,
+   * oraz `obrot`, czyli azymut kalenicy od szczytu zachodniego do wschodniego (90° to kalenica wschód–zachód jak na Rzucie).
+   * Teren pod domem i tarasami jest wyrównany z `wyrownanie.margines` m zapasu, a dalej łagodnie przechodzi
+   * w teren z NMT na szerokości `wyrownanie.skarpa` m.
+   */
+  posadowienie: { wschod: number; polnoc: number; obrot: number; wyrownanie: { margines: number; skarpa: number } };
   obrys: { dlugosc: number; szerokosc: number };
   sciany: { grubosc: number };
   /** `nadTerenem`: ±0,00 parteru nad wyrównanym terenem pod domem i tarasami. */
@@ -129,13 +139,14 @@ export interface Parametry {
   /** Ozdobny wiązar w szczytach: przekrój kwadratowej belki i odległość jętki pod spodem kalenicy. */
   wiazar: { belka: number; jetkaPodKalenica: number };
   tarasy: Tarasy;
-  /**
-   * Pionowa deska na licu zewnętrznym: fragment ściany południowej od `poludniowa.od` do `poludniowa.do` m
-   * od narożnika zachodniego (od ±0,00 do wierzchu ściany) i trójkąty obu szczytów od `szczytyOd` m nad ±0,00.
-   */
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
-  okladzina: { grubosc: number; poludniowa: { od: number; do: number }; szczytyOd: number };
+  /**
+   * Pionowa deska na licu zewnętrznym: fragment ściany południowej od `poludniowa.od` do `poludniowa.do` m
+   * od narożnika zachodniego (od ±0,00 do wierzchu ściany) i trójkąty szczytów: zachodniego od `szczytZachodniOd` m
+   * nad ±0,00, a wschodniego od wierzchu dachu tarasu przy ścianie.
+   */
+  okladzina: { grubosc: number; poludniowa: { od: number; do: number }; szczytZachodniOd: number };
   /** Materiał każdego elementu, po rozwiązaniu nazw z `wyglad.elementy` na `wyglad.materialy`. */
   wyglad: Record<ElementDomu, Material>;
 }
@@ -205,7 +216,21 @@ export function wczytajParametry(dane: unknown): Parametry {
     throw new Error(`Parametr dach.kat musi być mniejszy niż 90°, a jest: ${kat}`);
   }
 
+  const obrot = c.liczba("posadowienie.obrot", "nieujemna");
+  if (obrot >= 360) {
+    throw new Error(`Parametr posadowienie.obrot musi być mniejszy niż 360°, a jest: ${obrot}`);
+  }
+
   return {
+    posadowienie: {
+      wschod: c.liczba("posadowienie.wschod"),
+      polnoc: c.liczba("posadowienie.polnoc"),
+      obrot,
+      wyrownanie: {
+        margines: c.liczba("posadowienie.wyrownanie.margines", "nieujemna"),
+        skarpa: c.liczba("posadowienie.wyrownanie.skarpa"),
+      },
+    },
     obrys: { dlugosc: c.liczba("obrys.dlugosc"), szerokosc: c.liczba("obrys.szerokosc") },
     sciany: { grubosc: c.liczba("sciany.grubosc") },
     parter: { wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"), nadTerenem: c.liczba("parter.nadTerenem", "nieujemna") },
@@ -262,7 +287,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     okladzina: {
       grubosc: c.liczba("okladzina.grubosc"),
       poludniowa: { od: c.liczba("okladzina.poludniowa.od"), do: c.liczba("okladzina.poludniowa.do") },
-      szczytyOd: c.liczba("okladzina.szczytyOd"),
+      szczytZachodniOd: c.liczba("okladzina.szczytZachodniOd"),
     },
     wyglad: wczytajWyglad(c),
   };
@@ -319,6 +344,11 @@ function wczytajTarasy(c: Czytnik): Tarasy {
         kat: katDachu,
         wysieg: c.liczba("tarasy.wschodni.dach.wysieg", "nieujemna"),
         grubosc: c.liczba("tarasy.wschodni.dach.grubosc"),
+        gruboscBlachy: c.liczba("tarasy.wschodni.dach.gruboscBlachy"),
+      },
+      krokwie: {
+        przekroj: c.liczba("tarasy.wschodni.krokwie.przekroj"),
+        maksRozstaw: c.liczba("tarasy.wschodni.krokwie.maksRozstaw"),
       },
       slupy: {
         liczba: liczbaSlupow,

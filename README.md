@@ -18,7 +18,7 @@ Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srod
 
 - `parter.nadTerenem`: o ile ±0,00 parteru leży nad wyrównanym terenem pod domem i tarasami.
 - `tarasy.wysokoscPodestu`: wierzch podestów nad terenem. Schodki mają równe stopnie nie wyższe niż `stopnie.maksWysokosc`.
-- `tarasy.wschodni`: przylega do szczytu wschodniego i kończy się na linii ściany południowej. `szerokosc` mierzy się od lica szczytu, `dlugosc` wzdłuż szczytu. `dach.wysokoscPrzyScianie` to spód dachu przy szczycie nad ±0,00, `dach.wysieg` to wysięg poza krawędź tarasu, a `slupy.zastrzal` to wysięg zastrzału w poziomie i w pionie.
+- `tarasy.wschodni`: przylega do szczytu wschodniego i kończy się na linii ściany południowej. `szerokosc` mierzy się od lica szczytu, `dlugosc` wzdłuż szczytu. `dach.wysokoscPrzyScianie` to spód dachu przy szczycie nad ±0,00, `dach.wysieg` to wysięg poza krawędź tarasu, a `slupy.zastrzal` to wysięg zastrzału w poziomie i w pionie. `dach.grubosc` to cały dach: blacha `dach.gruboscBlachy` na drewnianym deskowaniu. Dach leży na krokwiach (`krokwie.przekroj`, nie rzadziej niż co `krokwie.maksRozstaw`), opartych na belce przy ścianie i na oczepie na słupach.
 - `tarasy.poludniowy`: biegnie wzdłuż ściany południowej od `odNaroznikaZachodniego` do wschodniej krawędzi tarasu wschodniego.
 - `schody.srodek` liczy się jak `srodek` otworu: przy tarasie południowym od narożnika zachodniego domu, przy wschodnim od narożnika północnego.
 
@@ -26,9 +26,9 @@ Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy k
 
 ### Materiały, okładzina i rynny
 
-- `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska`, `drewno`, `cegla` albo `szklo`. Przy `rabek`, `deska` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły.
+- `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska` (okładzina bez łączeń), `deskaTarasowa` (z łączeniami czołowymi), `drewno`, `cegla` albo `szklo`. Przy `rabek`, `deska`, `deskaTarasowa` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły. Deski tarasów biegną równolegle do ściany, przy której leży taras.
 - `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`).
-- `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego i w trójkątach szczytów od `szczytyOd` m nad ±0,00.
+- `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego w trójkącie szczytu zachodniego od `szczytZachodniOd` m nad ±0,00, a na szczycie wschodnim od dachu tarasu w górę.
 - `rynny.rurySpustowe`: rury przy ścianie `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego.
 
 Przykład: żeby dach był czerwony, zmień `wyglad.materialy.blachaNaRabek.kolor`. Żeby ściany były z deski zamiast tynku, ustaw `wyglad.elementy.sciany` na `deskaModrzewiowa`. Gdy krawędź okładziny przecina otwór albo rura spustowa trafia na otwór, strona i testy pokażą błąd.

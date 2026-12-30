@@ -1,4 +1,13 @@
 {
+  "posadowienie": {
+    "wschod": 516153.5,
+    "polnoc": 256136.5,
+    "obrot": 125,
+    "wyrownanie": {
+      "margines": 1.0,
+      "skarpa": 3.0
+    }
+  },
   "obrys": {
     "dlugosc": 12.0,
     "szerokosc": 7.4
@@ -204,7 +213,12 @@
         "wysokoscPrzyScianie": 2.8,
         "kat": 10,
         "wysieg": 0.3,
-        "grubosc": 0.12
+        "grubosc": 0.12,
+        "gruboscBlachy": 0.03
+      },
+      "krokwie": {
+        "przekroj": 0.12,
+        "maksRozstaw": 0.9
       },
       "slupy": {
         "liczba": 4,
@@ -241,7 +255,7 @@
       "od": 2.9,
       "do": 7.6
     },
-    "szczytyOd": 3.0
+    "szczytZachodniOd": 3.0
   },
   "wyglad": {
     "materialy": {
@@ -259,17 +273,17 @@
         "faktura": "tynk"
       },
       "deskaModrzewiowa": {
-        "kolor": "#b98450",
+        "kolor": "#c48c55",
         "faktura": "deska",
-        "rozstaw": 0.12
+        "rozstaw": 0.1
       },
       "drewnoKonstrukcyjne": {
         "kolor": "#a8784a",
         "faktura": "drewno"
       },
       "deskaTarasowa": {
-        "kolor": "#a87a4c",
-        "faktura": "deska",
+        "kolor": "#b08660",
+        "faktura": "deskaTarasowa",
         "rozstaw": 0.145
       },
       "grafit": {

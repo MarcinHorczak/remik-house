@@ -128,7 +128,7 @@ describe("wygląd w pliku parametrów", () => {
     expect(p.wyglad.sciany).toMatchObject({ faktura: "tynk", kolor: "#f4f2ee" });
     expect(p.wyglad.okladzina.faktura).toBe("deska");
     expect(p.wyglad.stolarka.kolor).toBe(p.wyglad.dach.kolor);
-    expect(p.wyglad.podesty.faktura).toBe("deska");
+    expect(p.wyglad.podesty.faktura).toBe("deskaTarasowa");
     expect(p.wyglad.slupy.faktura).toBe("drewno");
   });
 

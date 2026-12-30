@@ -1,4 +1,4 @@
-import type { Belka, Prostopadloscian } from "./bryla";
+import type { Belka, Prostopadloscian, Rura } from "./bryla";
 import type { Parametry, Schody } from "./parametry";
 
 /** Punkt w rzucie poziomym: [x, z] w układzie lokalnym domu. */
@@ -12,18 +12,38 @@ export interface Taras {
   podest: Prostopadloscian;
   /** Stopnie od najwyższego (przy podeście) do najniższego, każdy od terenu w górę. */
   stopnie: Prostopadloscian[];
+  /** Kierunek, w którym biegną deski podestu i stopni: równolegle do ściany, przy której leży taras. */
+  deskiWzdluz: "x" | "z";
   zadaszenie?: Zadaszenie;
 }
 
 /** Dach jednospadowy na słupach z zastrzałami. */
 export interface Zadaszenie {
-  /** Płyta dachu: przekrój [x, y] wyciągnięty wzdłuż osi z od `odZ` do `doZ`. */
-  dach: { przekroj: [x: number, y: number][]; odZ: number; doZ: number; nachylenie: number };
+  /**
+   * Płyta dachu: przekrój [x, y] wyciągnięty wzdłuż osi z od `odZ` do `doZ`.
+   * `przekroj` to cała płyta, a składa się z `blacha` na wierzchu i drewnianego `deskowanie` pod nią.
+   */
+  dach: {
+    przekroj: [x: number, y: number][];
+    blacha: [x: number, y: number][];
+    deskowanie: [x: number, y: number][];
+    odZ: number;
+    doZ: number;
+    nachylenie: number;
+  };
   slupy: Prostopadloscian[];
-  /** Belka na słupach, pod dachem, wzdłuż krawędzi tarasu. */
+  /** Krokwie pod deskowaniem, od lica szczytu do krawędzi dachu. */
+  krokwie: Belka[];
+  /** Belka wzdłuż lica szczytu pod krokwiami. */
+  belkaPrzyScianie: Belka;
+  /** Belka na słupach, pod krokwiami, wzdłuż krawędzi tarasu. */
   oczep: Belka;
   /** Zastrzały od słupa (`od`) do spodu oczepu (`do`). */
   zastrzaly: Belka[];
+  /** Rynna wzdłuż wschodniej krawędzi dachu. */
+  rynna: Rura;
+  /** Rura spustowa z rynny do terenu, przy północnym słupie. */
+  ruraSpustowa: Rura;
 }
 
 const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -102,16 +122,25 @@ export function tarasy(p: Parametry, spodDachuPrzySzczycie: (z: number) => numbe
   };
 
   const zadaszenie = (): Zadaszenie => {
-    const { dach, slupy } = wschodni;
+    const { dach, slupy, krokwie } = wschodni;
     const kat = (dach.kat * Math.PI) / 180;
     const tg = Math.tan(kat);
+    const cos = Math.cos(kat);
     const spod = (x: number) => dach.wysokoscPrzyScianie - (x - polDlugosci) * tg;
-    const gruboscWPionie = dach.grubosc / Math.cos(kat);
+    const gruboscWPionie = dach.grubosc / cos;
     const koniec = wschodniaKrawedz + dach.wysieg;
+    if (dach.gruboscBlachy >= dach.grubosc) {
+      throw new Error(
+        `Parametr tarasy.wschodni.dach.gruboscBlachy (${dach.gruboscBlachy} m) musi być mniejszy niż grubość dachu (${dach.grubosc} m).`,
+      );
+    }
 
+    // Krokwie leżą pod deskowaniem; belki pod nimi mają wierzch na spodzie krokwi nad swoją zewnętrzną (niższą) krawędzią.
+    const k = krokwie.przekroj;
+    const spodKrokwi = (x: number) => spod(x) - k / cos;
     const b = slupy.przekroj;
     const xSlupa = wschodniaKrawedz - b / 2;
-    const wierzchSlupa = spod(wschodniaKrawedz) - b;
+    const wierzchSlupa = spodKrokwi(wschodniaKrawedz) - b;
     const a = slupy.zastrzal;
     const rozstaw = (wschodni.dlugosc - b) / (slupy.liczba - 1);
     if (wierzchSlupa - a <= wierzch + EPS) {
@@ -145,17 +174,58 @@ export function tarasy(p: Parametry, spodDachuPrzySzczycie: (z: number) => numbe
 
     const srodki = Array.from({ length: slupy.liczba }, (_, i) => z0Wsch + b / 2 + i * rozstaw);
     const punkt = (y: number, z: number): [number, number, number] => [zaokraglij(xSlupa), zaokraglij(y), zaokraglij(z)];
+
+    /** Warstwa dachu między `od` a `do` m w pionie nad spodem dachu. */
+    const warstwa = (od: number, d: number): [number, number][] =>
+      [
+        [polDlugosci, spod(polDlugosci) + od],
+        [koniec, spod(koniec) + od],
+        [koniec, spod(koniec) + d],
+        [polDlugosci, spod(polDlugosci) + d],
+      ].map(([x, y]) => [zaokraglij(x!), zaokraglij(y!)] as [number, number]);
+    const spodBlachy = gruboscWPionie - dach.gruboscBlachy / cos;
+
+    const liczbaKrokwi = Math.ceil((doZ - odZ - k) / krokwie.maksRozstaw - EPS) + 1;
+    const rozstawKrokwi = (doZ - odZ - k) / (liczbaKrokwi - 1);
+    const osKrokwi = (x: number) => spod(x) - k / 2 / cos;
+
+    // Rynna przed krawędzią dachu jak przy domu; rura spustowa schodzi pod krokwie, do słupa i wzdłuż niego do terenu.
+    const r = p.rynny.srednica / 2;
+    const R = p.rynny.srednicaRury / 2;
+    const xRynny = koniec + r;
+    const yRynny = spod(koniec) - r;
+    const xRury = wschodniaKrawedz + R + 0.01;
+    const yKolana = spodKrokwi(koniec) - R - 0.03;
+    const zRury = srodki[0]!;
+    const p3 = (x: number, y: number, z: number): [number, number, number] => [zaokraglij(x), zaokraglij(y), zaokraglij(z)];
+
     return {
       dach: {
-        przekroj: [
-          [polDlugosci, spod(polDlugosci)],
-          [koniec, spod(koniec)],
-          [koniec, spod(koniec) + gruboscWPionie],
-          [polDlugosci, wierzchPrzyScianie],
-        ].map(([x, y]) => [zaokraglij(x!), zaokraglij(y!)] as [number, number]),
+        przekroj: warstwa(0, gruboscWPionie),
+        blacha: warstwa(spodBlachy, gruboscWPionie),
+        deskowanie: warstwa(0, spodBlachy),
         odZ: zaokraglij(odZ),
         doZ: zaokraglij(doZ),
         nachylenie: dach.kat,
+      },
+      krokwie: Array.from({ length: liczbaKrokwi }, (_, i) => {
+        const z = odZ + k / 2 + i * rozstawKrokwi;
+        return { od: p3(polDlugosci, osKrokwi(polDlugosci), z), do: p3(koniec, osKrokwi(koniec), z), przekroj: k };
+      }),
+      belkaPrzyScianie: {
+        od: p3(polDlugosci + b / 2, spodKrokwi(polDlugosci + b) - b / 2, Math.max(odZ, -polSzerokosci)),
+        do: p3(polDlugosci + b / 2, spodKrokwi(polDlugosci + b) - b / 2, Math.min(doZ, polSzerokosci)),
+        przekroj: b,
+      },
+      rynna: { punkty: [p3(xRynny, yRynny, odZ), p3(xRynny, yRynny, doZ)], srednica: p.rynny.srednica },
+      ruraSpustowa: {
+        punkty: [
+          p3(xRynny, yRynny, zRury),
+          p3(xRynny, yKolana, zRury),
+          p3(xRury, yKolana - (xRynny - xRury), zRury),
+          p3(xRury, teren, zRury),
+        ],
+        srednica: p.rynny.srednicaRury,
       },
       slupy: srodki.map((z) => ({
         od: [zaokraglij(wschodniaKrawedz - b), zaokraglij(wierzch), zaokraglij(z - b / 2)],
@@ -184,6 +254,7 @@ export function tarasy(p: Parametry, spodDachuPrzySzczycie: (z: number) => numbe
         do: wschodniaKrawedz,
         linia: z1Pd,
       }),
+      deskiWzdluz: "x",
     },
     {
       nazwa: "wschodni",
@@ -195,6 +266,7 @@ export function tarasy(p: Parametry, spodDachuPrzySzczycie: (z: number) => numbe
         do: z1Pd,
         linia: wschodniaKrawedz,
       }),
+      deskiWzdluz: "z",
       zadaszenie: zadaszenie(),
     },
   ];

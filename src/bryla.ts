@@ -382,15 +382,25 @@ function okladzinyBryly(
   wierzchSciany: number,
   szczyt: number,
 ): Okladzina[] {
-  const { grubosc, poludniowa, szczytyOd } = p.okladzina;
+  const { grubosc, poludniowa, szczytZachodniOd } = p.okladzina;
   const t = p.sciany.grubosc;
   if (poludniowa.od >= poludniowa.do || poludniowa.od < t - EPS || poludniowa.do > p.obrys.dlugosc - t + EPS) {
     throw new Error(
       `Parametr okladzina.poludniowa (${poludniowa.od}–${poludniowa.do} m) musi być zakresem w ścianie południowej, ${t}–${zaokraglij(p.obrys.dlugosc - t)} m.`,
     );
   }
-  if (szczytyOd > wierzchSciany + EPS) {
-    throw new Error(`Parametr okladzina.szczytyOd (${szczytyOd} m) nie może być wyżej niż wierzch ściany (${zaokraglij(wierzchSciany)} m).`);
+  // Na szczycie wschodnim deska zaczyna się tam, gdzie dach tarasu dochodzi do ściany.
+  const dachTarasu = p.tarasy.wschodni.dach;
+  const szczytWschodniOd = dachTarasu.wysokoscPrzyScianie + dachTarasu.grubosc / Math.cos((dachTarasu.kat * Math.PI) / 180);
+  for (const [parametr, od] of [
+    ["okladzina.szczytZachodniOd", szczytZachodniOd],
+    ["tarasy.wschodni.dach.wysokoscPrzyScianie", szczytWschodniOd],
+  ] as const) {
+    if (od > wierzchSciany + EPS) {
+      throw new Error(
+        `Parametr ${parametr} daje początek okładziny szczytu na ${zaokraglij(od)} m, wyżej niż wierzch ściany (${zaokraglij(wierzchSciany)} m).`,
+      );
+    }
   }
 
   const otworyW = (sciana: Sciana, parametr: string, od: PunktSciany, d: PunktSciany): Prostokat[] =>
@@ -408,16 +418,16 @@ function okladzinyBryly(
 
   const { od, do: d } = poludniowa;
   const szer = p.obrys.szerokosc;
-  const trojkat = (sciana: Sciana): Okladzina => ({
+  const trojkat = (sciana: Sciana, od: number, parametr: string): Okladzina => ({
     sciana,
     obrys: [
-      [0, szczytyOd],
-      [szer, szczytyOd],
+      [0, od],
+      [szer, od],
       [szer, wierzchSciany],
       [szer / 2, szczyt],
       [0, wierzchSciany],
     ].map(([u, v]) => [zaokraglij(u!), zaokraglij(v!)] as PunktSciany),
-    otwory: otworyW(sciana, "okladzina.szczytyOd", [0, szczytyOd], [szer, szczyt]),
+    otwory: otworyW(sciana, parametr, [0, od], [szer, szczyt]),
     grubosc,
   });
   return [
@@ -432,8 +442,8 @@ function okladzinyBryly(
       otwory: otworyW("poludniowa", "okladzina.poludniowa", [od, 0], [d, wierzchSciany]),
       grubosc,
     },
-    trojkat("wschodnia"),
-    trojkat("zachodnia"),
+    trojkat("wschodnia", szczytWschodniOd, "tarasy.wschodni.dach.wysokoscPrzyScianie"),
+    trojkat("zachodnia", szczytZachodniOd, "okladzina.szczytZachodniOd"),
   ];
 }
 
