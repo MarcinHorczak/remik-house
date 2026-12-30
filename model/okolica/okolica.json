@@ -7,10 +7,10 @@
   "dzialka": "247001_1.0003.1448",
   "uklad": "PL-1992 (EPSG:2180): [wschód, północ] w metrach; wysokości PL-KRON86-NH",
   "zasieg": {
-    "zachod": 516000,
-    "poludnie": 255980,
-    "wschod": 516290,
-    "polnoc": 256270
+    "zachod": 515900,
+    "poludnie": 255880,
+    "wschod": 516390,
+    "polnoc": 256370
   },
   "granica": [
     [
@@ -49,13 +49,13 @@
   "teren": {
     "plik": "teren.bin",
     "format": "float32 little-endian, wiersz po wierszu od północy, w wierszu od zachodu; wartość dla środka komórki",
-    "kolumny": 290,
-    "wiersze": 290,
+    "kolumny": 490,
+    "wiersze": 490,
     "krok": 1
   },
   "ortofotomapa": {
     "plik": "ortofotomapa.jpg",
-    "szerokosc": 2048,
-    "wysokosc": 2048
+    "szerokosc": 4096,
+    "wysokosc": 4096
   }
 }

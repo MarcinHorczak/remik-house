@@ -30,15 +30,16 @@ const NAROZNIK = {
 } satisfies Record<string, Punkt2180>;
 
 describe("teren Okolicy", () => {
-  it("obejmuje ok. 100 m od Działki w każdą stronę", () => {
+  it("obejmuje obszar w promieniu 200 m od granic Działki, czyli ok. 470 × 500 m", () => {
     const e = zPlikow.granica.map(([x]) => x);
     const n = zPlikow.granica.map(([, y]) => y);
 
-    expect(Math.min(...e) - zPlikow.zasieg.zachod).toBeGreaterThanOrEqual(100);
-    expect(zPlikow.zasieg.wschod - Math.max(...e)).toBeGreaterThanOrEqual(100);
-    expect(Math.min(...n) - zPlikow.zasieg.poludnie).toBeGreaterThanOrEqual(100);
-    expect(zPlikow.zasieg.polnoc - Math.max(...n)).toBeGreaterThanOrEqual(100);
-    expect(zPlikow.zasieg.wschod - zPlikow.zasieg.zachod).toBeLessThan(310);
+    expect(Math.min(...e) - zPlikow.zasieg.zachod).toBeGreaterThanOrEqual(200);
+    expect(zPlikow.zasieg.wschod - Math.max(...e)).toBeGreaterThanOrEqual(200);
+    expect(Math.min(...n) - zPlikow.zasieg.poludnie).toBeGreaterThanOrEqual(200);
+    expect(zPlikow.zasieg.polnoc - Math.max(...n)).toBeGreaterThanOrEqual(200);
+    expect(zPlikow.zasieg.wschod - zPlikow.zasieg.zachod).toBeLessThan(520);
+    expect(zPlikow.zasieg.polnoc - zPlikow.zasieg.poludnie).toBeLessThan(520);
   });
 
   it("ma wysokości z NMT: narożnik południowy ok. 252,9 m, północny ok. 244,4 m, koniec klina ok. 242,9 m", () => {

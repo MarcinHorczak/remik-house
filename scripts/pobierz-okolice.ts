@@ -2,7 +2,7 @@
  * Jednorazowy skrypt danych Okolicy, uruchamiany lokalnie: `npm run okolica`.
  *
  * Pobiera z GUGiK granicę Działki (ULDK), numeryczny model terenu z LiDAR (NMT, siatka 1 m)
- * i ortofotomapę dla Działki z marginesem ok. 100 m w każdą stronę i zapisuje je w model/okolica/
+ * i ortofotomapę dla Okolicy w promieniu 200 m od granic Działki i zapisuje je w model/okolica/
  * jako statyczne pliki. Strona korzysta tylko z tych plików, bez łączenia się z API.
  *
  * Każde uruchomienie dla tych samych danych GUGiK tworzy te same pliki.
@@ -10,12 +10,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const DZIALKA = "247001_1.0003.1448";
-/** Odległość od skrajnych punktów Działki do krawędzi Okolicy, w metrach. */
-const MARGINES = 100;
+/** Promień Okolicy od granic Działki, w metrach; prostokąt Okolicy obejmuje go z każdej strony. */
+const PROMIEN = 200;
 /** Krawędzie Okolicy zaokrąglone do pełnych 10 m układu PL-1992. */
 const ZAOKRAGLENIE = 10;
 /** Najdłuższy bok ortofotomapy w pikselach. */
-const ORTOFOTOMAPA_PX = 2048;
+const ORTOFOTOMAPA_PX = 4096;
 const KATALOG = new URL("../model/okolica/", import.meta.url);
 
 const ULDK = "https://uldk.gugik.gov.pl/";
@@ -55,10 +55,10 @@ function zasiegOkolicy(granica: Punkt[]): Zasieg {
   const wDol = (x: number) => Math.floor(x / ZAOKRAGLENIE) * ZAOKRAGLENIE;
   const wGore = (x: number) => Math.ceil(x / ZAOKRAGLENIE) * ZAOKRAGLENIE;
   return {
-    zachod: wDol(Math.min(...e) - MARGINES),
-    poludnie: wDol(Math.min(...n) - MARGINES),
-    wschod: wGore(Math.max(...e) + MARGINES),
-    polnoc: wGore(Math.max(...n) + MARGINES),
+    zachod: wDol(Math.min(...e) - PROMIEN),
+    poludnie: wDol(Math.min(...n) - PROMIEN),
+    wschod: wGore(Math.max(...e) + PROMIEN),
+    polnoc: wGore(Math.max(...n) + PROMIEN),
   };
 }
 

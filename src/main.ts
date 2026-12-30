@@ -37,7 +37,7 @@ orbita.target.set(0, 3, 0);
 orbita.enableDamping = true;
 orbita.maxPolarAngle = Math.PI / 2 - 0.02;
 orbita.minDistance = 3;
-orbita.maxDistance = 300;
+orbita.maxDistance = 500;
 
 scena.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2));
 const slonce = new THREE.DirectionalLight(0xffffff, 1.6);
