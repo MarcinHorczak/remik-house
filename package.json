@@ -8,12 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "okolica": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/pobierz-okolice.ts"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

@@ -12,7 +12,13 @@ import {
   type Rura,
   type ScianaBryly,
 } from "./bryla";
+import opisOkolicy from "../model/okolica/okolica.json";
+import ortofotomapaUrl from "../model/okolica/ortofotomapa.jpg";
+import terenUrl from "../model/okolica/teren.bin?url";
+import { okolica } from "./okolica";
 import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
+import { posadowienie } from "./posadowienie";
+import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
 import { materialyElementow, metryczneUV } from "./wyglad";
 
@@ -31,19 +37,12 @@ orbita.target.set(0, 3, 0);
 orbita.enableDamping = true;
 orbita.maxPolarAngle = Math.PI / 2 - 0.02;
 orbita.minDistance = 3;
-orbita.maxDistance = 120;
+orbita.maxDistance = 300;
 
 scena.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2));
 const slonce = new THREE.DirectionalLight(0xffffff, 1.6);
 slonce.position.set(10, 20, 15);
 scena.add(slonce);
-
-const grunt = new THREE.Mesh(
-  new THREE.CircleGeometry(60, 64),
-  new THREE.MeshLambertMaterial({ color: 0x9fb48a }),
-);
-grunt.rotation.x = -Math.PI / 2;
-scena.add(grunt);
 
 /** Materiał każdego elementu domu; ustawiany z parametrów przed budową Modelu. */
 let material: Record<ElementDomu, THREE.Material>;
@@ -207,7 +206,19 @@ try {
   scena.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
   for (const element of b.wiazary) scena.add(belka(element, material.wiazar));
   for (const t of b.tarasy) scena.add(taras(t));
-  grunt.position.y = b.teren;
+  // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
+  const [terenBin, ortofotomapa] = await Promise.all([
+    fetch(terenUrl).then((odpowiedz) => {
+      if (!odpowiedz.ok) throw new Error(`Brak pliku terenu (${odpowiedz.status}).`);
+      return odpowiedz.arrayBuffer();
+    }),
+    new THREE.TextureLoader().loadAsync(ortofotomapaUrl).catch(() => {
+      throw new Error("Nie udało się wczytać ortofotomapy.");
+    }),
+  ]);
+  ortofotomapa.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const o = okolica(opisOkolicy, new Float32Array(terenBin));
+  scena.add(scenaOkolicy(o, posadowienie(parametry, b, o), ortofotomapa));
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));

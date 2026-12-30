@@ -1,0 +1,61 @@
+{
+  "zrodla": {
+    "granica": "ULDK GUGiK, działka 247001_1.0003.1448",
+    "teren": "NMT GUGiK z LiDAR (DTM_PL-KRON86-NH_TIFF), siatka 1 m",
+    "ortofotomapa": "Ortofotomapa GUGiK (HighResolution)"
+  },
+  "dzialka": "247001_1.0003.1448",
+  "uklad": "PL-1992 (EPSG:2180): [wschód, północ] w metrach; wysokości PL-KRON86-NH",
+  "zasieg": {
+    "zachod": 516000,
+    "poludnie": 255980,
+    "wschod": 516290,
+    "polnoc": 256270
+  },
+  "granica": [
+    [
+      516189.937,
+      256169.724
+    ],
+    [
+      516170.757,
+      256138.241
+    ],
+    [
+      516135.395,
+      256089.486
+    ],
+    [
+      516106.274,
+      256109.674
+    ],
+    [
+      516120.004,
+      256128.998
+    ],
+    [
+      516137.31,
+      256153.36
+    ],
+    [
+      516143.769,
+      256162.498
+    ],
+    [
+      516166.433,
+      256143.016
+    ]
+  ],
+  "teren": {
+    "plik": "teren.bin",
+    "format": "float32 little-endian, wiersz po wierszu od północy, w wierszu od zachodu; wartość dla środka komórki",
+    "kolumny": 290,
+    "wiersze": 290,
+    "krok": 1
+  },
+  "ortofotomapa": {
+    "plik": "ortofotomapa.jpg",
+    "szerokosc": 2048,
+    "wysokosc": 2048
+  }
+}

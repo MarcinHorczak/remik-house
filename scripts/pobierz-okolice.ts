@@ -1,0 +1,154 @@
+/**
+ * Jednorazowy skrypt danych Okolicy, uruchamiany lokalnie: `npm run okolica`.
+ *
+ * Pobiera z GUGiK granicę Działki (ULDK), numeryczny model terenu z LiDAR (NMT, siatka 1 m)
+ * i ortofotomapę dla Działki z marginesem ok. 100 m w każdą stronę i zapisuje je w model/okolica/
+ * jako statyczne pliki. Strona korzysta tylko z tych plików, bez łączenia się z API.
+ *
+ * Każde uruchomienie dla tych samych danych GUGiK tworzy te same pliki.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const DZIALKA = "247001_1.0003.1448";
+/** Odległość od skrajnych punktów Działki do krawędzi Okolicy, w metrach. */
+const MARGINES = 100;
+/** Krawędzie Okolicy zaokrąglone do pełnych 10 m układu PL-1992. */
+const ZAOKRAGLENIE = 10;
+/** Najdłuższy bok ortofotomapy w pikselach. */
+const ORTOFOTOMAPA_PX = 2048;
+const KATALOG = new URL("../model/okolica/", import.meta.url);
+
+const ULDK = "https://uldk.gugik.gov.pl/";
+const NMT_WCS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WCS/DigitalTerrainModelFormatTIFF";
+const NMT_POKRYCIE = "DTM_PL-KRON86-NH_TIFF";
+const ORTO_WMS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution";
+
+type Punkt = [wschod: number, polnoc: number];
+interface Zasieg {
+  zachod: number;
+  poludnie: number;
+  wschod: number;
+  polnoc: number;
+}
+
+async function pobierz(url: string): Promise<Buffer> {
+  const odpowiedz = await fetch(url);
+  if (!odpowiedz.ok) throw new Error(`${url} zwrócił ${odpowiedz.status} ${odpowiedz.statusText}`);
+  return Buffer.from(await odpowiedz.arrayBuffer());
+}
+
+/** Granica Działki z ULDK jako zamknięty pierścień bez powtórzonego ostatniego punktu, w EPSG:2180 (wschód, północ). */
+async function granicaDzialki(id: string): Promise<Punkt[]> {
+  const tekst = (await pobierz(`${ULDK}?request=GetParcelById&id=${id}&result=geom_wkt&srid=2180`)).toString("utf8");
+  const [status, wkt] = tekst.trim().split("\n");
+  const wspolrzedne = wkt?.match(/POLYGON\(\(([^)]+)\)\)/)?.[1];
+  if (status !== "0" || !wspolrzedne) throw new Error(`ULDK nie zwróciło granicy Działki ${id}: ${tekst}`);
+  const punkty = wspolrzedne.split(",").map((para) => para.trim().split(/\s+/).map(Number) as Punkt);
+  const [pierwszy, ostatni] = [punkty[0]!, punkty.at(-1)!];
+  if (pierwszy[0] === ostatni[0] && pierwszy[1] === ostatni[1]) punkty.pop();
+  return punkty.map(([e, n]) => [Math.round(e * 1000) / 1000, Math.round(n * 1000) / 1000]);
+}
+
+function zasiegOkolicy(granica: Punkt[]): Zasieg {
+  const e = granica.map(([x]) => x);
+  const n = granica.map(([, y]) => y);
+  const wDol = (x: number) => Math.floor(x / ZAOKRAGLENIE) * ZAOKRAGLENIE;
+  const wGore = (x: number) => Math.ceil(x / ZAOKRAGLENIE) * ZAOKRAGLENIE;
+  return {
+    zachod: wDol(Math.min(...e) - MARGINES),
+    poludnie: wDol(Math.min(...n) - MARGINES),
+    wschod: wGore(Math.max(...e) + MARGINES),
+    polnoc: wGore(Math.max(...n) + MARGINES),
+  };
+}
+
+/**
+ * Odczytuje NMT z GeoTIFF zwracanego przez WCS GUGiK: jedno pasmo float32, bez kompresji, w pasach.
+ * Sprawdza, że lewy górny róg i krok siatki zgadzają się z zamówionym zasięgiem.
+ */
+function odczytajNmt(tiff: Buffer, z: Zasieg): { kolumny: number; wiersze: number; wysokosci: Float32Array } {
+  const dv = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+  if (tiff.toString("latin1", 0, 2) !== "II") throw new Error("NMT: oczekiwano TIFF little-endian");
+  const ifd = dv.getUint32(4, true);
+  const rozmiar: Record<number, number> = { 3: 2, 4: 4, 12: 8 };
+  const tagi = new Map<number, number[]>();
+  for (let i = 0; i < dv.getUint16(ifd, true); i++) {
+    const wpis = ifd + 2 + i * 12;
+    const [tag, typ, liczba] = [dv.getUint16(wpis, true), dv.getUint16(wpis + 2, true), dv.getUint32(wpis + 4, true)];
+    const bajty = rozmiar[typ];
+    if (!bajty) continue;
+    const poczatek = bajty * liczba <= 4 ? wpis + 8 : dv.getUint32(wpis + 8, true);
+    const czytaj = (p: number) => (typ === 3 ? dv.getUint16(p, true) : typ === 4 ? dv.getUint32(p, true) : dv.getFloat64(p, true));
+    tagi.set(tag, Array.from({ length: liczba }, (_, k) => czytaj(poczatek + k * bajty)));
+  }
+  const tag = (t: number) => tagi.get(t) ?? [];
+  const [kolumny, wiersze] = [tag(256)[0]!, tag(257)[0]!];
+  if (tag(258)[0] !== 32 || tag(339)[0] !== 3 || (tag(259)[0] ?? 1) !== 1) {
+    throw new Error("NMT: oczekiwano nieskompresowanych wartości float32");
+  }
+  const [skalaX, skalaY] = tag(33550);
+  const [, , , x0, y0] = tag(33922);
+  if (skalaX !== 1 || skalaY !== 1 || x0 !== z.zachod || y0 !== z.polnoc) {
+    throw new Error(`NMT: siatka nie zgadza się z zasięgiem Okolicy (róg ${x0}, ${y0}, krok ${skalaX} × ${skalaY})`);
+  }
+  if (kolumny !== z.wschod - z.zachod || wiersze !== z.polnoc - z.poludnie) {
+    throw new Error(`NMT: rozmiar ${kolumny} × ${wiersze} nie zgadza się z zasięgiem Okolicy`);
+  }
+  const wysokosci = new Float32Array(kolumny * wiersze);
+  let i = 0;
+  for (const [k, pas] of tag(273).entries()) {
+    for (let p = pas; p < pas + tag(279)[k]!; p += 4) wysokosci[i++] = dv.getFloat32(p, true);
+  }
+  if (i !== wysokosci.length) throw new Error(`NMT: odczytano ${i} z ${wysokosci.length} wartości`);
+  for (const h of wysokosci) {
+    if (!(h > 0 && h < 2000)) throw new Error(`NMT: nieprawidłowa wysokość ${h}`);
+  }
+  return { kolumny, wiersze, wysokosci };
+}
+
+const granica = await granicaDzialki(DZIALKA);
+const zasieg = zasiegOkolicy(granica);
+const { zachod, poludnie, wschod, polnoc } = zasieg;
+console.log(`Działka ${DZIALKA}: ${granica.length} punktów granicy; Okolica ${wschod - zachod} × ${polnoc - poludnie} m`);
+
+const nmt = odczytajNmt(
+  await pobierz(
+    `${NMT_WCS}?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=${NMT_POKRYCIE}&FORMAT=image/tiff` +
+      `&SUBSET=x(${zachod},${wschod})&SUBSET=y(${poludnie},${polnoc})`,
+  ),
+  zasieg,
+);
+
+const skala = ORTOFOTOMAPA_PX / Math.max(wschod - zachod, polnoc - poludnie);
+const [szerokoscPx, wysokoscPx] = [Math.round((wschod - zachod) * skala), Math.round((polnoc - poludnie) * skala)];
+const ortofotomapa = await pobierz(
+  `${ORTO_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:2180` +
+    `&BBOX=${zachod},${poludnie},${wschod},${polnoc}&WIDTH=${szerokoscPx}&HEIGHT=${wysokoscPx}&FORMAT=image/jpeg`,
+);
+if (ortofotomapa.toString("latin1", 0, 2) !== "\xff\xd8") throw new Error("Ortofotomapa: WMS nie zwrócił obrazu JPEG");
+
+const opis = {
+  zrodla: {
+    granica: `ULDK GUGiK, działka ${DZIALKA}`,
+    teren: `NMT GUGiK z LiDAR (${NMT_POKRYCIE}), siatka 1 m`,
+    ortofotomapa: "Ortofotomapa GUGiK (HighResolution)",
+  },
+  dzialka: DZIALKA,
+  uklad: "PL-1992 (EPSG:2180): [wschód, północ] w metrach; wysokości PL-KRON86-NH",
+  zasieg,
+  granica,
+  teren: {
+    plik: "teren.bin",
+    format: "float32 little-endian, wiersz po wierszu od północy, w wierszu od zachodu; wartość dla środka komórki",
+    kolumny: nmt.kolumny,
+    wiersze: nmt.wiersze,
+    krok: 1,
+  },
+  ortofotomapa: { plik: "ortofotomapa.jpg", szerokosc: szerokoscPx, wysokosc: wysokoscPx },
+};
+
+mkdirSync(KATALOG, { recursive: true });
+writeFileSync(new URL("okolica.json", KATALOG), `${JSON.stringify(opis, null, 2)}\n`);
+writeFileSync(new URL("teren.bin", KATALOG), new Uint8Array(nmt.wysokosci.buffer));
+writeFileSync(new URL("ortofotomapa.jpg", KATALOG), ortofotomapa);
+console.log(`Zapisano model/okolica/: okolica.json, teren.bin (${nmt.kolumny} × ${nmt.wiersze}), ortofotomapa.jpg (${szerokoscPx} × ${wysokoscPx} px)`);
