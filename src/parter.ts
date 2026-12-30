@@ -1,12 +1,30 @@
 import type { Bryla, Prostopadloscian, PunktSciany, ScianaBryly } from "./bryla";
-import type { DrzwiWewnetrzne, ElementDomu, Mebel, Parametry, PunktRzutuParteru, Sciana, ScianaDzialowa, Skrzydlo, StronaSwiata } from "./parametry";
+import type {
+  DrzwiWewnetrzne,
+  ElementDomu,
+  Mebel,
+  Parametry,
+  Pomieszczenie,
+  PunktRzutuParteru,
+  Sciana,
+  ScianaDzialowa,
+  Skrzydlo,
+  StronaSwiata,
+} from "./parametry";
 import type { SkrzydloDrzwi } from "./drzwi";
 import type { Przeszkoda } from "./spacer";
 import type { PunktRzutu } from "./tarasy";
 
-/** Część bryły mebla albo innego elementu wnętrza z materiałem elementu domu. */
+/** Część bryły mebla albo innego elementu wnętrza z materiałem elementu domu i promieniem zaokrąglenia krawędzi. */
 export interface CzescWnetrza extends Prostopadloscian {
   element: ElementDomu;
+  zaokraglenie?: number;
+}
+
+/** Posadzka pomieszczenia inna niż deska, np. płytki, leżąca na podłodze. */
+export interface Posadzka {
+  nazwa: string;
+  czesci: CzescWnetrza[];
 }
 
 export interface MebelParteru {
@@ -33,6 +51,8 @@ export interface Wnetrze {
   /** Ściany w rzucie z zakresem wysokości, bez przejść i skrzydeł drzwi: przez nie nie przechodzi się w Spacerze. */
   scianyWRzucie: Przeszkoda[];
   meble: MebelParteru[];
+  /** Płytki w pomieszczeniach, które mają je zamiast deski. */
+  posadzki: Posadzka[];
 }
 
 /** Kondygnacja, na której stoją ściany działowe i meble. */
@@ -210,6 +230,7 @@ export function parter(p: Parametry, b: Bryla): Parter {
     strop: wokolSchodow(p, wysokosc, wysokosc + p.strop.grubosc),
     schody: schody(p, naRzutDomu(p), wewnatrzDomu(p)),
     meble: w.meble,
+    posadzki: w.posadzki,
     przedWejsciem: przedWejsciem(p, b, teren),
   };
 }
@@ -234,7 +255,12 @@ export function wokolSchodow(p: Parametry, y0: number, y1: number): Prostopadlos
  */
 export function wnetrze(
   p: Parametry,
-  { scianyDzialowe: sciany, drzwi: wszystkieDrzwi, meble: mebleKondygnacji }: { scianyDzialowe: ScianaDzialowa[]; drzwi: DrzwiWewnetrzne[]; meble: Mebel[] },
+  {
+    pomieszczenia,
+    scianyDzialowe: sciany,
+    drzwi: wszystkieDrzwi,
+    meble: mebleKondygnacji,
+  }: { pomieszczenia: Pomieszczenie[]; scianyDzialowe: ScianaDzialowa[]; drzwi: DrzwiWewnetrzne[]; meble: Mebel[] },
   k: Kondygnacja,
 ): Wnetrze {
   const [L, W] = [p.obrys.dlugosc, p.obrys.szerokosc];
@@ -333,7 +359,19 @@ export function wnetrze(
   for (const m of meble) {
     scianyWRzucie.push({ obrys: m.obrys, dol: Math.min(...m.czesci.map((c) => c.od[1])), gora: Math.max(...m.czesci.map((c) => c.do[1])) });
   }
-  return { scianyDzialowe, oscieznice, drzwi: skrzydla, scianyWRzucie, meble };
+  // Płytki leżą na desce podłogi (1 cm), cienką warstwą w prostokątach pomieszczenia.
+  const posadzki = pomieszczenia
+    .filter((pom) => pom.posadzka === "plytki")
+    .map((pom): Posadzka => ({
+      nazwa: pom.nazwa,
+      czesci: pom.prostokaty.map(({ od, do: d }) => {
+        const [x0, z0] = naRzut(od);
+        const [x1, z1] = naRzut(d);
+        return { ...bryla3(x0, k.poziom + 0.01, z0, x1, k.poziom + 0.014, z1), element: "plytki" };
+      }),
+    }));
+
+  return { scianyDzialowe, oscieznice, drzwi: skrzydla, scianyWRzucie, meble, posadzki };
 }
 
 /** Dwubiegowe schody zabiegowe (zobacz `SchodyParteru`): stopnie od najniższego. */
@@ -423,75 +461,135 @@ const BOKI: Record<StronaSwiata, [StronaSwiata, StronaSwiata]> = {
 };
 const PRZECIWNA: Record<StronaSwiata, StronaSwiata> = { polnoc: "poludnie", poludnie: "polnoc", wschod: "zachod", zachod: "wschod" };
 
-/** Uproszczona bryła mebla z prostopadłościanów w prostokącie (x0, z0)–(x1, z1) rzutu. */
+type Prostokat = [x0: number, z0: number, x1: number, z1: number];
+
+/** Prostokąt z bokiem `strona` cofniętym o `d` do środka. */
+function bezPasa([x0, z0, x1, z1]: Prostokat, strona: StronaSwiata, d: number): Prostokat {
+  switch (strona) {
+    case "polnoc":
+      return [x0, z0 + d, x1, z1];
+    case "poludnie":
+      return [x0, z0, x1, z1 - d];
+    case "zachod":
+      return [x0 + d, z0, x1, z1];
+    case "wschod":
+      return [x0, z0, x1 - d, z1];
+  }
+}
+
+/** Prostokąt podzielony na `n` równych części wzdłuż x albo z, z odstępem `szczelina` między nimi. */
+function podzial([x0, z0, x1, z1]: Prostokat, os: "x" | "z", n: number, szczelina: number): Prostokat[] {
+  return Array.from({ length: n }, (_, i): Prostokat => {
+    const [a, b] = os === "x" ? [x0, x1] : [z0, z1];
+    const krok = (b - a + szczelina) / n;
+    const [p, q] = [a + i * krok, a + (i + 1) * krok - szczelina];
+    return os === "x" ? [p, z0, q, z1] : [x0, p, x1, q];
+  });
+}
+
+/**
+ * Bryła mebla z prostopadłościanów w prostokącie (x0, z0)–(x1, z1) rzutu: z zaokrągleniami, osobnymi nogami,
+ * poduszkami i pościelą, w stylu Wizualizacji (sosna, len, czarne akcenty, matowe fronty kuchni).
+ */
 function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): CzescWnetrza[] {
-  const czesc = (r: [number, number, number, number], y0: number, y1: number, element: ElementDomu): CzescWnetrza => ({
+  const czesc = (r: Prostokat, y0: number, y1: number, element: ElementDomu, zaokraglenie = 0): CzescWnetrza => ({
     ...bryla3(r[0], y0, r[1], r[2], y1, r[3]),
     element,
+    ...(zaokraglenie > 0 ? { zaokraglenie } : {}),
   });
-  const caly: [number, number, number, number] = [x0, z0, x1, z1];
-  const wglab = (d: number): [number, number, number, number] => [x0 + d, z0 + d, x1 - d, z1 - d];
-  const nogi = (wys: number, przekroj: number, element: ElementDomu) =>
+  const caly: Prostokat = [x0, z0, x1, z1];
+  const wglab = (d: number): Prostokat => [x0 + d, z0 + d, x1 - d, z1 - d];
+  /** Cztery nogi o przekroju `przekroj`, cofnięte o `wciecie` od narożników. */
+  const nogi = (y1: number, przekroj: number, element: ElementDomu, wciecie = 0) =>
     [
-      [x0, z0],
-      [x1 - przekroj, z0],
-      [x0, z1 - przekroj],
-      [x1 - przekroj, z1 - przekroj],
-    ].map(([x, z]) => czesc([x!, z!, x! + przekroj, z! + przekroj], 0, wys, element));
+      [x0 + wciecie, z0 + wciecie],
+      [x1 - wciecie - przekroj, z0 + wciecie],
+      [x0 + wciecie, z1 - wciecie - przekroj],
+      [x1 - wciecie - przekroj, z1 - wciecie - przekroj],
+    ].map(([x, z]) => czesc([x!, z!, x! + przekroj, z! + przekroj], 0, y1, element));
   const tyl = m.tyl ?? "polnoc";
   const h = (domyslna: number) => m.wysokosc ?? domyslna;
+  /** Oś, wzdłuż której biegną boki mebla z oparciem (np. długość sofy). */
+  const wzdluz = tyl === "polnoc" || tyl === "poludnie" ? "x" : "z";
+  const dlugosc = wzdluz === "x" ? x1 - x0 : z1 - z0;
 
   switch (m.rodzaj) {
     case "szafa":
-      return [czesc(caly, 0, h(2.2), "meble")];
+      return [czesc(wglab(0.02), 0, 0.06, "akcenty"), czesc(caly, 0.06, h(2.2), "fronty", 0.006)];
     case "szafka":
-      return [czesc(caly, 0, h(0.5), "meble")];
+      return [...nogi(0.08, 0.03, "akcenty", 0.03), czesc(caly, 0.08, h(0.5), "meble", 0.012)];
     case "stolik":
-      return [czesc(caly, 0, h(0.45), "meble")];
+      return [...nogi(h(0.45) - 0.04, 0.03, "akcenty", 0.04), czesc(caly, h(0.45) - 0.04, h(0.45), "meble", 0.015)];
     case "zabudowa":
-      return [czesc(caly, 0, h(0.9), "meble")];
+      return [czesc(wglab(0.04), 0, 0.1, "akcenty"), czesc(caly, 0.1, h(0.9) - 0.04, "fronty", 0.004), czesc(caly, h(0.9) - 0.04, h(0.9), "blat", 0.004)];
     case "lodowka":
-      return [czesc(caly, 0, h(2.0), "ceramika")];
+      return [czesc(wglab(0.04), 0, 0.1, "akcenty"), czesc(caly, 0.1, h(2.0), "fronty", 0.004)];
     case "kominek":
       return [czesc(caly, 0, h(1.1), "komin")];
     case "piec":
       return [czesc(caly, 0, h(0.85), "komin")];
     case "umywalka":
+      return [czesc(caly, 0, h(0.85) - 0.06, "fronty", 0.006), czesc(caly, h(0.85) - 0.06, h(0.85), "ceramika", 0.02)];
     case "pralka":
     case "kociol":
-      return [czesc(caly, 0, h(0.85), "ceramika")];
-    case "lozko":
+      return [czesc(caly, 0, h(0.85), "ceramika", 0.02)];
+    case "lozko": {
+      const przod = PRZECIWNA[tyl];
+      const naGlowie = bezPasa(wglab(0.05), przod, (wzdluz === "x" ? z1 - z0 : x1 - x0) - 0.55);
+      const poduszki = podzial(bezPasa(naGlowie, tyl, 0.06), wzdluz, dlugosc > 1.2 ? 2 : 1, 0.06);
+      const wezglowie = Math.max(h(1.0), 0.6);
       return [
-        czesc(caly, 0, 0.3, "meble"),
-        czesc(wglab(0.03), 0.3, 0.5, "tapicerka"),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.06), 0, h(1.0), "meble"),
+        ...nogi(0.12, 0.06, "meble", 0.04),
+        czesc(caly, 0.12, 0.3, "meble", 0.02),
+        czesc(wglab(0.03), 0.3, 0.5, "posciel", 0.05),
+        // Kołdra przykrywa łóżko od nóg, bez części z poduszkami.
+        czesc(bezPasa(wglab(0.015), tyl, (wzdluz === "x" ? z1 - z0 : x1 - x0) * 0.32), 0.46, 0.56, "posciel", 0.05),
+        ...poduszki.map((r) => czesc(r, 0.5, Math.min(0.62, wezglowie), "posciel", 0.06)),
+        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.08), 0.12, wezglowie, "tapicerka", 0.03),
       ];
+    }
     case "sofa":
-    case "fotel":
+    case "fotel": {
+      const [bokA, bokB] = BOKI[tyl];
+      const siedzisko = bezPasa(bezPasa(bezPasa(caly, tyl, 0.2), bokA, 0.15), bokB, 0.15);
+      const oparcie = bezPasa(bezPasa(pasPrzy(tyl, x0, z0, x1, z1, 0.2), bokA, 0.15), bokB, 0.15);
+      const poduszki = podzial(siedzisko, wzdluz, Math.max(1, Math.round((dlugosc - 0.3) / 0.6)), 0.01);
       return [
-        czesc(caly, 0, 0.42, "tapicerka"),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.2), 0.42, h(0.8), "tapicerka"),
-        ...BOKI[tyl].map((bok) => czesc(pasPrzy(bok, x0, z0, x1, z1, 0.15), 0.42, 0.6, "tapicerka")),
+        ...nogi(0.1, 0.04, "akcenty", 0.05),
+        czesc(caly, 0.1, 0.4, "tapicerka", 0.03),
+        czesc(oparcie, 0.4, h(0.8), "tapicerka", 0.06),
+        ...BOKI[tyl].map((bok) => czesc(pasPrzy(bok, x0, z0, x1, z1, 0.15), 0.4, 0.62, "tapicerka", 0.05)),
+        ...poduszki.map((r) => czesc(r, 0.4, 0.5, "tapicerka", 0.05)),
       ];
+    }
     case "stol":
-      return [czesc(caly, h(0.76) - 0.04, h(0.76), "meble"), ...nogi(h(0.76) - 0.04, 0.06, "meble")];
-    case "krzeslo":
+      return [...nogi(h(0.76) - 0.035, 0.06, "meble", 0.03), czesc(caly, h(0.76) - 0.035, h(0.76), "meble", 0.01)];
+    case "krzeslo": {
+      const [bokA, bokB] = BOKI[tyl];
+      const plecy = pasPrzy(tyl, x0, z0, x1, z1, 0.035);
       return [
-        czesc(caly, 0.42, 0.46, "meble"),
-        ...nogi(0.42, 0.04, "meble"),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.04), 0.46, h(0.9), "meble"),
+        ...nogi(0.42, 0.035, "meble"),
+        czesc(caly, 0.42, 0.46, "meble", 0.01),
+        // Dwa słupki oparcia na tylnych nogach i deska oparcia między nimi.
+        ...[bokA, bokB].map((bok) => czesc(pasPrzy(bok, ...plecy, 0.035), 0.46, h(0.85), "meble")),
+        czesc(bezPasa(bezPasa(plecy, bokA, 0.035), bokB, 0.035), 0.62, h(0.85) - 0.02, "meble", 0.008),
       ];
+    }
     case "hoker": {
       const [sx, sz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-      return [czesc(caly, h(0.75) - 0.05, h(0.75), "meble"), czesc([sx - 0.03, sz - 0.03, sx + 0.03, sz + 0.03], 0, h(0.75) - 0.05, "meble")];
+      return [
+        czesc(wglab(0.035), 0, 0.02, "akcenty"),
+        czesc([sx - 0.02, sz - 0.02, sx + 0.02, sz + 0.02], 0.02, h(0.75) - 0.05, "akcenty"),
+        czesc(caly, h(0.75) - 0.05, h(0.75), "meble", 0.02),
+      ];
     }
     case "prysznic":
-      return [czesc(caly, 0, 0.08, "ceramika"), czesc(wglab(0.01), 0.08, h(2.0), "szyby")];
+      return [czesc(caly, 0, 0.08, "ceramika", 0.02), czesc(wglab(0.01), 0.08, h(2.0), "szyby")];
     case "wc": {
-      const dlugosc = tyl === "wschod" || tyl === "zachod" ? x1 - x0 : z1 - z0;
+      const dlugoscWc = tyl === "wschod" || tyl === "zachod" ? x1 - x0 : z1 - z0;
       return [
-        czesc(pasPrzy(PRZECIWNA[tyl], x0, z0, x1, z1, dlugosc - 0.18), 0, 0.42, "ceramika"),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.18), 0, h(0.85), "ceramika"),
+        czesc(pasPrzy(PRZECIWNA[tyl], x0, z0, x1, z1, dlugoscWc - 0.18), 0, 0.42, "ceramika", 0.05),
+        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.18), 0, h(0.85), "ceramika", 0.03),
       ];
     }
   }

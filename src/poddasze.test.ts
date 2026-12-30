@@ -79,4 +79,9 @@ describe("poddasze", () => {
       }),
     ).toThrow(/drzwi sypialni.*skosem/);
   });
+
+  it("WC na poddaszu ma płytki na podłodze poddasza", () => {
+    expect(pd.posadzki.map((p) => p.nazwa)).toEqual(["WC"]);
+    expect(pd.posadzki[0]!.czesci.every((c) => c.od[1] >= pd.poziom + 0.01)).toBe(true);
+  });
 });

@@ -4,9 +4,9 @@
 
 **Blocked by:** 18 (Lepsza stolarka)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Ściany mają ciepłą biel, a podłogi jasny dąb, poza pomieszczeniami z płytkami.
-- [ ] Łazienka, WC, kotłownia i wiatrołap mają płytki; kuchnia ma matowe jasne fronty.
-- [ ] Sofa, fotel, łóżka i krzesła są czytelne jako takie meble, z tapicerką odróżnioną od drewna.
-- [ ] Meble stoją tam, gdzie wskazuje Rzut.
+- [x] Ściany mają ciepłą biel, a podłogi jasny dąb, poza pomieszczeniami z płytkami.
+- [x] Łazienka, WC, kotłownia i wiatrołap mają płytki; kuchnia ma matowe jasne fronty.
+- [x] Sofa, fotel, łóżka i krzesła są czytelne jako takie meble, z tapicerką odróżnioną od drewna.
+- [x] Meble stoją tam, gdzie wskazuje Rzut.

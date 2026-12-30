@@ -125,11 +125,22 @@ describe("wygląd w pliku parametrów", () => {
 
     expect(p.wyglad.dach).toMatchObject({ faktura: "rabek", kolor: "#3a3d40" });
     expect(p.wyglad.dachTarasu.faktura).toBe("rabek");
-    expect(p.wyglad.sciany).toMatchObject({ faktura: "tynk", kolor: "#f4f2ee" });
+    expect(p.wyglad.sciany).toMatchObject({ faktura: "tynk", kolor: "#f3eee6" });
     expect(p.wyglad.okladzina.faktura).toBe("deska");
     expect(p.wyglad.stolarka.kolor).toBe(p.wyglad.dach.kolor);
     expect(p.wyglad.podesty.faktura).toBe("deskaTarasowa");
     expect(p.wyglad.slupy.faktura).toBe("drewno");
+  });
+
+  it("we wnętrzach ma styl Wizualizacji biblioteczki: ciepła biel, jasny dąb, len, czarne akcenty, płytki i matowe fronty", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.wyglad.podloga.faktura).toBe("deska");
+    expect(p.wyglad.tapicerka.faktura).toBe("tkanina");
+    expect(p.wyglad.posciel.faktura).toBe("tkanina");
+    expect(p.wyglad.plytki.faktura).toBe("plytki");
+    expect(p.wyglad.fronty.faktura).toBe("gladka");
+    expect(parseInt(p.wyglad.akcenty.kolor.slice(1), 16)).toBeLessThan(0x303030);
   });
 
   it("zmiana koloru materiału zmienia wygląd wszystkich elementów z tego materiału", () => {

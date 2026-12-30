@@ -30,7 +30,7 @@ import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
-import { parter, type Parter, type StopienSchodow } from "./parter";
+import { parter, type CzescWnetrza, type Parter, type StopienSchodow } from "./parter";
 import { poddasze, type Poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, przeszkodaSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
@@ -578,6 +578,16 @@ function siatkaProfilu({ od, do: d, faza }: Profil, mat: THREE.Material): THREE.
   return mesh;
 }
 
+/** Część mebla albo posadzki; zaokrąglona, gdy ma promień zaokrąglenia (np. poduszki, materac). */
+function czescWnetrza(c: CzescWnetrza): THREE.Mesh {
+  const mat = material[c.element];
+  if (!c.zaokraglenie) return prostopadloscian(c.od, c.do, mat, c.element === "plytki" || c.element === "podloga" ? "x" : undefined);
+  const [x, y, z] = [c.do[0] - c.od[0], c.do[1] - c.od[1], c.do[2] - c.od[2]];
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(x, y, z, 3, Math.min(c.zaokraglenie, x / 2, y / 2, z / 2)), mat);
+  mesh.position.set((c.od[0] + c.do[0]) / 2, (c.od[1] + c.do[1]) / 2, (c.od[2] + c.do[2]) / 2);
+  return mesh;
+}
+
 /** Gotowe modele okuć (ADR 0002): wczytywane przed budową Modelu, skalowane tylko proporcjonalnie. */
 const okucia: Record<Okucie["model"], THREE.Object3D> = { klamka: new THREE.Group(), zawias: new THREE.Group() };
 
@@ -630,7 +640,8 @@ function wnetrza(w: Parter): THREE.Group {
   for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
-  for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
+  for (const m of w.meble) for (const c of m.czesci) grupa.add(czescWnetrza(c));
+  for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
   for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
   return grupa;
 }
@@ -641,7 +652,8 @@ function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
   for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
   for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
-  for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
+  for (const m of w.meble) for (const c of m.czesci) grupa.add(czescWnetrza(c));
+  for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
   return grupa;
 }
@@ -961,6 +973,7 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
+
 
 
 

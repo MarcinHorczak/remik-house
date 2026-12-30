@@ -50,6 +50,8 @@ export type PunktRzutuParteru = [u: number, v: number];
 export interface Pomieszczenie {
   nazwa: string;
   prostokaty: { od: PunktRzutuParteru; do: PunktRzutuParteru }[];
+  /** Posadzka inna niż deska podłogi, np. płytki w łazience. */
+  posadzka?: "plytki";
 }
 
 /** Ściana działowa od ±0,00 do stropu: oś od `od` do `do`, pozioma albo pionowa na Rzucie. */
@@ -183,12 +185,12 @@ export interface Tarasy {
   };
 }
 
-/** Faktura materiału: `rabek`, `deska`, `deskaTarasowa` i `cegla` mają powtarzalny wzór co `rozstaw` m. */
-export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo" | "kruszywo";
-const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo", "kruszywo"];
-const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "deskaTarasowa", "cegla"];
+/** Faktura materiału: `rabek`, `deska`, `deskaTarasowa`, `cegla` i `plytki` mają powtarzalny wzór co `rozstaw` m. */
+export type Faktura = "gladka" | "tynk" | "rabek" | "deska" | "deskaTarasowa" | "drewno" | "cegla" | "szklo" | "kruszywo" | "tkanina" | "plytki";
+const FAKTURY: readonly Faktura[] = ["gladka", "tynk", "rabek", "deska", "deskaTarasowa", "drewno", "cegla", "szklo", "kruszywo", "tkanina", "plytki"];
+const FAKTURY_Z_ROZSTAWEM: readonly Faktura[] = ["rabek", "deska", "deskaTarasowa", "cegla", "plytki"];
 
-/** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski albo wysokość warstwy cegły. */
+/** Wygląd materiału. `kolor` w zapisie #rrggbb. `rozstaw` to odstęp rąbków, szerokość deski, wysokość warstwy cegły albo bok płytki. */
 export interface Material {
   kolor: string;
   faktura: Faktura;
@@ -216,7 +218,12 @@ export type ElementDomu =
   | "tapicerka"
   | "ceramika"
   | "obicieSkosow"
-  | "krokwie";
+  | "krokwie"
+  | "posciel"
+  | "akcenty"
+  | "fronty"
+  | "blat"
+  | "plytki";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -238,6 +245,11 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "ceramika",
   "obicieSkosow",
   "krokwie",
+  "posciel",
+  "akcenty",
+  "fronty",
+  "blat",
+  "plytki",
 ];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
@@ -541,7 +553,8 @@ function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "pomie
       return prostokat;
     });
     if (prostokaty.length === 0) throw new Error(`Parametr ${s}.prostokaty (${nazwa}) musi mieć co najmniej jeden prostokąt.`);
-    return { nazwa, prostokaty };
+    if (c.wartosc(`${s}.posadzka`) === undefined) return { nazwa, prostokaty };
+    return { nazwa, prostokaty, posadzka: c.jeden(`${s}.posadzka`, ["plytki"] as const, ` (${nazwa})`) };
   });
   const scianyDzialowe = c.lista(`${k}.scianyDzialowe`, (s): ScianaDzialowa => {
     const nazwa = c.napis(`${s}.nazwa`);

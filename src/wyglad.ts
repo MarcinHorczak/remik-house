@@ -53,6 +53,8 @@ const SZORSTKOSC: Record<Faktura, number> = {
   drewno: 0.7,
   kruszywo: 1,
   cegla: 0.9,
+  tkanina: 0.95,
+  plytki: 0.4,
 };
 
 /** Płótno `szer` × `wys` z tłem `tlo` (0–255, szarość). */
@@ -138,6 +140,34 @@ function faktura(m: Material): THREE.CanvasTexture | undefined {
         ctx.fill();
       }
       return tekstura(canvas, 1, 1);
+    }
+    case "tkanina": {
+      // Splot lnu: drobne, nieregularne nitki w obu kierunkach na kaflu 0,25 × 0,25 m.
+      const { canvas, ctx } = plotno(128, 128, 238);
+      for (let i = 0; i < 128; i += 2) {
+        ctx.fillStyle = szarosc(222 + Math.floor(los() * 26));
+        ctx.fillRect(0, i, 128, 1);
+        ctx.fillStyle = `rgba(255,255,255,${0.15 + los() * 0.2})`;
+        ctx.fillRect(i, 0, 1, 128);
+      }
+      for (let i = 0; i < 300; i++) {
+        ctx.fillStyle = szarosc(205 + Math.floor(los() * 30));
+        ctx.fillRect(Math.floor(los() * 128), Math.floor(los() * 128), 2 + Math.floor(los() * 4), 1);
+      }
+      return tekstura(canvas, 0.25, 0.25);
+    }
+    case "plytki": {
+      // Kwadratowe płytki o boku `rozstaw` z jasną fugą i lekko różnym odcieniem; kafel 2 × 2 płytki.
+      const { canvas, ctx } = plotno(256, 256, 200);
+      for (const [x, y] of [[0, 0], [128, 0], [0, 128], [128, 128]] as const) {
+        ctx.fillStyle = szarosc(232 + Math.floor(los() * 18));
+        ctx.fillRect(x + 1, y + 1, 126, 126);
+        for (let i = 0; i < 120; i++) {
+          ctx.fillStyle = `rgba(0,0,0,${0.02 + los() * 0.03})`;
+          ctx.fillRect(x + 1 + Math.floor(los() * 124), y + 1 + Math.floor(los() * 124), 3, 3);
+        }
+      }
+      return tekstura(canvas, 2 * rozstaw, 2 * rozstaw);
     }
     case "cegla": {
       // Dwie warstwy cegieł z przesunięciem o pół cegły; cegła ma ok. 3,3 wysokości warstwy.
