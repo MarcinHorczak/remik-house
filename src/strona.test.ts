@@ -22,4 +22,12 @@ describe("strona", () => {
       for (const urzadzenie of ["mysz", "dotyk"]) expect(body).toMatch(new RegExp(`<p class="${urzadzenie}" data-tryb="${tryb}">`));
     }
   });
+
+  it("ma suwaki Słońca: dnia roku i godziny co 15 minut, z opisem wybranej wartości", () => {
+    expect(body).toMatch(/<form[^>]*class="slonce"[^>]*aria-label="Słońce"/);
+    expect(body).toMatch(/Dzień[\s\S]*<input type="range" name="dzien" min="1" max="365"/);
+    expect(body).toMatch(/Godzina[\s\S]*<input type="range" name="godzina" min="0" max="1425" step="15"/);
+    expect(body).toMatch(/<output name="opisDnia"/);
+    expect(body).toMatch(/<output name="opisGodziny"/);
+  });
 });

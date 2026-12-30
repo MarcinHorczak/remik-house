@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 
 describe("jakość na starcie", () => {
-  it("na komputerze ma wygładzanie, ostre tekstury i do 2 pikseli na punkt", () => {
+  it("na komputerze ma wygładzanie, ostre tekstury, miękkie cienie i do 2 pikseli na punkt", () => {
     expect(jakoscPoczatkowa({ dotyk: false, pikseleNaPunkt: 3 })).toEqual({
       pikseleNaPunkt: 2,
       wygladzanie: true,
       anizotropia: 8,
+      cienie: { mapa: 4096, miekkie: true },
     });
   });
 
@@ -16,6 +17,14 @@ describe("jakość na starcie", () => {
     expect(telefon.wygladzanie).toBe(false);
     expect(telefon.pikseleNaPunkt).toBeLessThanOrEqual(1.5);
     expect(telefon.anizotropia).toBeLessThanOrEqual(2);
+  });
+
+  it("na telefonie cienie są uproszczone, ale widoczne: mniejsza mapa cieni i ostre krawędzie", () => {
+    const { cienie } = jakoscPoczatkowa({ dotyk: true, pikseleNaPunkt: 3 });
+
+    expect(cienie.mapa).toBeGreaterThanOrEqual(1024);
+    expect(cienie.mapa).toBeLessThan(4096);
+    expect(cienie.miekkie).toBe(false);
   });
 
   it("nie przekracza gęstości pikseli ekranu", () => {

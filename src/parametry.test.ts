@@ -245,3 +245,25 @@ describe("Punkty widokowe w pliku parametrów", () => {
     expect(() => wczytajParametry(zlyCel)).toThrow("punktyWidokowe[1].cel");
   });
 });
+
+describe("Słońce w pliku parametrów", () => {
+  it("ustawia suwaki na start na dzień i godzinę z parametrów", () => {
+    const zDnia = structuredClone(plik) as Record<string, any>;
+    zDnia.slonce = { dzien: "06-21", godzina: "15:30" };
+
+    expect(wczytajParametry(zDnia).slonce).toEqual({ miesiac: 6, dzien: 21, minuty: 15 * 60 + 30 });
+  });
+
+  it("odrzuca dzień albo godzinę spoza kalendarza i zegara", () => {
+    for (const [dzien, godzina, sciezka] of [
+      ["02-30", "12:00", "slonce.dzien"],
+      ["6-21", "12:00", "slonce.dzien"],
+      ["06-21", "24:00", "slonce.godzina"],
+      ["06-21", "12:5", "slonce.godzina"],
+    ]) {
+      const zly = structuredClone(plik) as Record<string, any>;
+      zly.slonce = { dzien, godzina };
+      expect(() => wczytajParametry(zly)).toThrow(sciezka);
+    }
+  });
+});

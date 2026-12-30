@@ -6,6 +6,8 @@ export interface Jakosc {
   wygladzanie: boolean;
   /** Najwyższe filtrowanie anizotropowe tekstur; przycina się je jeszcze do możliwości karty graficznej. */
   anizotropia: number;
+  /** Cienie od słońca: bok mapy cieni w pikselach i czy krawędzie cieni są rozmyte (droższe). */
+  cienie: { mapa: number; miekkie: boolean };
 }
 
 /** Urządzenie: czy steruje się nim dotykiem (telefon, tablet) i gęstość pikseli ekranu. */
@@ -20,6 +22,7 @@ export function jakoscPoczatkowa({ dotyk, pikseleNaPunkt }: Urzadzenie): Jakosc 
     pikseleNaPunkt: Math.min(pikseleNaPunkt, dotyk ? 1.5 : 2),
     wygladzanie: !dotyk,
     anizotropia: dotyk ? 2 : 8,
+    cienie: dotyk ? { mapa: 2048, miekkie: false } : { mapa: 4096, miekkie: true },
   };
 }
 

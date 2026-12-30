@@ -51,6 +51,15 @@ Przykład: żeby przesunąć dom o 5 m na północ, zwiększ `posadowienie.polno
 
 Przykład: żeby droga skręcała do domu dalej od tarasu, przesuń przedostatni punkt `dojazd.przebieg`. Żeby skręty były łagodniejsze, zwiększ `dojazd.promienLuku`. Punkty łatwo odczytać z Geoportalu.
 
+### Słońce
+
+Suwaki dnia i godziny ustawiają prawdziwe położenie słońca nad Działką: szerokość i długość geograficzną liczy się z PL-1992 dla środka domu, godzina to czas urzędowy w Polsce (z czasem letnim), a położenie słońca to algorytm NOAA. Cienie rzucają dom, tarasy, drzewa, sąsiednie budynki i teren w kwadracie ok. 260 × 260 m wokół domu. Na telefonie mapa cieni jest mniejsza, a krawędzie cieni ostre.
+
+- `slonce.dzien`: dzień roku w zapisie `"MM-DD"`, na który suwak jest ustawiony na start.
+- `slonce.godzina`: godzina w zapisie `"GG:MM"`, na którą suwak jest ustawiony na start.
+
+Przykład: żeby strona otwierała się zimowym południem, ustaw `slonce.dzien` na `"12-21"`, a `slonce.godzina` na `"12:00"`.
+
 ## Dane Okolicy
 
 Teren (NMT z LiDAR), ortofotomapa, granica Działki i drzewa leżą jako statyczne pliki w [model/okolica/](model/okolica/). Strona nie łączy się z żadnym API. Pliki tworzy jednorazowo skrypt [scripts/pobierz-okolice.ts](scripts/pobierz-okolice.ts), który pobiera dane z GUGiK (ULDK, WCS NMT, WCS NMPT, WMS ortofotomapy).

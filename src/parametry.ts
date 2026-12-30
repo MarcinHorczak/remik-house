@@ -168,6 +168,8 @@ export interface Parametry {
    * (z wyrównaniem pod domem i tarasami), a patrzy na `cel` (bez niego na środek obrysu domu) `celNadZerem` m nad ±0,00 parteru.
    */
   punktyWidokowe: PunktWidokowyParametrow[];
+  /** Dzień (`miesiac` 1–12, `dzien` miesiąca) i godzina (`minuty` po północy, czas urzędowy w Polsce), na które ustawione są na start suwaki Słońca. */
+  slonce: { miesiac: number; dzien: number; minuty: number };
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -322,6 +324,7 @@ export function wczytajParametry(dane: unknown): Parametry {
       sciany: wczytajKolor(c, "budynkiWKolorze.sciany"),
     },
     punktyWidokowe: wczytajPunktyWidokowe(c),
+    slonce: wczytajSlonce(c),
     rynny: {
       srednica: c.liczba("rynny.srednica"),
       srednicaRury: c.liczba("rynny.srednicaRury"),
@@ -374,6 +377,24 @@ function wczytajPunktyWidokowe(c: Czytnik): PunktWidokowyParametrow[] {
     throw new Error("Parametr punktyWidokowe musi mieć co najmniej jeden Punkt widokowy (miejsce zdjęcia Działki)");
   }
   return punkty;
+}
+
+/** Dzień w zapisie "MM-DD" (w roku nieprzestępnym) i godzina w zapisie "GG:MM". */
+function wczytajSlonce(c: Czytnik): Parametry["slonce"] {
+  const dzien = c.napis("slonce.dzien");
+  const [, mm, dd] = /^(\d\d)-(\d\d)$/.exec(dzien) ?? [];
+  const [miesiac, dzienMiesiaca] = [Number(mm), Number(dd)];
+  // Rok 2027 jest nieprzestępny: 29 lutego nie przechodzi.
+  const data = new Date(Date.UTC(2027, miesiac - 1, dzienMiesiaca));
+  if (!mm || data.getUTCMonth() !== miesiac - 1 || data.getUTCDate() !== dzienMiesiaca) {
+    throw new Error(`Parametr slonce.dzien musi być dniem roku w zapisie "MM-DD", np. "06-21", a jest: ${JSON.stringify(dzien)}`);
+  }
+  const godzina = c.napis("slonce.godzina");
+  const [, gg, min] = /^(\d\d):(\d\d)$/.exec(godzina) ?? [];
+  if (!gg || Number(gg) > 23 || Number(min) > 59) {
+    throw new Error(`Parametr slonce.godzina musi być godziną w zapisie "GG:MM", np. "15:00", a jest: ${JSON.stringify(godzina)}`);
+  }
+  return { miesiac, dzien: dzienMiesiaca, minuty: Number(gg) * 60 + Number(min) };
 }
 
 function wczytajDrzewaPrzyLesie(c: Czytnik): Parametry["drzewaPrzyLesie"] {

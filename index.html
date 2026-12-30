@@ -15,6 +15,18 @@
       </div>
       <ol class="punkty-widokowe" aria-label="Punkty widokowe"></ol>
     </nav>
+    <form class="slonce" hidden aria-label="Słońce">
+      <label>
+        <span>Dzień</span>
+        <input type="range" name="dzien" min="1" max="365" value="172" />
+        <output name="opisDnia"></output>
+      </label>
+      <label>
+        <span>Godzina</span>
+        <input type="range" name="godzina" min="0" max="1425" step="15" value="900" />
+        <output name="opisGodziny"></output>
+      </label>
+    </form>
     <div class="podpis" data-tryb="orbita">
       <p class="mysz" data-tryb="orbita">Przeciągnij, aby obrócić · kółko, aby przybliżyć · prawy przycisk, aby przesunąć</p>
       <p class="dotyk" data-tryb="orbita">Przeciągnij palcem, aby obrócić · rozsuń dwa palce, aby przybliżyć · przeciągnij dwoma palcami, aby przesunąć</p>

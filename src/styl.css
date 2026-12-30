@@ -148,6 +148,58 @@ body {
   }
 }
 
+/* Suwaki Słońca w prawym górnym rogu; na telefonie pod rzędem Punktów widokowych. */
+.slonce {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: #1f2a33;
+  background: rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(31 42 51 / 0.2);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  box-sizing: border-box;
+}
+
+.slonce[hidden] {
+  display: none;
+}
+
+.slonce label {
+  display: grid;
+  grid-template-columns: 4.5em 1fr 6.5em;
+  align-items: center;
+  gap: 8px;
+}
+
+.slonce input {
+  width: 100%;
+  margin: 0;
+  min-height: 28px;
+  accent-color: #1f2a33;
+}
+
+.slonce output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .slonce {
+    top: 108px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
 .podpis .blad {
   display: block;
   margin-top: 8px;

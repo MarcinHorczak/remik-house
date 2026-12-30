@@ -29,6 +29,17 @@ import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
 import { celOrbity, celSterowania, SRODEK_DOMU, sterowanieWTrybie, type Tryb } from "./tryby";
 import { punktyWidokowe, type PunktWidokowy, type Ujecie } from "./widok";
+import {
+  czasUrzedowy,
+  dzienRoku,
+  geografia,
+  kierunekDoSlonca,
+  opisDnia,
+  opisGodziny,
+  oswietlenie,
+  polozenieSlonca,
+  type Geografia,
+} from "./slonce";
 import { materialyElementow, metryczneUV } from "./wyglad";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
@@ -37,6 +48,10 @@ const dotyk = window.matchMedia("(pointer: coarse)").matches;
 const jakosc = jakoscPoczatkowa({ dotyk, pikseleNaPunkt: window.devicePixelRatio });
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: jakosc.wygladzanie, powerPreference: "high-performance" });
 renderer.setPixelRatio(jakosc.pikseleNaPunkt);
+// Cienie rysuje się od nowa tylko po zmianie Słońca, bo scena poza kamerą jest nieruchoma.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = jakosc.cienie.miekkie ? THREE.PCFShadowMap : THREE.BasicShadowMap;
+renderer.shadowMap.autoUpdate = false;
 const anizotropia = Math.min(jakosc.anizotropia, renderer.capabilities.getMaxAnisotropy());
 const regulator = regulatorJakosci(jakosc.pikseleNaPunkt);
 
@@ -135,10 +150,55 @@ function pokazPunktyWidokowe() {
   nawigacja.hidden = false;
 }
 
-scena.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2));
+const niebo = new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2);
+scena.add(niebo);
+
+/**
+ * Słońce rzuca cienie w kwadracie o boku 2 × `zasieg` m wokół domu: Działka, las od południowego wschodu,
+ * stok od południowego zachodu i najbliższe domy. Światło stoi `odleglosc` m od domu w stronę słońca.
+ */
+const CIENIE = { zasieg: 130, odleglosc: 400 };
 const slonce = new THREE.DirectionalLight(0xffffff, 1.6);
-slonce.position.set(10, 20, 15);
-scena.add(slonce);
+slonce.castShadow = true;
+slonce.shadow.mapSize.set(jakosc.cienie.mapa, jakosc.cienie.mapa);
+Object.assign(slonce.shadow.camera, {
+  left: -CIENIE.zasieg,
+  right: CIENIE.zasieg,
+  top: CIENIE.zasieg,
+  bottom: -CIENIE.zasieg,
+  near: 1,
+  far: CIENIE.odleglosc + 2 * CIENIE.zasieg,
+});
+slonce.shadow.camera.updateProjectionMatrix();
+// Przesunięcia chronią teren i ściany przed paskami własnego cienia; normalBias w metrach, ok. jednego piksela mapy.
+slonce.shadow.bias = -0.0004;
+slonce.shadow.normalBias = (2 * CIENIE.zasieg) / jakosc.cienie.mapa;
+slonce.shadow.radius = 2;
+scena.add(slonce, slonce.target);
+
+const formularzSlonca = document.querySelector<HTMLFormElement>(".slonce")!;
+const suwakDnia = formularzSlonca.elements.namedItem("dzien") as HTMLInputElement;
+const suwakGodziny = formularzSlonca.elements.namedItem("godzina") as HTMLInputElement;
+const opisDniaSuwaka = formularzSlonca.elements.namedItem("opisDnia") as HTMLOutputElement;
+const opisGodzinySuwaka = formularzSlonca.elements.namedItem("opisGodziny") as HTMLOutputElement;
+/** Rok suwaka dnia: bieżący, żeby daty i zmiana czasu zgadzały się z kalendarzem oglądającego. */
+const ROK = new Date().getFullYear();
+suwakDnia.max = String(dzienRoku(ROK, 12, 31));
+
+/** Ustawia słońce, światło nieba i tło według suwaków dnia i godziny dla Działki w miejscu `geo`, z domem obróconym o `obrot`. */
+function ustawSlonce(geo: Geografia, obrot: number) {
+  const [dzien, minuty] = [Number(suwakDnia.value), Number(suwakGodziny.value)];
+  opisDniaSuwaka.value = opisDnia(ROK, dzien);
+  opisGodzinySuwaka.value = opisGodziny(minuty);
+  const polozenie = polozenieSlonca(czasUrzedowy(ROK, dzien, minuty), geo);
+  const swiatlo = oswietlenie(polozenie.wysokosc);
+  slonce.position.set(...kierunekDoSlonca(polozenie, geo.zbieznosc, obrot)).multiplyScalar(CIENIE.odleglosc);
+  slonce.intensity = swiatlo.slonce;
+  slonce.color.setRGB(...swiatlo.kolorSlonca);
+  niebo.intensity = swiatlo.niebo;
+  (scena.background as THREE.Color).setRGB(...swiatlo.tlo, THREE.SRGBColorSpace);
+  renderer.shadowMap.needsUpdate = true;
+}
 
 /** Materiał każdego elementu domu; ustawiany z parametrów przed budową Modelu. */
 let material: Record<ElementDomu, THREE.Material>;
@@ -373,6 +433,20 @@ try {
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
+  // Cienie rzuca i przyjmuje wszystko poza pasem granicy Działki, który jest tylko oznaczeniem.
+  scena.traverse((obiekt) => {
+    if (obiekt instanceof THREE.Mesh && !(obiekt.material instanceof THREE.MeshBasicMaterial)) {
+      obiekt.castShadow = obiekt.receiveShadow = true;
+    }
+  });
+  // Suwaki Słońca startują od dnia i godziny z parametrów; położenie geograficzne to środek domu.
+  const geo = geografia(d.doSwiata([0, 0]));
+  const { obrot } = parametry.posadowienie;
+  suwakDnia.value = String(dzienRoku(ROK, parametry.slonce.miesiac, parametry.slonce.dzien));
+  suwakGodziny.value = String(parametry.slonce.minuty);
+  formularzSlonca.addEventListener("input", () => ustawSlonce(geo, obrot));
+  ustawSlonce(geo, obrot);
+  formularzSlonca.hidden = false;
   modelGotowy = true;
   canvas.classList.remove("wczytywanie");
 } catch (blad) {

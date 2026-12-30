@@ -261,6 +261,7 @@
     { "nazwa": "Z ul. Długiej", "miejsce": [516189.9, 256169.7], "nadTerenem": 1.65, "celNadZerem": 3 },
     { "nazwa": "Z tarasu", "miejsce": [516146.4, 256135.1], "nadTerenem": 1.95, "cel": [516129.3, 256110.7], "celNadZerem": 4 }
   ],
+  "slonce": { "dzien": "06-21", "godzina": "15:00" },
   "rynny": {
     "srednica": 0.125,
     "srednicaRury": 0.08,
