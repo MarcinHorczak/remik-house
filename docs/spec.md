@@ -59,7 +59,8 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
   - Główna część to czworokąt ok. 35 × 65 m. Dłuższa oś biegnie z południowego zachodu na północny wschód (ok. 35°).
   - Od północnego wschodu odchodzi wąski klin Działki: ok. 6 m szerokości przy głównej części i ok. 36 m długości. Dochodzi do ul. Długiej.
 - Sąsiedztwo:
-  - od południowego zachodu działka 1472 ze stromym, zalesionym stokiem (do ok. 259,7 m n.p.m.);
+  - od południowego zachodu działka 1472 ze stromym stokiem (do ok. 259,7 m n.p.m.), na którym rośnie tylko kilka niskich drzew;
+  - od południowego wschodu i od południa wysoki las (głównie modrzewie, ok. 17 m), tuż za granicą południowo-wschodnią;
   - od północnego zachodu domy sąsiadów.
 - Teren według NMT z GUGiK:
   - narożnik południowy: ok. 252,9 m n.p.m.;
@@ -70,7 +71,7 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
   - Działka opada równomiernie z południa na północ, o ok. 8–9 m na długości (ok. 13%). Nie ma na niej płaskiej części.
 - Dom stoi w północno-wschodniej połowie głównej części Działki, blisko klina dojazdowego, przesunięty o 5 m w stronę ul. Słowików (na północny zachód, wzdłuż kalenicy). Szczyt zachodni stoi ok. 12 m od północno-zachodniej granicy Działki.
 - Kalenica biegnie równolegle do granic Działki (ok. 125°/305°). Taras jest od południowego zachodu.
-- Zalesiony stok na sąsiedniej działce od południowego zachodu jest widoczny za domem, razem z prawdziwymi drzewami.
+- Las od południowego wschodu i stok sąsiedniej działki od południowego zachodu są widoczne za domem, razem z prawdziwymi drzewami.
 - Na Działce:
   - drzewa w obrysie domu i tarasów, z buforem 2 m, są usunięte;
   - drzewa w pasie 15 m wzdłuż granicy z lasem (południowo-wschodniej) są usunięte, a sam las za granicą zostaje;
