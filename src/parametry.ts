@@ -19,6 +19,112 @@ export interface Otwor {
   szerokosc: number;
   parapet: number;
   wysokosc: number;
+  /** Część otworu, przez którą przechodzi się w Spacerze; bez niej otwór jest zamknięty. */
+  przejscie?: Przejscie;
+}
+
+/** Strona świata jak na Rzucie (północ u góry). */
+export type StronaSwiata = "polnoc" | "poludnie" | "wschod" | "zachod";
+const STRONY_SWIATA: readonly StronaSwiata[] = ["polnoc", "poludnie", "wschod", "zachod"];
+
+/** Otwarte skrzydło drzwi: `zawias` to koniec otworu przy zawiasach, `otwieraDo` to strona ściany, w którą skrzydło się otwiera. */
+export interface Skrzydlo {
+  zawias: StronaSwiata;
+  otwieraDo: StronaSwiata;
+}
+
+/**
+ * Przejście przez otwór w ścianie zewnętrznej: `srodek` i `szerokosc` liczy się jak w otworze. Ze `skrzydlo` przejście
+ * zamyka otwarte skrzydło, a bez niego to przesunięta tafla (np. drzwi przesuwne).
+ */
+export interface Przejscie {
+  srodek: number;
+  szerokosc: number;
+  skrzydlo?: Skrzydlo;
+}
+
+/** Punkt na Rzucie: [u, v] w metrach, u od lica zewnętrznego ściany zachodniej na wschód, v od lica ściany północnej na południe. */
+export type PunktRzutuParteru = [u: number, v: number];
+
+/** Ściana działowa od ±0,00 do stropu: oś od `od` do `do`, pozioma albo pionowa na Rzucie. */
+export interface ScianaDzialowa {
+  nazwa: string;
+  od: PunktRzutuParteru;
+  do: PunktRzutuParteru;
+  grubosc: number;
+}
+
+/** Drzwi w ścianie działowej `sciana`: `srodek` to u albo v środka drzwi na Rzucie, wzdłuż ściany. Bez `skrzydlo` to samo przejście. */
+export interface DrzwiWewnetrzne {
+  nazwa: string;
+  sciana: string;
+  srodek: number;
+  szerokosc: number;
+  wysokosc: number;
+  skrzydlo?: Skrzydlo;
+}
+
+/**
+ * Schody dwubiegowe zabiegowe na poddasze w prostokącie od `od` do `do` na Rzucie: bieg wschodni zaczyna się od północy
+ * i prowadzi na południe, cztery stopnie zabiegowe zawracają przy ścianie południowej, a bieg zachodni prowadzi
+ * na północ, na strop. Każdy bieg ma `stopnieWBiegu` stopni.
+ */
+export interface SchodyParteru {
+  od: PunktRzutuParteru;
+  do: PunktRzutuParteru;
+  stopnieWBiegu: number;
+}
+
+export type RodzajMebla =
+  | "szafa"
+  | "szafka"
+  | "stolik"
+  | "zabudowa"
+  | "lodowka"
+  | "lozko"
+  | "sofa"
+  | "fotel"
+  | "stol"
+  | "krzeslo"
+  | "hoker"
+  | "kominek"
+  | "piec"
+  | "prysznic"
+  | "wc"
+  | "umywalka"
+  | "pralka"
+  | "kociol";
+const RODZAJE_MEBLI: readonly RodzajMebla[] = [
+  "szafa",
+  "szafka",
+  "stolik",
+  "zabudowa",
+  "lodowka",
+  "lozko",
+  "sofa",
+  "fotel",
+  "stol",
+  "krzeslo",
+  "hoker",
+  "kominek",
+  "piec",
+  "prysznic",
+  "wc",
+  "umywalka",
+  "pralka",
+  "kociol",
+];
+/** Meble, które mają oparcie, wezgłowie albo zbiornik po stronie `tyl`. */
+export const MEBLE_Z_TYLEM: readonly RodzajMebla[] = ["lozko", "sofa", "fotel", "krzeslo", "wc"];
+
+/** Uproszczony mebel w prostokącie od `od` do `do` na Rzucie; `wysokosc` zmienia domyślną wysokość mebla danego rodzaju. */
+export interface Mebel {
+  nazwa: string;
+  rodzaj: RodzajMebla;
+  od: PunktRzutuParteru;
+  do: PunktRzutuParteru;
+  tyl?: StronaSwiata;
+  wysokosc?: number;
 }
 
 /** Połać dachu według strony świata, w którą jest zwrócona. */
@@ -98,7 +204,11 @@ export type ElementDomu =
   | "slupy"
   | "dachTarasu"
   | "cokol"
-  | "dojazd";
+  | "dojazd"
+  | "podloga"
+  | "meble"
+  | "tapicerka"
+  | "ceramika";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -114,6 +224,10 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "dachTarasu",
   "cokol",
   "dojazd",
+  "podloga",
+  "meble",
+  "tapicerka",
+  "ceramika",
 ];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
@@ -134,8 +248,19 @@ export interface Parametry {
   };
   obrys: { dlugosc: number; szerokosc: number };
   sciany: { grubosc: number };
-  /** `nadTerenem`: ±0,00 parteru nad wyrównanym terenem pod domem i tarasami. */
-  parter: { wysokoscWSwietle: number; nadTerenem: number };
+  /**
+   * `nadTerenem`: ±0,00 parteru nad wyrównanym terenem pod domem i tarasami. Wnętrza z Rzutu parteru: ściany działowe,
+   * drzwi w nich, schody i meble. `przedWejsciem` to podest ze stopniami przed otworem `otwor` na wysokości ±0,00.
+   */
+  parter: {
+    wysokoscWSwietle: number;
+    nadTerenem: number;
+    przedWejsciem: { otwor: string; szerokosc: number; glebokosc: number };
+    scianyDzialowe: ScianaDzialowa[];
+    drzwi: DrzwiWewnetrzne[];
+    schody: SchodyParteru;
+    meble: Mebel[];
+  };
   strop: { grubosc: number };
   scianaKolankowa: { wysokosc: number };
   dach: { kat: number; grubosc: number };
@@ -273,7 +398,7 @@ export function wczytajParametry(dane: unknown): Parametry {
     },
     obrys: { dlugosc: c.liczba("obrys.dlugosc"), szerokosc: c.liczba("obrys.szerokosc") },
     sciany: { grubosc: c.liczba("sciany.grubosc") },
-    parter: { wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"), nadTerenem: c.liczba("parter.nadTerenem", "nieujemna") },
+    parter: wczytajParter(c),
     strop: { grubosc: c.liczba("strop.grubosc") },
     scianaKolankowa: { wysokosc: c.liczba("scianaKolankowa.wysokosc") },
     dach: { kat, grubosc: c.liczba("dach.grubosc") },
@@ -293,6 +418,7 @@ export function wczytajParametry(dane: unknown): Parametry {
         szerokosc: c.liczba(`${s}.szerokosc`, "dodatnia", opis),
         parapet: c.liczba(`${s}.parapet`, "nieujemna", opis),
         wysokosc: c.liczba(`${s}.wysokosc`, "dodatnia", opis),
+        ...(c.wartosc(`${s}.przejscie`) === undefined ? {} : { przejscie: wczytajPrzejscie(c, `${s}.przejscie`, opis) }),
       };
     }),
     oknaDachowe: c.lista("oknaDachowe", (s) => {
@@ -357,6 +483,82 @@ function wczytajLamana(c: Czytnik, sciezka: string): [number, number][] {
     throw new Error(`Parametr ${sciezka} musi mieć co najmniej 2 punkty, a ma: ${lamana.length}`);
   }
   return lamana;
+}
+
+/** Skrzydło drzwi w ścianie biegnącej wzdłuż `wzdluz`: zawias na jednym z końców, otwiera się w poprzek ściany. */
+function wczytajSkrzydlo(c: Czytnik, sciezka: string, wzdluz: "x" | "z", opis = ""): Skrzydlo {
+  const [wzdluzSciany, wPoprzek]: StronaSwiata[][] =
+    wzdluz === "x" ? [["zachod", "wschod"], ["polnoc", "poludnie"]] : [["polnoc", "poludnie"], ["zachod", "wschod"]];
+  return {
+    zawias: c.jeden(`${sciezka}.zawias`, wzdluzSciany!, opis),
+    otwieraDo: c.jeden(`${sciezka}.otwieraDo`, wPoprzek!, opis),
+  };
+}
+
+function wczytajPrzejscie(c: Czytnik, s: string, opis: string): Przejscie {
+  const sciana = c.jeden(`${s.slice(0, s.lastIndexOf("."))}.sciana`, SCIANY);
+  const wzdluz = sciana === "polnocna" || sciana === "poludniowa" ? "x" : "z";
+  const przejscie: Przejscie = { srodek: c.liczba(`${s}.srodek`, "dodatnia", opis), szerokosc: c.liczba(`${s}.szerokosc`, "dodatnia", opis) };
+  if (c.wartosc(`${s}.skrzydlo`) !== undefined) przejscie.skrzydlo = wczytajSkrzydlo(c, `${s}.skrzydlo`, wzdluz, opis);
+  return przejscie;
+}
+
+function wczytajParter(c: Czytnik): Parametry["parter"] {
+  const scianyDzialowe = c.lista("parter.scianyDzialowe", (s): ScianaDzialowa => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const sciana = { nazwa, od: wczytajPunkt(c, `${s}.od`), do: wczytajPunkt(c, `${s}.do`), grubosc: c.liczba(`${s}.grubosc`, "dodatnia", ` (${nazwa})`) };
+    const [pozioma, pionowa] = [sciana.od[1] === sciana.do[1], sciana.od[0] === sciana.do[0]];
+    if (pozioma === pionowa) {
+      throw new Error(`Parametr ${s} (${nazwa}) musi być odcinkiem poziomym albo pionowym na Rzucie o niezerowej długości.`);
+    }
+    return sciana;
+  });
+  const drzwi = c.lista("parter.drzwi", (s): DrzwiWewnetrzne => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const opis = ` (${nazwa})`;
+    const sciana = c.jeden(`${s}.sciana`, scianyDzialowe.map((sd) => sd.nazwa), opis);
+    const sd = scianyDzialowe.find((d) => d.nazwa === sciana)!;
+    const d: DrzwiWewnetrzne = {
+      nazwa,
+      sciana,
+      srodek: c.liczba(`${s}.srodek`, "dodatnia", opis),
+      szerokosc: c.liczba(`${s}.szerokosc`, "dodatnia", opis),
+      wysokosc: c.liczba(`${s}.wysokosc`, "dodatnia", opis),
+    };
+    if (c.wartosc(`${s}.skrzydlo`) !== undefined) {
+      d.skrzydlo = wczytajSkrzydlo(c, `${s}.skrzydlo`, sd.od[1] === sd.do[1] ? "x" : "z", opis);
+    }
+    return d;
+  });
+  const schodyStopnie = c.liczba("parter.schody.stopnieWBiegu");
+  if (!Number.isInteger(schodyStopnie)) {
+    throw new Error(`Parametr parter.schody.stopnieWBiegu musi być liczbą całkowitą, a jest: ${schodyStopnie}`);
+  }
+  const meble = c.lista("parter.meble", (s): Mebel => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const opis = ` (${nazwa})`;
+    const rodzaj = c.jeden(`${s}.rodzaj`, RODZAJE_MEBLI, opis);
+    const mebel: Mebel = { nazwa, rodzaj, od: wczytajPunkt(c, `${s}.od`), do: wczytajPunkt(c, `${s}.do`) };
+    if (mebel.od[0] >= mebel.do[0] || mebel.od[1] >= mebel.do[1]) {
+      throw new Error(`Parametr ${s}${opis} musi mieć \`od\` na północny zachód od \`do\`.`);
+    }
+    if (MEBLE_Z_TYLEM.includes(rodzaj) || c.wartosc(`${s}.tyl`) !== undefined) mebel.tyl = c.jeden(`${s}.tyl`, STRONY_SWIATA, opis);
+    if (c.wartosc(`${s}.wysokosc`) !== undefined) mebel.wysokosc = c.liczba(`${s}.wysokosc`, "dodatnia", opis);
+    return mebel;
+  });
+  return {
+    wysokoscWSwietle: c.liczba("parter.wysokoscWSwietle"),
+    nadTerenem: c.liczba("parter.nadTerenem", "nieujemna"),
+    przedWejsciem: {
+      otwor: c.jeden("parter.przedWejsciem.otwor", c.lista("otwory", (s) => c.napis(`${s}.nazwa`))),
+      szerokosc: c.liczba("parter.przedWejsciem.szerokosc"),
+      glebokosc: c.liczba("parter.przedWejsciem.glebokosc"),
+    },
+    scianyDzialowe,
+    drzwi,
+    schody: { od: wczytajPunkt(c, "parter.schody.od"), do: wczytajPunkt(c, "parter.schody.do"), stopnieWBiegu: schodyStopnie },
+    meble,
+  };
 }
 
 function wczytajWidokStartowy(c: Czytnik): WidokStartowyParametrow {

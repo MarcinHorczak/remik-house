@@ -1,4 +1,4 @@
-import type { Otwor, Parametry, RodzajOtworu, Sciana } from "./parametry";
+import type { Otwor, Parametry, RodzajOtworu, Sciana, Skrzydlo } from "./parametry";
 import { tarasy, type Taras } from "./tarasy";
 
 /** Punkt przekroju poprzecznego: [z, y] w metrach; y = 0 to ±0,00 parteru. */
@@ -49,6 +49,8 @@ export interface OtworBryly {
   prostokat: Prostokat;
   /** Środek otworu na licu zewnętrznym ściany, w świecie. */
   srodek: Punkt3;
+  /** Przejście w Spacerze: zakres u na ścianie i skrzydło, jeśli przejście zamyka otwarte skrzydło. */
+  przejscie?: { zakres: [u0: number, u1: number]; skrzydlo?: Skrzydlo };
 }
 
 export interface OknoDachoweBryly {
@@ -173,6 +175,7 @@ export function bryla(p: Parametry): Bryla {
     zachodnia: szczytowa([-dlugosc / 2 + t, 0, -pol], t),
   };
 
+  sprawdzZachodzenie(p.otwory);
   const otwory = p.otwory.map((o): OtworBryly => {
     const s = sciany[o.sciana];
     const prostokat: Prostokat = {
@@ -181,6 +184,18 @@ export function bryla(p: Parametry): Bryla {
     };
     sprawdzMiejsce(o, prostokat, s, o.sciana === "wschodnia" || o.sciana === "zachodnia" ? spodDachuWSzczycie : () => wierzchSciany);
     s.otwory.push(prostokat);
+
+    let przejscie: OtworBryly["przejscie"];
+    if (o.przejscie) {
+      const zakres: [number, number] = [
+        zaokraglij(o.przejscie.srodek - o.przejscie.szerokosc / 2),
+        zaokraglij(o.przejscie.srodek + o.przejscie.szerokosc / 2),
+      ];
+      if (zakres[0] < prostokat.od[0] - EPS || zakres[1] > prostokat.do[0] + EPS || o.parapet > EPS) {
+        throw new Error(`Przejście otworu „${o.nazwa}” musi leżeć w otworze sięgającym podłogi (${prostokat.od[0]}–${prostokat.do[0]} m).`);
+      }
+      przejscie = o.przejscie.skrzydlo ? { zakres, skrzydlo: o.przejscie.skrzydlo } : { zakres };
+    }
 
     const u = o.srodek;
     const w = s.licoZewnetrzne;
@@ -191,6 +206,7 @@ export function bryla(p: Parametry): Bryla {
       rodzaj: o.rodzaj,
       sciana: o.sciana,
       prostokat,
+      ...(przejscie ? { przejscie } : {}),
       srodek: [
         zaokraglij(s.poczatek[0] + u * kx - w * kz),
         zaokraglij(o.parapet + o.wysokosc / 2),
@@ -198,7 +214,6 @@ export function bryla(p: Parametry): Bryla {
       ],
     };
   });
-  sprawdzZachodzenie(p.otwory);
 
   const okladziny = okladzinyBryly(p, otwory, wierzchSciany, szczyt);
 

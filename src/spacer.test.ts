@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
 import { wczytajParametry } from "./parametry";
-import { kierunekRuchu, krok, obrocWzrok, opisDomu, stopyNaStart, swiatSpaceru, wychylenieJoysticka, wzrokNaCel, type Stopy } from "./spacer";
+import { kierunekRuchu, krok, obrocWzrok, opisDomu, stopyNaStart, swiatSpaceru, wychylenieJoysticka, WYSOKOSC_OCZU, wzrokNaCel, type Stopy } from "./spacer";
 
 const plaski = () => -0.3;
 
@@ -102,14 +102,14 @@ describe("Spacer wokół domu z parametrów", () => {
     return stopy;
   };
 
-  it("schodkami tarasu południowego wchodzi się na podest, ale nie dalej, do domu", () => {
+  it("schodkami tarasu południowego wchodzi się na podest", () => {
     const najnizszy = taras("poludniowy").stopnie.at(-1)!;
     const x = (najnizszy.od[0] + najnizszy.do[0]) / 2;
 
-    const stopy = idz({ x, y: teren, z: najnizszy.do[2] + 1 }, 100, [0, -0.1]);
+    const stopy = idz({ x, y: teren, z: najnizszy.do[2] + 1 }, 20, [0, -0.1]);
 
     expect(stopy.y).toBeCloseTo(teren + p.tarasy.wysokoscPodestu);
-    expect(stopy.z).toBeGreaterThan(p.obrys.szerokosc / 2);
+    expect(stopy.z).toBeLessThan(najnizszy.od[2]);
   });
 
   it("obok schodków nie wchodzi się na taras południowy", () => {
@@ -124,10 +124,10 @@ describe("Spacer wokół domu z parametrów", () => {
     const najnizszy = taras("wschodni").stopnie.at(-1)!;
     const z = (najnizszy.od[2] + najnizszy.do[2]) / 2;
 
-    const naPodescie = idz({ x: najnizszy.do[0] + 1, y: teren, z }, 100, [-0.1, 0]);
+    const naPodescie = idz({ x: najnizszy.do[0] + 1, y: teren, z }, 20, [-0.1, 0]);
 
     expect(naPodescie.y).toBeCloseTo(teren + p.tarasy.wysokoscPodestu);
-    expect(naPodescie.x).toBeGreaterThan(p.obrys.dlugosc / 2);
+    expect(naPodescie.x).toBeLessThan(taras("wschodni").podest.do[0]);
     const slup = taras("wschodni").zadaszenie!.slupy[0]!;
     const przySlupie = idz(
       { x: (slup.od[0] + slup.do[0]) / 2, y: teren + p.tarasy.wysokoscPodestu, z: slup.od[2] - 1 },
@@ -138,11 +138,61 @@ describe("Spacer wokół domu z parametrów", () => {
   });
 
   it("dookoła domu da się obejść, ale nie wejść do środka przez ścianę", () => {
-    const przyPolnocnej = idz({ x: 0, y: teren, z: -p.obrys.szerokosc / 2 - 2 }, 50, [0, 0.1]);
+    // Pod oknem łazienki.
+    const przyPolnocnej = idz({ x: -2.5, y: teren, z: -p.obrys.szerokosc / 2 - 2 }, 50, [0, 0.1]);
 
     expect(przyPolnocnej.z).toBeLessThan(-p.obrys.szerokosc / 2);
     const przyZachodniej = idz({ x: -p.obrys.dlugosc / 2 - 2, y: teren, z: 0 }, 50, [0.1, 0]);
     expect(przyZachodniej.x).toBeLessThan(-p.obrys.dlugosc / 2);
+  });
+});
+
+describe("Spacer po parterze", () => {
+  const p = wczytajParametry(plik);
+  const b = bryla(p);
+  const teren = -p.parter.nadTerenem;
+  const swiat = swiatSpaceru({ teren: () => teren, ...opisDomu(p, b) });
+  // Punkt z Rzutu: u od lica ściany zachodniej, v od lica ściany północnej.
+  const naRzucie = (u: number, v: number, y: number): Stopy => ({ x: u - p.obrys.dlugosc / 2, y, z: v - p.obrys.szerokosc / 2 });
+  const v = (stopy: Stopy) => stopy.z + p.obrys.szerokosc / 2;
+  const idz = (stopy: Stopy, kroki: number, ruch: [number, number]) => {
+    for (let i = 0; i < kroki; i++) stopy = krok(swiat, stopy, ruch);
+    return stopy;
+  };
+
+  it("drzwiami wejściowymi wchodzi się po schodku z terenu do wiatrołapu", () => {
+    const wWiatrolapie = idz(naRzucie(5.7, -3, teren), 45, [0, 0.1]);
+
+    expect(v(wWiatrolapie)).toBeGreaterThan(p.sciany.grubosc + 0.3);
+    expect(wWiatrolapie.y).toBeCloseTo(0);
+  });
+
+  it("drzwiami tarasowymi wchodzi się z tarasu południowego do salonu", () => {
+    const wSalonie = idz(naRzucie(6.025, 9, 0), 40, [0, -0.1]);
+
+    expect(v(wSalonie)).toBeLessThan(p.obrys.szerokosc - p.sciany.grubosc - 0.5);
+    expect(wSalonie.y).toBeCloseTo(0);
+  });
+
+  it("przez drzwi kotłowni się nie wchodzi, bo nie mają przejścia", () => {
+    expect(v(idz(naRzucie(1.45, -2, teren), 40, [0, 0.1]))).toBeLessThan(0);
+  });
+
+  it("ściana działowa zatrzymuje, a drzwiami wchodzi się do łazienki", () => {
+    expect(v(idz(naRzucie(4.4, 3.6, 0), 20, [0, -0.1]))).toBeGreaterThan(2.745);
+    expect(v(idz(naRzucie(3.62, 3.6, 0), 20, [0, -0.1]))).toBeLessThan(2.4);
+  });
+
+  it("schodami wchodzi się w górę, aż strop nad głową nie pozwala iść dalej", () => {
+    const naSchodach = idz(naRzucie(4.36, 3.6, 0), 60, [0, 0.1]);
+
+    expect(naSchodach.y).toBeGreaterThan(0.4);
+    expect(naSchodach.y + WYSOKOSC_OCZU).toBeLessThan(p.parter.wysokoscWSwietle - 0.15);
+  });
+
+  it("w meble się nie wchodzi", () => {
+    // Od zachodu na sofę w salonie.
+    expect(idz(naRzucie(6.5, 6.6, 0), 30, [0.1, 0]).x + p.obrys.dlugosc / 2).toBeLessThan(7.55);
   });
 });
 
@@ -214,8 +264,9 @@ describe("wejście w Spacer i granica Okolicy", () => {
     expect(stopy?.y).toBeCloseTo(teren + p.tarasy.wysokoscPodestu);
   });
 
-  it("w domu i poza Okolicą nie da się zacząć Spaceru", () => {
-    expect(stopyNaStart(swiat, 0, 0)).toBeNull();
+  it("w ścianie i poza Okolicą nie da się zacząć Spaceru, a w salonie staje się na podłodze", () => {
+    expect(stopyNaStart(swiat, 0, -p.obrys.szerokosc / 2 + 0.1)).toBeNull();
+    expect(stopyNaStart(swiat, 0, 0)).toEqual({ x: 0, y: 0, z: 0 });
     expect(stopyNaStart(swiat, 150, 0)).toBeNull();
     expect(stopyNaStart(swiat, 20, 20)).toEqual({ x: 20, y: teren, z: 20 });
   });

@@ -12,7 +12,21 @@ Model powstaje z jednego pliku parametrów: [model/parametry.json](model/paramet
 - `oknaDachowe`: `polac` to `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego, a `odSciany` to odległość środka okna w poziomie od lica ściany pod okapem. `dlugosc` mierzy się wzdłuż spadku dachu.
 - `komin`: `srodek` liczy się od narożnika zachodniego, a `odScianyPolnocnej` od lica ściany północnej.
 
+- `przejscie` (opcjonalne): część otworu sięgającego podłogi, przez którą wchodzi się Spacerem. `srodek` i `szerokosc` liczy się jak w otworze. Ze `skrzydlo` przejście zamyka skrzydło otwarte o 90°: `zawias` to koniec otworu przy zawiasach, a `otwieraDo` to strona ściany, w którą się otwiera (`polnoc`, `poludnie`, `wschod`, `zachod`). Bez `skrzydlo` to drzwi przesuwne, których tafla stoi za częścią stałą. Otwór bez `przejscie` jest zamknięty. Gdy przesuwasz otwór z przejściem, przesuń też jego `przejscie.srodek`.
+
 Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srodek` o `0.5`. Gdy otwór nie mieści się w ścianie albo zachodzi na inny otwór, strona i testy pokażą błąd z jego nazwą.
+
+### Wnętrza parteru
+
+Położenia na Rzucie parteru zapisuje się jako `[u, v]`: `u` to odległość od lica zewnętrznego ściany zachodniej na wschód, a `v` od lica ściany północnej na południe, w metrach.
+
+- `parter.scianyDzialowe`: ściana od ±0,00 do stropu wzdłuż osi od `od` do `do` (pozioma albo pionowa na Rzucie), grubości `grubosc`.
+- `parter.drzwi`: drzwi w ścianie działowej `sciana` (jej `nazwa`). `srodek` to `u` środka drzwi w ścianie poziomej albo `v` w pionowej. `skrzydlo` jak w `przejscie` otworu; bez niego to samo przejście z ościeżnicą.
+- `parter.schody`: schody dwubiegowe zabiegowe w prostokącie od `od` do `do`. Bieg wschodni zaczyna się od północy i prowadzi na południe, cztery stopnie zabiegowe zawracają przy ścianie południowej, a bieg zachodni prowadzi na północ, na strop. Każdy bieg ma `stopnieWBiegu` stopni, a podniesienia są równe. Do czasu wnętrz poddasza schody kończą się na stropie.
+- `parter.meble`: uproszczony mebel w prostokącie od `od` (narożnik północno-zachodni) do `do`. `rodzaj`: `szafa`, `szafka`, `stolik`, `zabudowa`, `lodowka`, `lozko`, `sofa`, `fotel`, `stol`, `krzeslo`, `hoker`, `kominek`, `piec`, `prysznic`, `wc`, `umywalka`, `pralka` albo `kociol`. Łóżko, sofa, fotel, krzesło i WC potrzebują `tyl`: strony wezgłowia, oparcia albo zbiornika. `wysokosc` zmienia domyślną wysokość.
+- `parter.przedWejsciem`: podest na wysokości ±0,00 przed otworem `otwor` (z przejściem), `szerokosc` wzdłuż ściany i `glebokosc` od jej lica, ze stopniami jak przy tarasach.
+
+Przykład: żeby przesunąć sofę o 30 cm na wschód, zwiększ o `0.3` oba `u` jej `od` i `do`. Gdy ściana, drzwi albo mebel wyjdą poza wnętrze domu, strona i testy pokażą błąd z nazwą.
 
 ### Tarasy
 
@@ -27,7 +41,7 @@ Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy k
 ### Materiały, okładzina i rynny
 
 - `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska` (okładzina bez łączeń), `deskaTarasowa` (z łączeniami czołowymi), `drewno`, `cegla`, `szklo` albo `kruszywo`. Przy `rabek`, `deska`, `deskaTarasowa` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły. Deski tarasów biegną równolegle do ściany, przy której leży taras.
-- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`, `dojazd`).
+- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`, `dojazd`, `podloga`, `meble`, `tapicerka`, `ceramika`). Szyby są przezroczyste: przez okna widać wnętrza z zewnątrz i Okolicę z wnętrz.
 - `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego w trójkącie szczytu zachodniego od `szczytZachodniOd` m nad ±0,00, a na szczycie wschodnim od dachu tarasu w górę.
 - `rynny.rurySpustowe`: rury przy ścianie `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego.
 
@@ -62,7 +76,7 @@ Przykład: żeby strona otwierała się zimowym południem, ustaw `slonce.dzien`
 
 ### Spacer
 
-W Spacerze chodzi się po Działce i Okolicy z oczami 1,65 m nad terenem albo nad podestem. Nie da się przejść przez dom, słupy zadaszenia tarasu ani sąsiednie budynki, a na podesty tarasów wchodzi się tylko po schodkach (stopnie do 20 cm). Spacer zaczyna się w miejscu zdjęcia Działki, a z Punktów widokowych w wybranym punkcie. Dlatego w pierwszym Punkcie widokowym musi dać się stanąć; jeśli się nie da, strona pokaże błąd. Na komputerze chodzi się klawiszami W, S, A, D albo strzałkami (z Shift szybciej) i rozgląda przeciągnięciem myszy. Na telefonie chodzi się wirtualnym joystickiem, a rozgląda przeciągnięciem palca.
+W Spacerze chodzi się po Działce, Okolicy i parterze z oczami 1,65 m nad terenem, podestem albo podłogą. Nie da się przejść przez ściany, zamknięte okna i drzwi, meble, słupy zadaszenia tarasu ani sąsiednie budynki. Na podesty tarasów i przed wejściem wchodzi się tylko po stopniach (do 20 cm), a do domu przez otwory z `przejscie`: wejście i drzwi tarasowe. Schodami wchodzi się tylko tak wysoko, żeby nad stopami zostało co najmniej 1,9 m do stropu. Spacer zaczyna się w Widoku startowym, więc musi dać się w nim stanąć; jeśli się nie da, strona pokaże błąd. Na komputerze chodzi się klawiszami W, S, A, D albo strzałkami (z Shift szybciej) i rozgląda przeciągnięciem myszy. Na telefonie chodzi się wirtualnym joystickiem, a rozgląda przeciągnięciem palca.
 
 ## Dane Okolicy
 

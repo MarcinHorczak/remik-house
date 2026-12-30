@@ -25,6 +25,7 @@ import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
+import { parter, type Parter, type StopienSchodow } from "./parter";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
 import { celOrbity, SRODEK_DOMU, STEROWANIE_ORBITY, type Tryb } from "./tryby";
@@ -399,7 +400,21 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): T
     const [u0, v0] = o.prostokat.od;
     const [u1, v1] = o.prostokat.do;
     const wypelnienie = o.rodzaj === "drzwi" ? material.stolarka : material.szyby;
-    grupa.add(prostopadloscian([u0, v0, w - 0.01], [u1, v1, w + 0.01], wypelnienie));
+    // Przejście zostaje puste: skrzydło jest otwarte (rysuje je parter), a tafla przesuwna stoi za częścią stałą.
+    const [p0, p1] = o.przejscie?.zakres ?? [u1, u1];
+    const czesciStale = ([[u0, p0], [p1, u1]] as const).filter(([a, b]) => b - a > 1e-6);
+    for (const [a, b] of czesciStale) {
+      grupa.add(prostopadloscian([a, v0, w - 0.01], [b, v1, w + 0.01], wypelnienie));
+      if (o.przejscie && !o.przejscie.skrzydlo) {
+        const wSrodku = w + doWnetrza * 0.07;
+        grupa.add(prostopadloscian([a, v0, wSrodku - 0.01], [b, v1, wSrodku + 0.01], wypelnienie));
+      }
+    }
+    if (o.przejscie) {
+      for (const u of [p0, p1].filter((u) => u > u0 + 1e-6 && u < u1 - 1e-6)) {
+        grupa.add(prostopadloscian([u - rama / 2, v0, w - 0.04], [u + rama / 2, v1, w + 0.04], material.stolarka));
+      }
+    }
     for (const [od, d] of [
       [[u0, v0], [u0 + rama, v1]],
       [[u1 - rama, v0], [u1, v1]],
@@ -421,6 +436,33 @@ function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
   grupa.position.set(...o.srodek);
   // Na połaci północnej spadek opada ku −z, na południowej ku +z.
   grupa.rotation.x = (o.strona * o.nachylenie * Math.PI) / 180;
+  return grupa;
+}
+
+/** Stopień schodów: obrys w rzucie wyciągnięty od ±0,00 do wierzchu. */
+function stopien({ obrys, wierzch }: StopienSchodow, mat: THREE.Material): THREE.Mesh {
+  const ksztalt = new THREE.Shape(obrys.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geometria = new THREE.ExtrudeGeometry(ksztalt, { depth: wierzch, bevelEnabled: false });
+  // Oś wyciągnięcia → y, a (x, −z) kształtu → (x, z) rzutu.
+  geometria.rotateX(-Math.PI / 2);
+  return new THREE.Mesh(geometria, mat);
+}
+
+/** Wnętrza parteru: ściany działowe z ościeżnicami i skrzydłami drzwi, podłoga, strop, schody, meble i schodek przed wejściem. */
+function wnetrza(w: Parter): THREE.Group {
+  const grupa = new THREE.Group();
+  for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
+  for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
+  for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
+  grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
+  // Spód stropu oświetla tylko zielonkawy kolor ziemi światła nieba; przyciemniony kolor ze świeceniem daje jasnoszary tynk.
+  const sufit = (material.sciany as THREE.MeshLambertMaterial).clone();
+  sufit.color.multiplyScalar(0.35);
+  sufit.emissive = new THREE.Color(0xa4a4a0);
+  grupa.add(prostopadloscian(w.strop.od, w.strop.do, sufit));
+  for (const s of w.schody) grupa.add(stopien(s, material.podloga));
+  for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
+  for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
   return grupa;
 }
 
@@ -503,6 +545,8 @@ try {
   scena.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
   for (const element of b.wiazary) scena.add(belka(element, material.wiazar));
   for (const t of b.tarasy) scena.add(taras(t));
+  const wn = parter(parametry, b);
+  scena.add(wnetrza(wn));
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
   const [terenBin, ortofotomapa] = await Promise.all([
     fetch(terenUrl).then((odpowiedz) => {
@@ -527,14 +571,15 @@ try {
   );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
-  // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach i w granicach Okolicy, ale nie przez dom i budynki.
-  const domSpaceru = opisDomu(parametry, b);
+  // W Spacerze chodzi się po terenie z wyrównaniem pod domem, po tarasach, po parterze (wchodzi się przez otwory z przejściem) i w granicach Okolicy, ale nie przez ściany i budynki.
+  const domSpaceru = opisDomu(parametry, b, wn);
   const { zachod, poludnie, wschod, polnoc } = o.zasieg;
   swiat = swiatSpaceru({
     teren: (x, z) => wysokoscTerenu(o, d.doSwiata([x, z]), d.teren) - d.poziomZero,
     obszar: ([[zachod, poludnie], [wschod, poludnie], [wschod, polnoc], [zachod, polnoc]] as Punkt2180[]).map(d.zeSwiata),
     przeszkody: [...domSpaceru.przeszkody, ...budynki.map((budynek) => budynek.obrys.map(d.zeSwiata))],
     podesty: domSpaceru.podesty,
+    stropy: domSpaceru.stropy,
   });
   // Strona otwiera się w Orbicie z Widoku startowego, czyli z narożnika wschodniego Działki.
   start = widokStartowy(parametry.widokStartowy, o, d);
@@ -549,9 +594,11 @@ try {
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
   // Cienie rzuca i przyjmuje wszystko poza pasem granicy Działki, który jest tylko oznaczeniem.
+  // Szyby ich nie rzucają, żeby słońce wpadało przez okna do wnętrz.
   scena.traverse((obiekt) => {
     if (obiekt instanceof THREE.Mesh && !(obiekt.material instanceof THREE.MeshBasicMaterial)) {
-      obiekt.castShadow = obiekt.receiveShadow = true;
+      obiekt.receiveShadow = true;
+      obiekt.castShadow = !(obiekt.material as THREE.Material).transparent;
     }
   });
   // Suwaki Słońca startują od dnia i godziny z parametrów; położenie geograficzne to środek domu.

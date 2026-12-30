@@ -25,7 +25,18 @@ export function materialyElementow(
 
 function utworz(m: Material, anizotropia: number): THREE.Material {
   const kolor = new THREE.Color(m.kolor);
-  if (m.faktura === "szklo") return new THREE.MeshPhongMaterial({ color: kolor, shininess: 90, specular: 0x8899aa });
+  // Przez szybę widać wnętrze z zewnątrz i Okolicę z wnętrza.
+  if (m.faktura === "szklo") {
+    return new THREE.MeshPhongMaterial({
+      color: kolor,
+      shininess: 90,
+      specular: 0x8899aa,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+  }
   const tekstura = faktura(m);
   if (!tekstura) return new THREE.MeshLambertMaterial({ color: kolor });
   tekstura.anisotropy = anizotropia;

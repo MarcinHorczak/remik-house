@@ -251,3 +251,56 @@ describe("Słońce w pliku parametrów", () => {
     }
   });
 });
+
+describe("wnętrza parteru w pliku parametrów", () => {
+  it("mają pomieszczenia z Rzutu parteru: ściany działowe, drzwi, schody i meble", () => {
+    const p = wczytajParametry(plik);
+
+    expect(p.parter.scianyDzialowe.length).toBeGreaterThanOrEqual(7);
+    expect(p.parter.drzwi.map((d) => d.nazwa)).toEqual(
+      expect.arrayContaining(["drzwi łazienki", "drzwi wiatrołapu", "drzwi pokoju"]),
+    );
+    expect(p.parter.meble.map((m) => m.rodzaj)).toEqual(
+      expect.arrayContaining(["lozko", "sofa", "stol", "zabudowa", "kominek", "prysznic", "wc"]),
+    );
+    expect(p.parter.schody.stopnieWBiegu).toBeGreaterThan(0);
+  });
+
+  it("przez drzwi wejściowe i drzwi tarasowe da się przejść, przez drzwi kotłowni nie", () => {
+    const p = wczytajParametry(plik);
+    const zPrzejsciem = p.otwory.filter((o) => o.przejscie).map((o) => o.nazwa);
+
+    expect(zPrzejsciem).toEqual([
+      "wejście",
+      "drzwi na taras z doświetlem",
+      "przeszklenie salonu na taras",
+      "przeszklenie na taras zadaszony",
+    ]);
+  });
+
+  it("odrzuca drzwi w nieistniejącej ścianie działowej i podaje obie nazwy", () => {
+    const zle = structuredClone(plik) as Record<string, any>;
+    zle.parter.drzwi[0].sciana = "nie ma takiej";
+
+    expect(() => wczytajParametry(zle)).toThrow(/parter\.drzwi\[0\]\.sciana.*nie ma takiej/);
+  });
+
+  it("odrzuca nieznany rodzaj mebla i mebel z oparciem bez strony oparcia", () => {
+    const nieznany = structuredClone(plik) as Record<string, any>;
+    nieznany.parter.meble[0].rodzaj = "fortepian";
+    expect(() => wczytajParametry(nieznany)).toThrow("parter.meble[0].rodzaj");
+
+    const bezTylu = structuredClone(plik) as Record<string, any>;
+    const sofa = bezTylu.parter.meble.findIndex((m: { rodzaj: string }) => m.rodzaj === "sofa");
+    delete bezTylu.parter.meble[sofa].tyl;
+    expect(() => wczytajParametry(bezTylu)).toThrow(`parter.meble[${sofa}].tyl`);
+  });
+
+  it("odrzuca skrzydło drzwi z zawiasem w poprzek ściany", () => {
+    const zle = structuredClone(plik) as Record<string, any>;
+    const wejscie = zle.otwory.find((o: { nazwa: string }) => o.nazwa === "wejście");
+    wejscie.przejscie.skrzydlo.zawias = "polnoc";
+
+    expect(() => wczytajParametry(zle)).toThrow("skrzydlo.zawias");
+  });
+});
