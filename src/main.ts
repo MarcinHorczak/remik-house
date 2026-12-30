@@ -26,7 +26,9 @@ import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
-import { widokStartowy } from "./widok";
+import { CZAS_PRZELOTU, przelot } from "./przelot";
+import { celOrbity, celSterowania, SRODEK_DOMU, sterowanieWTrybie, type Tryb } from "./tryby";
+import { punktyWidokowe, type PunktWidokowy, type Ujecie } from "./widok";
 import { materialyElementow, metryczneUV } from "./wyglad";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
@@ -50,11 +52,88 @@ kamera.position.set(16, 9, 18);
 
 // Orbita działa myszą i dotykiem: jeden palec obraca, dwa przybliżają i przesuwają.
 const orbita = new OrbitControls(kamera, canvas);
-orbita.target.set(0, 3, 0);
+orbita.target.set(...SRODEK_DOMU);
 orbita.enableDamping = true;
-orbita.maxPolarAngle = Math.PI / 2 - 0.02;
-orbita.minDistance = 3;
-orbita.maxDistance = 500;
+Object.assign(orbita, sterowanieWTrybie("orbita"));
+
+const nawigacja = document.querySelector<HTMLElement>(".widoki")!;
+const podpis = document.querySelector<HTMLElement>(".podpis")!;
+const przyciskiTrybow = [...nawigacja.querySelectorAll<HTMLButtonElement>("button[data-tryb]")];
+const lista = nawigacja.querySelector<HTMLOListElement>(".punkty-widokowe")!;
+let tryb: Tryb = "orbita";
+let punkty: PunktWidokowy[] = [];
+/** Punkt widokowy wybrany ostatnio; do niego wraca przełącznik na Punkty widokowe. */
+let wybrany = 0;
+/** Trwający przelot kamery: w jego trakcie sterowanie jest wyłączone. */
+let lot: { z: Ujecie; na: Ujecie; tryb: Tryb; start: number } | null = null;
+
+/** Zaznacza tryb i Punkt widokowy w przełączniku i liście oraz pokazuje podpowiedź sterowania dla trybu. */
+function pokazTryb(t: Tryb) {
+  tryb = t;
+  nawigacja.dataset.tryb = t;
+  podpis.dataset.tryb = t;
+  for (const przycisk of przyciskiTrybow) przycisk.setAttribute("aria-pressed", String(przycisk.dataset.tryb === t));
+  for (const [i, przycisk] of [...lista.querySelectorAll("button")].entries()) {
+    przycisk.setAttribute("aria-current", String(t === "punkty" && i === wybrany));
+  }
+}
+
+/** Płynnie przenosi kamerę do ujęcia `na` i po przylocie przełącza sterowanie na tryb `t`. */
+function lec(na: Ujecie, t: Tryb) {
+  // Cel na starcie leży w obecnym kierunku patrzenia, tak daleko jak cel docelowy, żeby kamera obracała się równo.
+  const odleglosc = new THREE.Vector3(...na.cel).distanceTo(new THREE.Vector3(...na.miejsce));
+  // Kierunek z kamery, a nie z celu Orbity, bo w trakcie innego przelotu kamera patrzy już gdzie indziej.
+  const kierunek = kamera.getWorldDirection(new THREE.Vector3());
+  const z: Ujecie = {
+    miejsce: kamera.position.toArray(),
+    cel: kamera.position.clone().addScaledVector(kierunek, odleglosc).toArray(),
+  };
+  lot = { z, na, tryb: t, start: performance.now() };
+  orbita.enabled = false;
+  pokazTryb(t);
+}
+
+function wyladuj(na: Ujecie, t: Tryb) {
+  // Bez wygaszania jeden krok sterowania zeruje bezwładność sprzed przelotu, żeby kamera nie odjechała po przylocie.
+  orbita.enableDamping = false;
+  orbita.update();
+  orbita.enableDamping = true;
+  Object.assign(orbita, sterowanieWTrybie(t));
+  kamera.position.set(...na.miejsce);
+  orbita.target.set(...celSterowania(t, na));
+  orbita.enabled = true;
+  orbita.update();
+  lot = null;
+}
+
+for (const przycisk of przyciskiTrybow) {
+  przycisk.addEventListener("click", () => {
+    const t = przycisk.dataset.tryb as Tryb;
+    if (t === tryb && !lot) return;
+    if (t === "orbita") lec({ miejsce: kamera.position.toArray(), cel: celOrbity(kamera.position.toArray()) }, "orbita");
+    else lec(punkty[wybrany]!, "punkty");
+  });
+}
+
+/** Wypełnia listę Punktami widokowymi z parametrów; wybranie punktu przełącza na tryb Punktów widokowych. */
+function pokazPunktyWidokowe() {
+  lista.replaceChildren(
+    ...punkty.map((punkt, i) => {
+      const przycisk = document.createElement("button");
+      przycisk.type = "button";
+      przycisk.textContent = punkt.nazwa;
+      przycisk.addEventListener("click", () => {
+        wybrany = i;
+        lec(punkt, "punkty");
+      });
+      const element = document.createElement("li");
+      element.append(przycisk);
+      return element;
+    }),
+  );
+  pokazTryb(tryb);
+  nawigacja.hidden = false;
+}
 
 scena.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.2));
 const slonce = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -285,9 +364,12 @@ try {
   );
   scena.add(scenaOkolicy(o, d, ortofotomapa, drzewa, budynki, parametry.budynkiWKolorze));
   scena.add(nawierzchnia(dojazd(parametry.dojazd, o, d), material.dojazd));
-  const start = widokStartowy(o, d);
+  // Strona otwiera się w Orbicie z pierwszego Punktu widokowego, czyli z miejsca zdjęcia Działki.
+  punkty = punktyWidokowe(parametry.punktyWidokowe, o, d);
+  const start = punkty[0]!;
   kamera.position.set(...start.miejsce);
   orbita.target.set(...start.cel);
+  pokazPunktyWidokowe();
   // Cokół od wyrównanego terenu do ±0,00 pod całym obrysem domu.
   const { dlugosc, szerokosc } = parametry.obrys;
   scena.add(prostopadloscian([-dlugosc / 2, b.teren, -szerokosc / 2], [dlugosc / 2, 0, szerokosc / 2], material.cokol));
@@ -323,6 +405,14 @@ renderer.setAnimationLoop((czas) => {
     }
   }
   poprzedniaKlatka = czas;
-  orbita.update();
+  if (lot) {
+    const postep = (performance.now() - lot.start) / CZAS_PRZELOTU;
+    const { miejsce, cel } = przelot(lot.z, lot.na, postep);
+    kamera.position.set(...miejsce);
+    kamera.lookAt(...cel);
+    if (postep >= 1) wyladuj(lot.na, lot.tryb);
+  } else {
+    orbita.update();
+  }
   renderer.render(scena, kamera);
 });

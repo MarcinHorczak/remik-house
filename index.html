@@ -8,9 +8,18 @@
   </head>
   <body>
     <canvas id="scena" class="wczytywanie" aria-label="Trójwymiarowy Model domu"></canvas>
-    <div class="podpis">
-      <p class="mysz">Przeciągnij, aby obrócić · kółko, aby przybliżyć · prawy przycisk, aby przesunąć</p>
-      <p class="dotyk">Przeciągnij palcem, aby obrócić · rozsuń dwa palce, aby przybliżyć · przeciągnij dwoma palcami, aby przesunąć</p>
+    <nav class="widoki" data-tryb="orbita" hidden aria-label="Oglądanie Modelu">
+      <div class="tryby" role="group" aria-label="Tryb oglądania">
+        <button type="button" data-tryb="orbita" aria-pressed="true">Orbita</button>
+        <button type="button" data-tryb="punkty" aria-pressed="false">Punkty widokowe</button>
+      </div>
+      <ol class="punkty-widokowe" aria-label="Punkty widokowe"></ol>
+    </nav>
+    <div class="podpis" data-tryb="orbita">
+      <p class="mysz" data-tryb="orbita">Przeciągnij, aby obrócić · kółko, aby przybliżyć · prawy przycisk, aby przesunąć</p>
+      <p class="dotyk" data-tryb="orbita">Przeciągnij palcem, aby obrócić · rozsuń dwa palce, aby przybliżyć · przeciągnij dwoma palcami, aby przesunąć</p>
+      <p class="mysz" data-tryb="punkty">Wybierz Punkt widokowy · przeciągnij, aby się rozejrzeć</p>
+      <p class="dotyk" data-tryb="punkty">Wybierz Punkt widokowy · przeciągnij palcem, aby się rozejrzeć</p>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

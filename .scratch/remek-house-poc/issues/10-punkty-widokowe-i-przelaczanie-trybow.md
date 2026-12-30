@@ -4,10 +4,10 @@
 
 **Blocked by:** 09 (Widok startowy i telefon)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lista Punktów widokowych jest widoczna, a pierwszym punktem jest miejsce zdjęcia.
-- [ ] Wybranie Punktu widokowego płynnie przenosi kamerę do ujęcia.
-- [ ] Przełącznik trybów zmienia sposób sterowania kamerą.
-- [ ] Dodanie Punktu widokowego w parametrach dodaje go do listy.
-- [ ] Lista i przełącznik działają na telefonie.
+- [x] Lista Punktów widokowych jest widoczna, a pierwszym punktem jest miejsce zdjęcia.
+- [x] Wybranie Punktu widokowego płynnie przenosi kamerę do ujęcia.
+- [x] Przełącznik trybów zmienia sposób sterowania kamerą.
+- [x] Dodanie Punktu widokowego w parametrach dodaje go do listy.
+- [x] Lista i przełącznik działają na telefonie.

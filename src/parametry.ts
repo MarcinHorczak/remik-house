@@ -162,6 +162,12 @@ export interface Parametry {
   drzewaPrzyLesie: { granica: [wschod: number, polnoc: number][]; szerokosc: number };
   /** Sąsiednie budynki do `scianyOdDzialki` m od granicy Działki mają ściany w kolorze `sciany`; dachy wszystkich mają kolor z ortofotomapy. */
   budynkiWKolorze: { scianyOdDzialki: number; sciany: string };
+  /**
+   * Punkty widokowe w kolejności listy na ekranie; pierwszy to miejsce zdjęcia Działki i Widok startowy.
+   * `miejsce` i `cel` są w PL-1992 (EPSG:2180) jak `posadowienie`. Oko jest `nadTerenem` m nad terenem
+   * (z wyrównaniem pod domem i tarasami), a patrzy na `cel` (bez niego na środek obrysu domu) `celNadZerem` m nad ±0,00 parteru.
+   */
+  punktyWidokowe: PunktWidokowyParametrow[];
   /** Rynny wzdłuż obu okapów i rury spustowe przy ścianach podłużnych; `srodek` rury liczy się od narożnika zachodniego. */
   rynny: { srednica: number; srednicaRury: number; rurySpustowe: { sciana: StronaDachu; srodek: number }[] };
   /**
@@ -172,6 +178,15 @@ export interface Parametry {
   okladzina: { grubosc: number; poludniowa: { od: number; do: number }; szczytZachodniOd: number };
   /** Materiał każdego elementu, po rozwiązaniu nazw z `wyglad.elementy` na `wyglad.materialy`. */
   wyglad: Record<ElementDomu, Material>;
+}
+
+/** Punkt widokowy tak, jak zapisuje go autor w pliku parametrów. */
+export interface PunktWidokowyParametrow {
+  nazwa: string;
+  miejsce: [wschod: number, polnoc: number];
+  nadTerenem: number;
+  cel?: [wschod: number, polnoc: number];
+  celNadZerem: number;
 }
 
 type Sprawdzenie = "dodatnia" | "nieujemna";
@@ -306,6 +321,7 @@ export function wczytajParametry(dane: unknown): Parametry {
       scianyOdDzialki: c.liczba("budynkiWKolorze.scianyOdDzialki", "nieujemna"),
       sciany: wczytajKolor(c, "budynkiWKolorze.sciany"),
     },
+    punktyWidokowe: wczytajPunktyWidokowe(c),
     rynny: {
       srednica: c.liczba("rynny.srednica"),
       srednicaRury: c.liczba("rynny.srednicaRury"),
@@ -323,19 +339,41 @@ export function wczytajParametry(dane: unknown): Parametry {
   };
 }
 
+/** Para współrzędnych [wschód, północ]. */
+function wczytajPunkt(c: Czytnik, sciezka: string): [number, number] {
+  const punkt = c.wartosc(sciezka);
+  if (!Array.isArray(punkt) || punkt.length !== 2) {
+    throw new Error(`Parametr ${sciezka} musi być parą współrzędnych [wschód, północ], a jest: ${JSON.stringify(punkt)}`);
+  }
+  return [c.liczba(`${sciezka}[0]`), c.liczba(`${sciezka}[1]`)];
+}
+
 /** Łamana z par współrzędnych [wschód, północ], z co najmniej dwoma punktami. */
 function wczytajLamana(c: Czytnik, sciezka: string): [number, number][] {
-  const lamana = c.lista(sciezka, (s): [number, number] => {
-    const punkt = c.wartosc(s);
-    if (!Array.isArray(punkt) || punkt.length !== 2) {
-      throw new Error(`Parametr ${s} musi być parą współrzędnych [wschód, północ], a jest: ${JSON.stringify(punkt)}`);
-    }
-    return [c.liczba(`${s}[0]`), c.liczba(`${s}[1]`)];
-  });
+  const lamana = c.lista(sciezka, (s) => wczytajPunkt(c, s));
   if (lamana.length < 2) {
     throw new Error(`Parametr ${sciezka} musi mieć co najmniej 2 punkty, a ma: ${lamana.length}`);
   }
   return lamana;
+}
+
+function wczytajPunktyWidokowe(c: Czytnik): PunktWidokowyParametrow[] {
+  const punkty = c.lista("punktyWidokowe", (s) => {
+    const nazwa = c.napis(`${s}.nazwa`);
+    const opis = ` (${nazwa})`;
+    const punkt: PunktWidokowyParametrow = {
+      nazwa,
+      miejsce: wczytajPunkt(c, `${s}.miejsce`),
+      nadTerenem: c.liczba(`${s}.nadTerenem`, "nieujemna", opis),
+      celNadZerem: c.liczba(`${s}.celNadZerem`, "nieujemna", opis),
+    };
+    if (c.wartosc(`${s}.cel`) !== undefined) punkt.cel = wczytajPunkt(c, `${s}.cel`);
+    return punkt;
+  });
+  if (punkty.length === 0) {
+    throw new Error("Parametr punktyWidokowe musi mieć co najmniej jeden Punkt widokowy (miejsce zdjęcia Działki)");
+  }
+  return punkty;
 }
 
 function wczytajDrzewaPrzyLesie(c: Czytnik): Parametry["drzewaPrzyLesie"] {
