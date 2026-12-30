@@ -1,5 +1,6 @@
 import type { Bryla, Prostopadloscian, PunktSciany, ScianaBryly } from "./bryla";
 import type { DrzwiWewnetrzne, ElementDomu, Mebel, Parametry, PunktRzutuParteru, Sciana, ScianaDzialowa, Skrzydlo, StronaSwiata } from "./parametry";
+import type { SkrzydloDrzwi } from "./drzwi";
 import type { Przeszkoda } from "./spacer";
 import type { PunktRzutu } from "./tarasy";
 
@@ -27,9 +28,9 @@ export interface Wnetrze {
   scianyDzialowe: ScianaBryly[];
   /** Ościeżnice drzwi w ścianach działowych. */
   oscieznice: Prostopadloscian[];
-  /** Otwarte skrzydła drzwi. */
-  skrzydla: CzescWnetrza[];
-  /** Ściany w rzucie z zakresem wysokości, bez przejść i drzwi: przez nie nie przechodzi się w Spacerze. */
+  /** Skrzydła drzwi w ścianach działowych, które otwiera się w Spacerze. */
+  drzwi: SkrzydloDrzwi[];
+  /** Ściany w rzucie z zakresem wysokości, bez przejść i skrzydeł drzwi: przez nie nie przechodzi się w Spacerze. */
   scianyWRzucie: Przeszkoda[];
   meble: MebelParteru[];
 }
@@ -46,8 +47,8 @@ export interface Kondygnacja {
 
 /** Wnętrza parteru i schodek przed wejściem, w układzie lokalnym bryły (x na wschód, z na południe, y w górę od ±0,00). */
 export interface Parter extends Wnetrze {
-  /** Otwarte skrzydła drzwi wewnętrznych i przejść w ścianach zewnętrznych. */
-  skrzydla: CzescWnetrza[];
+  /** Skrzydła drzwi wewnętrznych i przejść w ścianach zewnętrznych, także przesuwne drzwi tarasowe. */
+  drzwi: SkrzydloDrzwi[];
   podloga: Prostopadloscian;
   /** Strop nad parterem: spód na wysokości parteru w świetle, z otworem nad schodami. */
   strop: Prostopadloscian[];
@@ -103,15 +104,54 @@ function prostokatPasa({ os, poprzek: [c0, c1] }: PasSciany, a: number, b: numbe
 /** Kierunek strony świata w rzucie: północ to −z, wschód to +x. */
 const ZNAK: Record<StronaSwiata, 1 | -1> = { polnoc: -1, poludnie: 1, wschod: 1, zachod: -1 };
 
-/** Skrzydło otwarte o 90°: przy zawiasie na końcu zakresu [a, b], prostopadle do pasa, po stronie `otwieraDo`. */
-function skrzydlo(pas: PasSciany, [a, b]: [number, number], s: Skrzydlo, poziom: number, wysokosc: number): Prostopadloscian {
-  const h = ZNAK[s.zawias] < 0 ? a : b;
-  const [u0, u1] = ZNAK[s.zawias] < 0 ? [h, h + GRUBOSC_SKRZYDLA] : [h - GRUBOSC_SKRZYDLA, h];
-  const szerokosc = b - a;
+/**
+ * Skrzydło w zakresie [a, b] pasa: zamknięte leży w otworze przy licu ściany po stronie `otwieraDo`, a otwiera się
+ * o 90° na zawiasie przy końcu `zawias`, w stronę `otwieraDo`.
+ */
+function skrzydlo(
+  nazwa: string,
+  element: ElementDomu,
+  pas: PasSciany,
+  [a, b]: [number, number],
+  s: Skrzydlo,
+  poziom: number,
+  wysokosc: number,
+): SkrzydloDrzwi {
   const [c0, c1] = pas.poprzek;
-  const [w0, w1] = ZNAK[s.otwieraDo] > 0 ? [c1, c1 + szerokosc] : [c0 - szerokosc, c0];
+  const naZewnatrz = ZNAK[s.otwieraDo];
+  const [w0, w1] = naZewnatrz > 0 ? [c1 - GRUBOSC_SKRZYDLA, c1] : [c0, c0 + GRUBOSC_SKRZYDLA];
+  const [h, hw] = [ZNAK[s.zawias] < 0 ? a : b, naZewnatrz > 0 ? c1 : c0];
   const [y0, y1] = [poziom, poziom + wysokosc];
-  return pas.os === "x" ? bryla3(u0, y0, w0, u1, y1, w1) : bryla3(w0, y0, u0, w1, y1, u1);
+  const naRzut = (u: number, w: number): PunktRzutu => (pas.os === "x" ? [u, w] : [w, u]);
+  // Skrzydło zamknięte biegnie od zawiasu wzdłuż ściany, a otwarte w poprzek niej; kąt obrotu to ±90°.
+  const [zamkniete, otwarte] = [naRzut(ZNAK[s.zawias] < 0 ? 1 : -1, 0), naRzut(0, naZewnatrz)];
+  // Obrót o +90° wokół osi y (jak w three.js) przenosi kierunek (x, z) na (z, −x).
+  const kat = zamkniete[1] === otwarte[0] && -zamkniete[0] === otwarte[1] ? Math.PI / 2 : -Math.PI / 2;
+  return {
+    nazwa,
+    element,
+    zamkniete: pas.os === "x" ? bryla3(a, y0, w0, b, y1, w1) : bryla3(w0, y0, a, w1, y1, b),
+    ruch: { rodzaj: "obrot", zawias: naRzut(zaokraglij(h), zaokraglij(hw)), kat },
+  };
+}
+
+/** Odległość tafli drzwi przesuwnych od lica zewnętrznego ściany i jej grubość. */
+const TAFLA = { odLica: 0.19, grubosc: 0.04 };
+
+/**
+ * Tafla drzwi przesuwnych w przejściu [p0, p1] otworu [u0, u1] ściany zewnętrznej: zamknięta zakrywa przejście,
+ * a otwarta stoi za dłuższą częścią stałą otworu, od wnętrza.
+ */
+function przesuwne(nazwa: string, pas: PasSciany, licoZewnetrzne: number, doWnetrza: 1 | -1, [u0, u1]: [number, number], [p0, p1]: [number, number], wysokosc: number): SkrzydloDrzwi {
+  const w = licoZewnetrzne + doWnetrza * TAFLA.odLica;
+  const [w0, w1] = [w - TAFLA.grubosc / 2, w + TAFLA.grubosc / 2];
+  const przesuniecie = (u1 - p1 >= p0 - u0 ? 1 : -1) * (p1 - p0);
+  return {
+    nazwa,
+    element: "szyby",
+    zamkniete: pas.os === "x" ? bryla3(p0, 0, w0, p1, wysokosc, w1) : bryla3(w0, 0, p0, w1, wysokosc, p1),
+    ruch: { rodzaj: "przesuw", przesuniecie: pas.os === "x" ? [zaokraglij(przesuniecie), 0] : [0, zaokraglij(przesuniecie)] },
+  };
 }
 
 /** Obrys prostopadłościanu w rzucie, np. skrzydła drzwi jako przeszkody w Spacerze. */
@@ -131,9 +171,9 @@ export function parter(p: Parametry, b: Bryla): Parter {
   const wysokosc = p.parter.wysokoscWSwietle;
   const teren = -p.parter.nadTerenem;
 
-  // Ściany zewnętrzne: przejścia z otworów, ze skrzydłami.
+  // Ściany zewnętrzne: przejścia z otworów, ze skrzydłami albo przesuwnymi taflami.
   const scianyWRzucie: Przeszkoda[] = [];
-  const skrzydla: Parter["skrzydla"] = [];
+  const drzwi: SkrzydloDrzwi[] = [];
   const pasZewnetrzny: Record<Sciana, PasSciany> = {
     polnocna: { os: "x", od: -L / 2, do: L / 2, poprzek: [-W / 2, -W / 2 + t] },
     poludniowa: { os: "x", od: -L / 2, do: L / 2, poprzek: [W / 2 - t, W / 2] },
@@ -149,12 +189,14 @@ export function parter(p: Parametry, b: Bryla): Parter {
     const pas = pasZewnetrzny[sciana];
     const przejscia = b.otwory.filter((o) => o.sciana === sciana && o.przejscie);
     scianyWRzucie.push(...odcinki(pas, przejscia.map((o) => zakresPrzejscia(sciana, ...o.przejscie!.zakres))));
+    // Lico zewnętrzne: na północy i zachodzie przy mniejszej współrzędnej pasa.
+    const doWnetrza = sciana === "polnocna" || sciana === "zachodnia" ? 1 : -1;
+    const licoZewnetrzne = doWnetrza > 0 ? pas.poprzek[0] : pas.poprzek[1];
     for (const o of przejscia) {
       const s = o.przejscie!.skrzydlo;
-      if (s) skrzydla.push({
-        ...skrzydlo(pas, zakresPrzejscia(sciana, ...o.przejscie!.zakres), s, 0, o.prostokat.do[1]),
-        element: o.rodzaj === "przeszklenie" ? "szyby" : "stolarka",
-      });
+      const zakres = zakresPrzejscia(sciana, ...o.przejscie!.zakres);
+      if (s) drzwi.push(skrzydlo(o.nazwa, o.rodzaj === "przeszklenie" ? "szyby" : "stolarka", pas, zakres, s, 0, o.prostokat.do[1]));
+      else drzwi.push(przesuwne(o.nazwa, pas, licoZewnetrzne, doWnetrza, zakresPrzejscia(sciana, o.prostokat.od[0], o.prostokat.do[0]), zakres, o.prostokat.do[1]));
     }
   }
 
@@ -162,12 +204,8 @@ export function parter(p: Parametry, b: Bryla): Parter {
   return {
     scianyDzialowe: w.scianyDzialowe,
     oscieznice: w.oscieznice,
-    skrzydla: [...skrzydla, ...w.skrzydla],
-    scianyWRzucie: [
-      ...scianyWRzucie,
-      ...skrzydla.map((s) => ({ obrys: wRzucie(s), dol: s.od[1], gora: s.do[1] })),
-      ...w.scianyWRzucie,
-    ],
+    drzwi: [...drzwi, ...w.drzwi],
+    scianyWRzucie: [...scianyWRzucie, ...w.scianyWRzucie],
     podloga: bryla3(-L / 2 + t, 0, -W / 2 + t, L / 2 - t, 0.01, W / 2 - t),
     strop: wokolSchodow(p, wysokosc, wysokosc + p.strop.grubosc),
     schody: schody(p, naRzutDomu(p), wewnatrzDomu(p)),
@@ -207,7 +245,7 @@ export function wnetrze(
 
   const scianyDzialowe: ScianaBryly[] = [];
   const oscieznice: Prostopadloscian[] = [];
-  const skrzydla: CzescWnetrza[] = [];
+  const skrzydla: SkrzydloDrzwi[] = [];
   const scianyWRzucie: Przeszkoda[] = [];
   for (const sd of sciany) {
     const [a, c] = [naRzut(sd.od), naRzut(sd.do)];
@@ -276,7 +314,7 @@ export function wnetrze(
         const [g0, g1] = [k.poziom + y0, k.poziom + y1];
         oscieznice.push(os === "x" ? bryla3(a0, g0, w0, a1, g1, w1) : bryla3(w0, g0, a0, w1, g1, a1));
       }
-      if (dr.skrzydlo) skrzydla.push({ ...skrzydlo(pas, [u0 + s, u1 - s], dr.skrzydlo, k.poziom, dr.wysokosc - s), element: "meble" });
+      if (dr.skrzydlo) skrzydla.push(skrzydlo(dr.nazwa, "meble", pas, [u0 + s, u1 - s], dr.skrzydlo, k.poziom, dr.wysokosc - s));
     }
   }
 
@@ -295,9 +333,7 @@ export function wnetrze(
   for (const m of meble) {
     scianyWRzucie.push({ obrys: m.obrys, dol: Math.min(...m.czesci.map((c) => c.od[1])), gora: Math.max(...m.czesci.map((c) => c.do[1])) });
   }
-  for (const s of skrzydla) scianyWRzucie.push({ obrys: wRzucie(s), dol: s.od[1], gora: s.do[1] });
-
-  return { scianyDzialowe, oscieznice, skrzydla, scianyWRzucie, meble };
+  return { scianyDzialowe, oscieznice, drzwi: skrzydla, scianyWRzucie, meble };
 }
 
 /** Dwubiegowe schody zabiegowe (zobacz `SchodyParteru`): stopnie od najniższego. */

@@ -4,11 +4,11 @@
 
 **Blocked by:** 16 (Pole widzenia w Spacerze i Przekrój)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Każde drzwi skrzydłowe z Rzutu da się otworzyć i zamknąć; przejście do spiżarni zostaje bez skrzydła.
-- [ ] Drzwi tarasowe przesuwają się w bok.
-- [ ] Przez zamknięte drzwi nie da się przejść; otwarte skrzydło nie blokuje przejścia, a jego przeszkoda obraca się razem z nim.
-- [ ] Na starcie wszystkie drzwi są zamknięte; po odświeżeniu strony znowu są zamknięte.
-- [ ] Na komputerze widać rączkę i napis „E – otwórz/zamknij”; na telefonie działa stuknięcie.
-- [ ] Okna się nie otwierają.
+- [x] Każde drzwi skrzydłowe z Rzutu da się otworzyć i zamknąć; przejście do spiżarni zostaje bez skrzydła.
+- [x] Drzwi tarasowe przesuwają się w bok.
+- [x] Przez zamknięte drzwi nie da się przejść; otwarte skrzydło nie blokuje przejścia, a jego przeszkoda obraca się razem z nim.
+- [x] Na starcie wszystkie drzwi są zamknięte; po odświeżeniu strony znowu są zamknięte.
+- [x] Na komputerze widać rączkę i napis „E – otwórz/zamknij”; na telefonie działa stuknięcie.
+- [x] Okna się nie otwierają.

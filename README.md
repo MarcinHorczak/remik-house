@@ -12,7 +12,9 @@ Model powstaje z jednego pliku parametrów: [model/parametry.json](model/paramet
 - `oknaDachowe`: `polac` to `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego, a `odSciany` to odległość środka okna w poziomie od lica ściany pod okapem. `dlugosc` mierzy się wzdłuż spadku dachu.
 - `komin`: `srodek` liczy się od narożnika zachodniego, a `odScianyPolnocnej` od lica ściany północnej.
 
-- `przejscie` (opcjonalne): część otworu sięgającego podłogi, przez którą wchodzi się Spacerem. `srodek` i `szerokosc` liczy się jak w otworze. Ze `skrzydlo` przejście zamyka skrzydło otwarte o 90°: `zawias` to koniec otworu przy zawiasach, a `otwieraDo` to strona ściany, w którą się otwiera (`polnoc`, `poludnie`, `wschod`, `zachod`). Bez `skrzydlo` to drzwi przesuwne, których tafla stoi za częścią stałą. Otwór bez `przejscie` jest zamknięty. Gdy przesuwasz otwór z przejściem, przesuń też jego `przejscie.srodek`.
+- `przejscie` (opcjonalne): część otworu sięgającego podłogi, przez którą wchodzi się Spacerem. `srodek` i `szerokosc` liczy się jak w otworze. Ze `skrzydlo` przejście zamyka skrzydło obracające się o 90°: `zawias` to koniec otworu przy zawiasach, a `otwieraDo` to strona ściany, w którą się otwiera (`polnoc`, `poludnie`, `wschod`, `zachod`). Bez `skrzydlo` to drzwi przesuwne, których tafla odsuwa się za dłuższą część stałą otworu. Otwór bez `przejscie` jest zamknięty. Gdy przesuwasz otwór z przejściem, przesuń też jego `przejscie.srodek`.
+
+Wszystkie drzwi ze skrzydłem albo taflą przesuwną (także w ścianach działowych) są na starcie zamknięte. W Spacerze otwiera się je i zamyka z odległości do ok. 2 m kliknięciem, stuknięciem albo klawiszem `E`. Skrzydło nie zamknie się na kimś, kto stoi w jego zasięgu.
 
 Przykład: żeby przesunąć okno kuchni o 50 cm na zachód, zmniejsz jego `srodek` o `0.5`. Gdy otwór nie mieści się w ścianie albo zachodzi na inny otwór, strona i testy pokażą błąd z jego nazwą.
 

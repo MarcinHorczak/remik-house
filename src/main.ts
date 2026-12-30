@@ -31,6 +31,7 @@ import type { Taras } from "./tarasy";
 import { parter, type Parter, type StopienSchodow } from "./parter";
 import { poddasze, type Poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
+import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, przeszkodaSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
 import { celOrbity, poleWidzenia, SRODEK_DOMU, STEROWANIE_ORBITY, zdjete, type Przekroj, type Tryb } from "./tryby";
 import {
@@ -231,23 +232,102 @@ function idz(dt: number) {
   ustawKamereSpaceru();
 }
 
-// W Spacerze przeciągnięcie po płótnie rozgląda się; śledzony jest jeden wskaźnik naraz.
-let rozgladanie: { id: number; x: number; y: number } | null = null;
+/**
+ * Drzwi w Spacerze: skrzydła z Rzutu z ich stanem, siatki do wskazywania kursorem i obiekty, które się obracają
+ * albo przesuwają. Są, gdy Model jest zbudowany.
+ */
+let drzwi: {
+  skrzydla: SkrzydloDrzwi[];
+  stan: ReturnType<typeof stanDrzwi>;
+  obiekty: THREE.Object3D[];
+  siatki: THREE.Mesh[];
+  /** Dom, którego ściany zasłaniają drzwi przed kursorem; bez terenu i Okolicy, żeby wskazywanie było szybkie. */
+  dom: THREE.Object3D;
+} | null = null;
+/** Do kiedy (ms) jakieś skrzydło jest w ruchu: do tego czasu skrzydła i cienie ustawia się w każdej klatce. */
+let ruchDrzwiDo = -Infinity;
+const podpowiedzDrzwi = document.querySelector<HTMLElement>(".podpowiedz-drzwi")!;
+/** Kliknięcie lub stuknięcie to puszczenie wskaźnika blisko miejsca wciśnięcia i krótko po nim. */
+const KLIKNIECIE = { piksele: 6, ms: 500 };
+/** Z jakiej odległości (m) od oka da się kliknąć skrzydło. */
+const ZASIEG_KLIKNIECIA = 2.5;
+const promien = new THREE.Raycaster();
+
+const otwarcia = (czas: number) => drzwi!.skrzydla.map((_, i) => drzwi!.stan.otwarcie(i, czas));
+
+/** Otwiera albo zamyka drzwi `i`, chyba że skrzydło zahaczyłoby o oglądającego. */
+function przelaczDrzwi(i: number) {
+  if (!drzwi) return;
+  const czas = performance.now();
+  const teraz = drzwi.stan.otwarcie(i, czas);
+  if (!moznaPrzelozyc(drzwi.skrzydla[i]!, stopy, teraz, drzwi.stan.otwarte(i) ? 0 : 1)) return;
+  drzwi.stan.przelacz(i, czas);
+  ruchDrzwiDo = czas + CZAS_RUCHU;
+}
+
+/** Indeks drzwi pod wskaźnikiem w (x, y) ekranu, w zasięgu ręki, albo −1. */
+function drzwiPodWskaznikiem(x: number, y: number): number {
+  if (!drzwi) return -1;
+  const { left, top, width, height } = canvas.getBoundingClientRect();
+  promien.setFromCamera(new THREE.Vector2(((x - left) / width) * 2 - 1, -((y - top) / height) * 2 + 1), kamera);
+  promien.far = ZASIEG_KLIKNIECIA;
+  // Najbliższa ściana albo mebel, które zasłaniają drzwi.
+  const zaslona = promien.intersectObject(drzwi.dom, true).find((t) => !drzwi!.siatki.includes(t.object as THREE.Mesh))?.distance ?? Infinity;
+  // Skrzydło w obecnym położeniu albo przejście, które zamyka: stuknięcie w puste przejście też je zamyka.
+  let najblizsze = -1;
+  let odleglosc = Math.min(zaslona, ZASIEG_KLIKNIECIA);
+  for (const [i, s] of drzwi.skrzydla.entries()) {
+    const wSkrzydlo = promien.intersectObject(drzwi.siatki[i]!, false)[0]?.distance ?? Infinity;
+    const punkt = promien.ray.intersectBox(new THREE.Box3(new THREE.Vector3(...s.zamkniete.od), new THREE.Vector3(...s.zamkniete.do)), new THREE.Vector3());
+    const wPrzejscie = punkt ? punkt.distanceTo(promien.ray.origin) : Infinity;
+    const t = Math.min(wSkrzydlo, wPrzejscie);
+    if (t <= odleglosc) [najblizsze, odleglosc] = [i, t];
+  }
+  return najblizsze;
+}
+
+// W Spacerze przeciągnięcie po płótnie rozgląda się, a kliknięcie albo stuknięcie otwiera drzwi; śledzony jest jeden wskaźnik naraz.
+let rozgladanie: { id: number; x: number; y: number; startX: number; startY: number; czas: number } | null = null;
 canvas.addEventListener("pointerdown", (e) => {
   if (tryb !== "spacer" || lot || rozgladanie) return;
-  rozgladanie = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  rozgladanie = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, czas: performance.now() };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (rozgladanie?.id !== e.pointerId) return;
+  if (rozgladanie?.id !== e.pointerId) {
+    // Nad drzwiami w zasięgu kursor zmienia się w rączkę.
+    if (tryb === "spacer" && !lot && e.pointerType === "mouse") canvas.style.cursor = drzwiPodWskaznikiem(e.clientX, e.clientY) >= 0 ? "pointer" : "";
+    return;
+  }
   wzrok = obrocWzrok(wzrok, e.clientX - rozgladanie.x, e.clientY - rozgladanie.y);
-  rozgladanie = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  rozgladanie = { ...rozgladanie, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (rozgladanie?.id !== e.pointerId) return;
+  const przesuniecie = Math.hypot(e.clientX - rozgladanie.startX, e.clientY - rozgladanie.startY);
+  if (przesuniecie < KLIKNIECIE.piksele && performance.now() - rozgladanie.czas < KLIKNIECIE.ms) {
+    const i = drzwiPodWskaznikiem(e.clientX, e.clientY);
+    if (i >= 0) przelaczDrzwi(i);
+  }
 });
 for (const zdarzenie of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
   canvas.addEventListener(zdarzenie, (e) => {
     if (rozgladanie?.id === e.pointerId) rozgladanie = null;
   });
 }
+
+/** Drzwi, które otwiera klawisz E: te, na które patrzy oglądający, w zasięgu ręki; −1, gdy takich nie ma. */
+function drzwiNaWprost(): number {
+  if (!drzwi || tryb !== "spacer" || lot) return -1;
+  const kierunek = kamera.getWorldDirection(new THREE.Vector3()).toArray();
+  return drzwiWZasiegu(drzwi.skrzydla, otwarcia(performance.now()), kamera.position.toArray(), kierunek);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyE" || e.repeat || e.target instanceof HTMLInputElement) return;
+  const i = drzwiNaWprost();
+  if (i >= 0) przelaczDrzwi(i);
+});
 
 const STRZALKI = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const KLAWISZE_CHODZENIA = new Set([...STRZALKI, "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
@@ -459,16 +539,10 @@ function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): T
     const [u0, v0] = o.prostokat.od;
     const [u1, v1] = o.prostokat.do;
     const wypelnienie = o.rodzaj === "drzwi" ? material.stolarka : material.szyby;
-    // Przejście zostaje puste: skrzydło jest otwarte (rysuje je parter), a tafla przesuwna stoi za częścią stałą.
+    // W przejściu stoi skrzydło albo tafla przesuwna, które rysuje się osobno, bo się ruszają (zobacz `drzwiDomu`).
     const [p0, p1] = o.przejscie?.zakres ?? [u1, u1];
     const czesciStale = ([[u0, p0], [p1, u1]] as const).filter(([a, b]) => b - a > 1e-6);
-    for (const [a, b] of czesciStale) {
-      grupa.add(prostopadloscian([a, v0, w - 0.01], [b, v1, w + 0.01], wypelnienie));
-      if (o.przejscie && !o.przejscie.skrzydlo) {
-        const wSrodku = w + doWnetrza * 0.07;
-        grupa.add(prostopadloscian([a, v0, wSrodku - 0.01], [b, v1, wSrodku + 0.01], wypelnienie));
-      }
-    }
+    for (const [a, b] of czesciStale) grupa.add(prostopadloscian([a, v0, w - 0.01], [b, v1, w + 0.01], wypelnienie));
     if (o.przejscie) {
       for (const u of [p0, p1].filter((u) => u > u0 + 1e-6 && u < u1 - 1e-6)) {
         grupa.add(prostopadloscian([u - rama / 2, v0, w - 0.04], [u + rama / 2, v1, w + 0.04], material.stolarka));
@@ -519,7 +593,6 @@ function wnetrza(w: Parter): THREE.Group {
   const grupa = new THREE.Group();
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
   for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
-  for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
   grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
   for (const s of w.schody) grupa.add(stopien(s, material.podloga));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
@@ -532,7 +605,6 @@ function wnetrzaPoddasza(w: Poddasze): THREE.Group {
   const grupa = new THREE.Group();
   for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
   for (const o of w.oscieznice) grupa.add(prostopadloscian(o.od, o.do, material.meble));
-  for (const s of w.skrzydla) grupa.add(prostopadloscian(s.od, s.do, material[s.element]));
   for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
   for (const m of w.meble) for (const c of m.czesci) grupa.add(prostopadloscian(c.od, c.do, material[c.element]));
   for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
@@ -546,6 +618,33 @@ function skosy(w: Poddasze): THREE.Group {
   for (const pas of w.obicie) grupa.add(siatka(pas, material.obicieSkosow));
   for (const belkaDachu of [...w.krokwie, ...w.jetki]) grupa.add(belka(belkaDachu, material.krokwie));
   return grupa;
+}
+
+/**
+ * Skrzydło drzwi jako obiekt, który się rusza: obrotowe obraca się wokół osi zawiasu, a przesuwne przesuwa.
+ * Zwraca obiekt do ruszania i siatkę do wskazywania kursorem.
+ */
+function skrzydloDrzwi(s: SkrzydloDrzwi): { obiekt: THREE.Object3D; siatka: THREE.Mesh } {
+  const obiekt = new THREE.Group();
+  const siatka = prostopadloscian(s.zamkniete.od, s.zamkniete.do, material[s.element]);
+  if (s.ruch.rodzaj === "obrot") {
+    const [x, z] = s.ruch.zawias;
+    obiekt.position.set(x, 0, z);
+    siatka.position.sub(new THREE.Vector3(x, 0, z));
+  }
+  obiekt.add(siatka);
+  return { obiekt, siatka };
+}
+
+/** Ustawia skrzydła według otwarcia od 0 (zamknięte) do 1 (otwarte). */
+function ustawDrzwi(czas: number) {
+  if (!drzwi) return;
+  for (const [i, s] of drzwi.skrzydla.entries()) {
+    const otwarcie = drzwi.stan.otwarcie(i, czas);
+    const obiekt = drzwi.obiekty[i]!;
+    if (s.ruch.rodzaj === "obrot") obiekt.rotation.y = s.ruch.kat * otwarcie;
+    else obiekt.position.set(s.ruch.przesuniecie[0] * otwarcie, 0, s.ruch.przesuniecie[1] * otwarcie);
+  }
 }
 
 /** Rura jako walce między kolejnymi punktami łamanej, z kulami w załamaniach. */
@@ -639,6 +738,17 @@ try {
   zdejmowane.dach.add(skosy(pd));
   dom.add(zdejmowane.dach, zdejmowane.poddasze);
   poziomPoddasza = pd.poziom;
+  // Na starcie wszystkie drzwi są zamknięte; stan nie jest zapamiętywany między wczytaniami strony.
+  const skrzydlaDrzwi = [...wn.drzwi, ...pd.drzwi];
+  const obiektyDrzwi = skrzydlaDrzwi.map(skrzydloDrzwi);
+  for (const [i, { obiekt }] of obiektyDrzwi.entries()) (i < wn.drzwi.length ? dom : zdejmowane.poddasze).add(obiekt);
+  drzwi = {
+    skrzydla: skrzydlaDrzwi,
+    stan: stanDrzwi(skrzydlaDrzwi.length),
+    obiekty: obiektyDrzwi.map((d) => d.obiekt),
+    siatki: obiektyDrzwi.map((d) => d.siatka),
+    dom,
+  };
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
   const [terenBin, ortofotomapa] = await Promise.all([
     fetch(terenUrl).then((odpowiedz) => {
@@ -673,6 +783,8 @@ try {
     podesty: domSpaceru.podesty,
     stropy: domSpaceru.stropy,
     skosy: domSpaceru.skosy,
+    // Skrzydło zasłania przejście tylko w swoim obecnym położeniu.
+    ruchome: () => domSpaceru.drzwi.map((s, i) => przeszkodaSkrzydla(s, drzwi!.stan.otwarcie(i, performance.now()))),
   });
   // Strona otwiera się w Orbicie z Widoku startowego, czyli z narożnika wschodniego Działki.
   start = widokStartowy(parametry.widokStartowy, o, d);
@@ -752,6 +864,14 @@ renderer.setAnimationLoop((czas) => {
     }
   }
   poprzedniaKlatka = czas;
+  const terazMs = performance.now();
+  if (ruchDrzwiDo > -Infinity) {
+    ustawDrzwi(terazMs);
+    renderer.shadowMap.needsUpdate = true;
+    // Ostatnie ustawienie przypada na pierwszą klatkę po końcu ruchu, także gdy karta była w tle.
+    if (terazMs >= ruchDrzwiDo) ruchDrzwiDo = -Infinity;
+  }
+  if (tryb !== "spacer" || lot) podpowiedzDrzwi.hidden = true;
   if (lot) {
     const postep = (performance.now() - lot.start) / CZAS_PRZELOTU;
     const { miejsce, cel } = przelot(lot.z, lot.na, postep);
@@ -762,6 +882,10 @@ renderer.setAnimationLoop((czas) => {
     kamera.updateProjectionMatrix();
     if (postep >= 1) wyladuj(lot.na, lot.tryb);
   } else if (tryb === "spacer") {
+    // Napis dla klawisza E, gdy przed oglądającym są drzwi w zasięgu ręki (na telefonie wystarcza stuknięcie).
+    const i = dotyk ? -1 : drzwiNaWprost();
+    podpowiedzDrzwi.hidden = i < 0;
+    if (i >= 0) podpowiedzDrzwi.textContent = drzwi!.stan.otwarte(i) ? "E – zamknij" : "E – otwórz";
     // Po dłuższej przerwie (np. karta w tle) oglądający nie przeskakuje dalej niż o jedną krótką klatkę.
     idz(Math.min(odstep, 100) / 1000);
   } else {
@@ -772,4 +896,5 @@ renderer.setAnimationLoop((czas) => {
   renderer.toneMappingExposure += (ekspozycja - renderer.toneMappingExposure) * Math.min(1, odstep / 1000 / EKSPOZYCJA.czas);
   kompozytor.render();
 });
+
 

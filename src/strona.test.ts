@@ -32,6 +32,10 @@ describe("strona", () => {
     }
   });
 
+  it("ma miejsce na napis „E – otwórz” albo „E – zamknij” przy drzwiach w Spacerze, ukryty na starcie", () => {
+    expect(body).toMatch(/<p class="podpowiedz-drzwi" hidden aria-live="polite"><\/p>/);
+  });
+
   it("ma wirtualny joystick do chodzenia w Spacerze", () => {
     expect(body).toMatch(/<div class="joystick"[^>]*aria-label="Joystick chodzenia"/);
   });

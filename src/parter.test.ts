@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
 import { wczytajParametry } from "./parametry";
+import { obrysSkrzydla } from "./drzwi";
 import { parter } from "./parter";
 import { NAJWYZSZY_STOPIEN } from "./spacer";
 
@@ -58,11 +59,11 @@ describe("schodek przed wejściem", () => {
 });
 
 describe("drzwi i meble", () => {
-  it("skrzydło drzwi wejściowych jest otwarte na zewnątrz, nad schodkiem", () => {
-    const { skrzydla } = parter(zPliku, bryla(zPliku));
-    const naZewnatrz = skrzydla.filter((s) => s.do[2] <= -zPliku.obrys.szerokosc / 2);
+  it("skrzydła drzwi zewnętrznych otwierają się na zewnątrz tylko przy wejściu i kotłowni, nad terenem przed ścianą północną", () => {
+    const { drzwi } = parter(zPliku, bryla(zPliku));
+    const naZewnatrz = drzwi.filter((d) => obrysSkrzydla(d, 1).every(([, z]) => z <= -zPliku.obrys.szerokosc / 2 + 1e-9));
 
-    expect(naZewnatrz).toHaveLength(1);
+    expect(naZewnatrz.map((d) => d.nazwa).sort()).toEqual(["drzwi kotłowni", "wejście"]);
   });
 
   it("odrzuca drzwi poza swoją ścianą działową i podaje nazwy", () => {

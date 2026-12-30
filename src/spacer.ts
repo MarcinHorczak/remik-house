@@ -1,4 +1,5 @@
 import type { Bryla, Prostopadloscian, Punkt3 } from "./bryla";
+import type { SkrzydloDrzwi } from "./drzwi";
 import { odlegloscOdWielokata, wWielokacie } from "./okolica";
 import type { Parametry } from "./parametry";
 import { parter, type Parter } from "./parter";
@@ -18,7 +19,7 @@ export const WYSOKOSC_OCZU = 1.65;
  * Promień oglądającego w rzucie: tyle metrów od ściany się zatrzymuje. Z zapasem na okładzinę i na narożniki bliskiej
  * płaszczyzny kamery, które przy szerokim kącie widzenia telefonu sięgają ok. 0,2 m od oka.
  */
-const PROMIEN = 0.3;
+export const PROMIEN = 0.3;
 /** Najwyższy stopień, na który się wchodzi; wyżej jest już krawędź, np. podestu tarasu 30 cm nad terenem. */
 export const NAJWYZSZY_STOPIEN = 0.2;
 /** Najniższy strop nad stopami, pod którym się staje: oczy z zapasem na bliską płaszczyznę kamery. */
@@ -63,6 +64,7 @@ export interface SwiatSpaceru {
   podesty: (Obrys & { wierzch: number })[];
   stropy: (Obrys & { spod: number })[];
   skosy: (Obrys & { spod: Skos["spod"] })[];
+  ruchome: () => Przeszkoda[];
   obszar?: PunktRzutu[];
 }
 
@@ -79,6 +81,8 @@ export interface OpisSwiataSpaceru {
   skosy?: Skos[];
   /** Obszar, po którym się chodzi, np. Okolica; bez niego chodzi się wszędzie. */
   obszar?: PunktRzutu[];
+  /** Przeszkody, które się ruszają, np. skrzydła drzwi: w każdym kroku w obecnym położeniu. */
+  ruchome?: () => Przeszkoda[];
 }
 
 const obrys = (punkty: PunktRzutu[]): Obrys => ({
@@ -87,12 +91,14 @@ const obrys = (punkty: PunktRzutu[]): Obrys => ({
   max: [Math.max(...punkty.map(([x]) => x)), Math.max(...punkty.map(([, z]) => z))],
 });
 
-export function swiatSpaceru({ teren, przeszkody = [], podesty = [], stropy = [], skosy = [], obszar }: OpisSwiataSpaceru): SwiatSpaceru {
+const przeszkoda = (p: Przeszkoda) =>
+  Array.isArray(p) ? { ...obrys(p), dol: -Infinity, gora: Infinity } : { ...obrys(p.obrys), dol: p.dol, gora: p.gora };
+
+export function swiatSpaceru({ teren, przeszkody = [], podesty = [], stropy = [], skosy = [], obszar, ruchome = () => [] }: OpisSwiataSpaceru): SwiatSpaceru {
   return {
     teren,
-    przeszkody: przeszkody.map((p) =>
-      Array.isArray(p) ? { ...obrys(p), dol: -Infinity, gora: Infinity } : { ...obrys(p.obrys), dol: p.dol, gora: p.gora },
-    ),
+    przeszkody: przeszkody.map(przeszkoda),
+    ruchome,
     podesty: podesty.map((p) => ({ ...obrys(p.obrys), wierzch: p.wierzch })),
     stropy: stropy.map((s) => ({ ...obrys(s.obrys), spod: s.spod })),
     skosy: skosy.map((s) => ({ ...obrys(s.obrys), spod: s.spod })),
@@ -112,7 +118,7 @@ function dotyka({ punkty, min, max }: Obrys, x: number, z: number): boolean {
  * albo pod za niskim stropem czy skosem. Oglądający stoi na najwyższym podeście, którego dotyka, poza podestami
  * nad głową (np. podłogą poddasza nad parterem).
  */
-function stan(swiat: SwiatSpaceru, x: number, z: number, y?: number): Stopy | null {
+function stan(swiat: SwiatSpaceru, x: number, z: number, y?: number, zRuchomymi = true): Stopy | null {
   if (swiat.obszar && !wWielokacie([x, z], swiat.obszar)) return null;
   const teren = swiat.teren(x, z);
   const nadGlowa = (y ?? teren) + NAJNIZSZY_STROP;
@@ -121,7 +127,9 @@ function stan(swiat: SwiatSpaceru, x: number, z: number, y?: number): Stopy | nu
   // Stromy teren nie zatrzymuje, tylko krawędź podestu.
   if (y !== undefined && wysokosc > teren && wysokosc - y > NAJWYZSZY_STOPIEN + 1e-6) return null;
   const [stopien, glowa] = [wysokosc + NAJWYZSZY_STOPIEN, wysokosc + NAJNIZSZY_STROP];
-  if (swiat.przeszkody.some((p) => p.gora > stopien && p.dol < glowa && dotyka(p, x, z))) return null;
+  const zastepuje = (p: Obrys & { dol: number; gora: number }) => p.gora > stopien && p.dol < glowa && dotyka(p, x, z);
+  if (swiat.przeszkody.some(zastepuje)) return null;
+  if (zRuchomymi && swiat.ruchome().map(przeszkoda).some(zastepuje)) return null;
   if (swiat.stropy.some((s) => s.spod > wysokosc && s.spod - wysokosc < NAJNIZSZY_STROP && dotyka(s, x, z))) return null;
   for (const s of swiat.skosy) {
     const [y0, nx, nz] = s.spod;
@@ -147,7 +155,9 @@ const obrocony = ([dx, dz]: [number, number], kat: number): [number, number] => 
  * (osobno w x albo w z), potem próbuje obejść jej narożnik ukosem (np. ościeżnicę w drzwiach), a gdy i to się nie da, stoi.
  */
 export function krok(swiat: SwiatSpaceru, stopy: Stopy, [dx, dz]: [number, number]): Stopy {
-  const sproboj = ([x, z]: [number, number]) => (x !== 0 || z !== 0 ? stan(swiat, stopy.x + x, stopy.z + z, stopy.y) : null);
+  // Kogo zahaczyła ruszająca się przeszkoda (np. skrzydło drzwi w trakcie ruchu), ten może z niej zejść.
+  const zRuchomymi = stan(swiat, stopy.x, stopy.z, stopy.y) !== null;
+  const sproboj = ([x, z]: [number, number]) => (x !== 0 || z !== 0 ? stan(swiat, stopy.x + x, stopy.z + z, stopy.y, zRuchomymi) : null);
   return (
     sproboj([dx, dz]) ??
     sproboj([dx, 0]) ??
@@ -216,16 +226,16 @@ const rzut = ({ od, do: d }: Prostopadloscian): PunktRzutu[] => [
 ];
 
 /**
- * Dom do chodzenia: ściany zewnętrzne z przejściami, ściany działowe z drzwiami, otwarte skrzydła, komin, meble,
+ * Dom do chodzenia: ściany zewnętrzne z przejściami, ściany działowe z drzwiami, komin, meble,
  * ścianka i barierka przy schodach oraz słupy zadaszenia jako przeszkody; podłogi parteru i poddasza, schody, schodek
- * przed wejściem i tarasy jako powierzchnie, na które się wchodzi; strop nad parterem i skosy poddasza.
+ * przed wejściem i tarasy jako powierzchnie, na które się wchodzi; strop nad parterem i skosy poddasza; skrzydła drzwi.
  */
 export function opisDomu(
   p: Parametry,
   b: Bryla,
   wnetrza: Parter = parter(p, b),
   gora: Poddasze = poddasze(p, b),
-): Required<Pick<OpisSwiataSpaceru, "przeszkody" | "podesty" | "stropy" | "skosy">> {
+): Required<Pick<OpisSwiataSpaceru, "przeszkody" | "podesty" | "stropy" | "skosy">> & { drzwi: SkrzydloDrzwi[] } {
   const [dx, dz] = [p.obrys.dlugosc / 2, p.obrys.szerokosc / 2];
   const dom: PunktRzutu[] = [
     [-dx, -dz],
@@ -250,5 +260,7 @@ export function opisDomu(
     ],
     stropy: wnetrza.strop.map((s) => ({ obrys: rzut(s), spod: s.od[1] })),
     skosy: gora.skosy,
+    // Skrzydła drzwi zasłaniają przejście tam, gdzie akurat stoją: dodaje je świat Spaceru jako przeszkody ruchome.
+    drzwi: [...wnetrza.drzwi, ...gora.drzwi],
   };
 }

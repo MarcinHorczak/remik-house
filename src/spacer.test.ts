@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
+import { przeszkodaSkrzydla } from "./drzwi";
 import { wczytajParametry } from "./parametry";
 import { kierunekRuchu, krok, obrocWzrok, opisDomu, stopyNaStart, swiatSpaceru, wychylenieJoysticka, WYSOKOSC_OCZU, wzrokNaCel, type Stopy } from "./spacer";
 
@@ -151,7 +152,10 @@ describe("Spacer po parterze", () => {
   const p = wczytajParametry(plik);
   const b = bryla(p);
   const teren = -p.parter.nadTerenem;
-  const swiat = swiatSpaceru({ teren: () => teren, ...opisDomu(p, b) });
+  const dom = opisDomu(p, b);
+  // Wszystkie drzwi otwarte, jak po otwarciu ich w Spacerze.
+  const swiat = swiatSpaceru({ teren: () => teren, ...dom, ruchome: () => dom.drzwi.map((d) => przeszkodaSkrzydla(d, 1)) });
+  const zamkniety = swiatSpaceru({ teren: () => teren, ...dom, ruchome: () => dom.drzwi.map((d) => przeszkodaSkrzydla(d, 0)) });
   // Punkt z Rzutu: u od lica ściany zachodniej, v od lica ściany północnej.
   const naRzucie = (u: number, v: number, y: number): Stopy => ({ x: u - p.obrys.dlugosc / 2, y, z: v - p.obrys.szerokosc / 2 });
   const v = (stopy: Stopy) => stopy.z + p.obrys.szerokosc / 2;
@@ -182,8 +186,33 @@ describe("Spacer po parterze", () => {
     expect(przedWejsciem.x + p.obrys.dlugosc / 2).toBeLessThan(5.25);
   });
 
-  it("przez drzwi kotłowni się nie wchodzi, bo nie mają przejścia", () => {
-    expect(v(idz(naRzucie(1.45, -2, teren), 40, [0, 0.1]))).toBeLessThan(0);
+  it("przez zamknięte drzwi się nie przechodzi, ani z zewnątrz, ani między pomieszczeniami", () => {
+    const idzPrzez = (stopy: Stopy, kroki: number, ruch: [number, number]) => {
+      for (let i = 0; i < kroki; i++) stopy = krok(zamkniety, stopy, ruch);
+      return stopy;
+    };
+
+    expect(v(idzPrzez(naRzucie(5.7, -3, teren), 45, [0, 0.1]))).toBeLessThan(0);
+    expect(v(idzPrzez(naRzucie(6.025, 9, 0), 40, [0, -0.1]))).toBeGreaterThan(p.obrys.szerokosc);
+    expect(v(idzPrzez(naRzucie(10, 9, 0), 40, [0, -0.1]))).toBeGreaterThan(p.obrys.szerokosc);
+    expect(v(idzPrzez(naRzucie(3.62, 3.6, 0), 20, [0, -0.1]))).toBeGreaterThan(2.745);
+  });
+
+  it("przez przejście do spiżarni, które nie ma skrzydła, przechodzi się zawsze", () => {
+    const wSpizarni = (() => {
+      let stopy = naRzucie(9, 1.6, 0);
+      for (let i = 0; i < 20; i++) stopy = krok(zamkniety, stopy, [-0.1, 0]);
+      return stopy;
+    })();
+
+    expect(wSpizarni.x + p.obrys.dlugosc / 2).toBeLessThan(7.8);
+  });
+
+  it("kogo zahaczy obracające się skrzydło, ten może z niego zejść", () => {
+    // Stoi tam, gdzie otwiera się skrzydło wejścia, a świat ma je już otwarte.
+    const naSkrzydle = naRzucie(5.4, -0.5, 0);
+
+    expect(krok(swiat, naSkrzydle, [0.1, 0])).not.toEqual(naSkrzydle);
   });
 
   it("ściana działowa zatrzymuje, a drzwiami wchodzi się do łazienki", () => {

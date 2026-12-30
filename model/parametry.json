@@ -152,7 +152,8 @@
       "srodek": 1.45,
       "szerokosc": 0.8,
       "parapet": 0,
-      "wysokosc": 2.3
+      "wysokosc": 2.3,
+      "przejscie": { "srodek": 1.45, "szerokosc": 0.8, "skrzydlo": { "zawias": "zachod", "otwieraDo": "polnoc" } }
     },
     {
       "nazwa": "okno łazienki",

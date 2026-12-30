@@ -229,3 +229,22 @@ body {
     display: none;
   }
 }
+
+/* Napis dla klawisza E, gdy w Spacerze przed oglądającym są drzwi w zasięgu ręki; pod środkiem ekranu. */
+.podpowiedz-drzwi {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 0.875rem;
+  color: #fff;
+  background: rgb(31 42 51 / 0.7);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.podpowiedz-drzwi[hidden] {
+  display: none;
+}
