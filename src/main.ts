@@ -26,7 +26,7 @@ import type { Budynek } from "./budynki";
 import { dojazd, type PasDojazdu } from "./dojazd";
 import { drzewaPozaBudynkami, drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
 import { okolica, wysokoscTerenu, type Punkt2180 } from "./okolica";
-import { SCIANY, wczytajParametry, type ElementDomu } from "./parametry";
+import { SCIANY, wczytajParametry, type ElementDomu, type Sciana } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
 import type { Taras } from "./tarasy";
@@ -35,7 +35,17 @@ import { poddasze, type Poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, przeszkodaSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
-import { celOrbity, poleWidzenia, SRODEK_DOMU, STEROWANIE_ORBITY, zdjete, type Przekroj, type Tryb } from "./tryby";
+import {
+  celOrbity,
+  poleWidzenia,
+  przekrojZGory,
+  SRODEK_DOMU,
+  STEROWANIE_ORBITY,
+  ujecieZGory,
+  zdjete,
+  type Przekroj,
+  type Tryb,
+} from "./tryby";
 import {
   kierunekRuchu,
   krok,
@@ -156,11 +166,14 @@ const zdejmowane = { dach: new THREE.Group(), poddasze: new THREE.Group() };
 /** Płaszczyzna, nad którą Przekrój „Parter” ścina ściany domu; bez cięcia leży wysoko nad nim. */
 const ciecie = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5);
 let poziomPoddasza = Infinity;
+/** Wybrany Przekrój. */
+let przekroj: Przekroj = "calosc";
 /** Część światła nieba sceny, która dociera do zamkniętych pomieszczeń (zobacz `uniformyWnetrz`). */
 let otoczenieWnetrz = 0;
 
 /** Zdejmuje dach i poddasze według Przekroju; zdjęte części nie rzucają cieni. */
 function ustawPrzekroj(p: Przekroj) {
+  przekroj = p;
   const z = zdjete(p, poziomPoddasza);
   zdejmowane.dach.visible = !z.dach;
   zdejmowane.poddasze.visible = !z.poddasze;
@@ -210,6 +223,17 @@ function wyladuj(na: Ujecie, t: Tryb) {
   orbita.enabled = true;
   orbita.update();
 }
+
+/** Obrys domu i ściana z wejściem do Widoku z góry; są, gdy Model jest zbudowany. */
+let obrysZWejsciem: { obrys: { dlugosc: number; szerokosc: number }; wejscie: Sciana } | null = null;
+
+// „Z góry” to przelot, a nie tryb: kamera staje nad oglądaną kondygnacją, a dalej steruje się jak w Orbicie.
+document.querySelector<HTMLButtonElement>(".z-gory")!.addEventListener("click", () => {
+  if (!obrysZWejsciem) return;
+  ustawPrzekroj(przekrojZGory(przekroj));
+  const podloga = przekroj === "parter" ? 0 : poziomPoddasza;
+  lec(ujecieZGory({ ...obrysZWejsciem, podloga, proporcja: kamera.aspect }), "orbita");
+});
 
 /** Ujęcie, od którego zaczyna się Spacer: z narożnika wschodniego Działki, oczy na wysokości oczu nad podłożem, wzrok na cel. */
 function ujecieSpaceru(): Ujecie {
@@ -943,6 +967,8 @@ try {
   });
   // Strona otwiera się w Orbicie z Widoku startowego, czyli z narożnika wschodniego Działki.
   start = widokStartowy(parametry.widokStartowy, o, d);
+  const wejscie = parametry.otwory.find((otwor) => otwor.nazwa === parametry.parter.przedWejsciem.otwor)!;
+  obrysZWejsciem = { obrys: parametry.obrys, wejscie: wejscie.sciana };
   if (!stopyNaStart(swiat, start.miejsce[0], start.miejsce[2])) {
     throw new Error("W Widoku startowym nie da się stanąć w Spacerze; przesuń go w parametrach widokStartowy.");
   }

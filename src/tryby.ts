@@ -1,4 +1,6 @@
 import type { Punkt3 } from "./bryla";
+import type { Sciana } from "./parametry";
+import type { Ujecie } from "./widok";
 
 /** Tryb oglądania Modelu. */
 export type Tryb = "orbita" | "spacer";
@@ -85,4 +87,54 @@ export function zdjete(przekroj: Przekroj, poziomPoddasza: number): { dach: bool
     poddasze: przekroj === "parter",
     ponad: przekroj === "parter" ? poziomPoddasza : Infinity,
   };
+}
+
+/** Poziomy kierunek (x, z) od środka domu do każdej ściany zewnętrznej: północ to −z, wschód to +x. */
+const DO_SCIANY: Record<Sciana, [number, number]> = {
+  polnocna: [0, -1],
+  poludniowa: [0, 1],
+  zachodnia: [-1, 0],
+  wschodnia: [1, 0],
+};
+
+/**
+ * Ile razy połowa obrysu jest mniejsza od połowy kadru w Widoku z góry. Zapas obejmuje okap i ściany kondygnacji,
+ * których wierzch jest bliżej kamery niż podłoga, więc na ekranie wychodzi szerzej.
+ */
+const ZAPAS_KADRU = 1.3;
+/**
+ * Odchylenie kamery od pionu w Widoku z góry, w radianach: na oko zero, ale wyznacza, która strona domu jest u dołu
+ * ekranu. Kamera dokładnie w pionie nad celem nie ma kierunku, a Orbita i tak trzyma ją odrobinę od bieguna.
+ */
+const OD_PIONU = 0.001;
+
+/**
+ * Widok z góry: kamera nad środkiem domu patrzy pionowo w dół na podłogę kondygnacji na wysokości `podloga`,
+ * z wejściem w ścianie `wejscie` u dołu ekranu. Jest tak wysoko, żeby obrys mieścił się w kadrze o proporcji `proporcja`
+ * przy polu widzenia Orbity.
+ */
+export function ujecieZGory({
+  obrys,
+  wejscie,
+  podloga,
+  proporcja,
+}: {
+  obrys: { dlugosc: number; szerokosc: number };
+  wejscie: Sciana;
+  podloga: number;
+  proporcja: number;
+}): Ujecie {
+  const [x, z] = DO_SCIANY[wejscie];
+  // Od wejścia ku górze ekranu biegnie oś x, gdy wejście jest w szczycie, a oś z, gdy w ścianie podłużnej.
+  const [wPionie, wPoziomie] = x === 0 ? [obrys.szerokosc, obrys.dlugosc] : [obrys.dlugosc, obrys.szerokosc];
+  const tangens = Math.tan((poleWidzenia("orbita", proporcja) * Math.PI) / 360);
+  const wysokosc = (ZAPAS_KADRU / 2) * Math.max(wPionie / tangens, wPoziomie / (tangens * proporcja));
+  // Kamera odsunięta odrobinę w stronę wejścia patrzy od niego, więc wejście ląduje u dołu ekranu.
+  const odsuniecie = wysokosc * Math.tan(OD_PIONU);
+  return { miejsce: [x * odsuniecie, podloga + wysokosc, z * odsuniecie], cel: [0, podloga, 0] };
+}
+
+/** Przekrój po przejściu do Widoku z góry: z góry „Całość” to sam dach, więc zdejmuje się go, żeby widać było poddasze. */
+export function przekrojZGory(p: Przekroj): Przekroj {
+  return p === "calosc" ? "poddasze" : p;
 }

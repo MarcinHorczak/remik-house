@@ -12,9 +12,10 @@ describe("strona", () => {
     expect(body).not.toMatch(/<h[1-6]/);
   });
 
-  it("ma przełącznik trybów Orbita i Spacer, bez Punktów widokowych", () => {
-    expect(body).toMatch(/<button[^>]*data-tryb="orbita"[^>]*>Orbita<\/button>/);
-    expect(body).toMatch(/<button[^>]*data-tryb="spacer"[^>]*>Spacer<\/button>/);
+  it("ma przełącznik Orbita, Z góry, Spacer, bez Punktów widokowych; „Z góry” to przelot, a nie tryb", () => {
+    expect(body).toMatch(
+      /<button[^>]*data-tryb="orbita"[^>]*>Orbita<\/button>\s*<button type="button" class="z-gory">Z góry<\/button>\s*<button[^>]*data-tryb="spacer"[^>]*>Spacer<\/button>/,
+    );
     expect(body).not.toContain('data-tryb="punkty"');
     expect(body).not.toMatch(/Punkt(y|ów)? widokow/i);
   });

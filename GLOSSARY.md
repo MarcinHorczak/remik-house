@@ -30,6 +30,14 @@ _Avoid_: dekoracje, aranżacja, wyposażenie
 Otwór w ścianie działowej bez skrzydła drzwi, którym przechodzi się między pomieszczeniami. **Drzwi** mają zawsze skrzydło.
 _Avoid_: framuga, otwór, drzwi bez skrzydła
 
+**Przekrój**:
+Wybór, ile domu widać: całość, dom bez dachu (widać poddasze) albo dom bez dachu i poddasza (widać parter).
+_Avoid_: piętro, warstwa, cięcie
+
+**Widok z góry**:
+Ujęcie **Modelu** patrzące pionowo w dół na kondygnację wybraną **Przekrojem**, z wejściem do domu u dołu ekranu. To nie jest **Rzut**: ma perspektywę, meble i **Wystrój**.
+_Avoid_: rzut, plan, widok z lotu ptaka
+
 **Działka**:
 Działka ewidencyjna, na której ma stanąć dom.
 _Avoid_: parcela, posesja, teren
