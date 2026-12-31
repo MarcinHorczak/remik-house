@@ -1,38 +1,24 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import plikParametrow from "../model/parametry.json";
-import {
-  bryla,
-  type Belka,
-  type Okladzina,
-  type OknoDachoweBryly,
-  type OtworBryly,
-  type Pryzma,
-  type Punkt3,
-  type Rura,
-  type ScianaBryly,
-} from "./bryla";
+import { bryla, type Punkt3 } from "./bryla";
 import opisOkolicy from "../model/okolica/okolica.json";
 import ortofotomapaUrl from "../model/okolica/ortofotomapa.jpg";
 import terenUrl from "../model/okolica/teren.bin?url";
 import plikDrzew from "../model/okolica/drzewa.json";
 import plikBudynkow from "../model/okolica/budynki.json";
 import type { Budynek } from "./budynki";
-import { dojazd, type PasDojazdu } from "./dojazd";
+import { dojazd } from "./dojazd";
 import { drzewaPozaBudynkami, drzewaPozaDojazdem, drzewaPozaDomem, drzewaPozaPasemPrzyLesie, type Drzewo } from "./drzewa";
 import { okolica, wysokoscTerenu, type Punkt2180 } from "./okolica";
-import { SCIANY, wczytajParametry, type ElementDomu, type Sciana } from "./parametry";
+import { wczytajParametry, type ElementDomu, type Sciana } from "./parametry";
 import { posadowienie } from "./posadowienie";
 import { scenaOkolicy } from "./scenaOkolicy";
-import type { Taras } from "./tarasy";
-import { parter, type CzescWnetrza, type Parter, type StopienSchodow } from "./parter";
-import { poddasze, type Poddasze } from "./poddasze";
+import { parter } from "./parter";
+import { poddasze } from "./poddasze";
 import { jakoscPoczatkowa, regulatorJakosci } from "./jakosc";
 import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, przeszkodaSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
 import { CZAS_PRZELOTU, przelot } from "./przelot";
@@ -73,12 +59,14 @@ import {
   polozenieSlonca,
   type Geografia,
 } from "./slonce";
-import { materialyElementow, metryczneUV } from "./wyglad";
+import { materialyElementow } from "./wyglad";
 import { KOLOR_LAMP, MOC_LAMP, oswietlWnetrza, uniformyWnetrz, type LampaWnetrza, type UniformyWnetrz } from "./oswietlenie";
-import { wystroj, type ElementWystroju, type RozmiaryModeli } from "./wystroj";
+import { wystroj } from "./wystroj";
 import { PrzyciemnienieNaroznikow } from "./przyciemnienie";
 import { swiatloWnetrz } from "./swiatloWnetrz";
-import { ramaOkna, skrzydloDrzwi, skrzydloOkna, type Okucie, type Profil } from "./stolarka";
+import { zbudujDom } from "./scena/dom";
+import { wczytajModele } from "./scena/modele";
+import { nawierzchnia, prostopadloscian } from "./scena/siatki";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scena")!;
 // Na telefonie i tablecie jakość jest niższa od startu, a regulator obniża ją dalej, gdy obraz się tnie.
@@ -163,7 +151,7 @@ function pokazTryb(t: Tryb) {
 
 const przyciskiPrzekroju = [...nawigacja.querySelectorAll<HTMLButtonElement>("button[data-przekroj]")];
 /** Części domu, które zdejmuje Przekrój; są, gdy Model jest zbudowany. */
-const zdejmowane = { dach: new THREE.Group(), poddasze: new THREE.Group() };
+let zdejmowane = { dach: new THREE.Group(), poddasze: new THREE.Group() };
 /** Płaszczyzna, nad którą Przekrój „Parter” ścina ściany domu; bez cięcia leży wysoko nad nim. */
 const ciecie = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5);
 let poziomPoddasza = Infinity;
@@ -503,324 +491,6 @@ const EKSPOZYCJA = { zewnatrz: 1, wnetrze: 2.4, czas: 0.6 };
 /** Materiał każdego elementu domu; ustawiany z parametrów przed budową Modelu. */
 let material: Record<ElementDomu, THREE.Material>;
 
-/** Wyciąga przekrój (z, y) wzdłuż osi x, z bryłą wyśrodkowaną w x = srodekX. */
-function siatka(pryzma: Pryzma, mat: THREE.Material): THREE.Mesh {
-  const ksztalt = new THREE.Shape(pryzma.przekroj.map(([z, y]) => new THREE.Vector2(z, y)));
-  const geometria = new THREE.ExtrudeGeometry(ksztalt, { depth: pryzma.dlugosc, bevelEnabled: false });
-  geometria.translate(0, 0, -pryzma.dlugosc / 2);
-  geometria.rotateY(-Math.PI / 2); // oś wyciągnięcia → x, oś przekroju → z
-  geometria.translate(pryzma.srodekX ?? 0, 0, 0);
-  return new THREE.Mesh(geometria, mat);
-}
-
-function prostopadloscian(od: Punkt3, d: Punkt3, mat: THREE.Material, deskiWzdluz?: "x" | "z"): THREE.Mesh {
-  const [x, y, z] = [d[0] - od[0], d[1] - od[1], d[2] - od[2]];
-  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(x, y, z), x, y, z, deskiWzdluz), mat);
-  mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
-  return mesh;
-}
-
-/** Podest, stopnie i zadaszenie tarasu. */
-function taras(t: Taras): THREE.Group {
-  const grupa = new THREE.Group();
-  grupa.add(prostopadloscian(t.podest.od, t.podest.do, material.podesty, t.deskiWzdluz));
-  for (const s of t.stopnie) grupa.add(prostopadloscian(s.od, s.do, material.podesty, t.deskiWzdluz));
-  const z = t.zadaszenie;
-  if (z) {
-    for (const [przekroj, mat] of [
-      [z.dach.blacha, material.dachTarasu],
-      [z.dach.deskowanie, material.podbitka],
-    ] as const) {
-      const ksztalt = new THREE.Shape(przekroj.map(([x, y]) => new THREE.Vector2(x, y)));
-      const warstwa = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(ksztalt, { depth: z.dach.doZ - z.dach.odZ, bevelEnabled: false }),
-        mat,
-      );
-      warstwa.position.z = z.dach.odZ;
-      grupa.add(warstwa);
-    }
-    for (const s of z.slupy) grupa.add(prostopadloscian(s.od, s.do, material.slupy));
-    for (const element of [z.belkaPrzyScianie, ...z.krokwie, z.oczep, ...z.zastrzaly]) grupa.add(belka(element, material.slupy));
-    for (const r of [z.rynna, z.ruraSpustowa]) grupa.add(rura(r, material.rynny));
-  }
-  return grupa;
-}
-
-function belka({ od, do: d, przekroj }: Belka, mat: THREE.Material): THREE.Mesh {
-  const a = new THREE.Vector3(...od);
-  const kierunek = new THREE.Vector3(...d).sub(a);
-  const dlugosc = kierunek.length();
-  const mesh = new THREE.Mesh(metryczneUV(new THREE.BoxGeometry(przekroj, przekroj, dlugosc), przekroj, przekroj, dlugosc), mat);
-  mesh.position.copy(a).addScaledVector(kierunek, 0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), kierunek.normalize());
-  return mesh;
-}
-
-/** Płyta z wielokąta (u, v) z prostokątnymi otworami, wyciągnięta o `grubosc` wzdłuż w. */
-function plyta(obrys: Okladzina["obrys"], otwory: Okladzina["otwory"], grubosc: number, mat: THREE.Material): THREE.Mesh {
-  const ksztalt = new THREE.Shape(obrys.map(([u, v]) => new THREE.Vector2(u, v)));
-  for (const { od, do: d } of otwory) {
-    ksztalt.holes.push(
-      new THREE.Path([
-        new THREE.Vector2(od[0], od[1]),
-        new THREE.Vector2(d[0], od[1]),
-        new THREE.Vector2(d[0], d[1]),
-        new THREE.Vector2(od[0], d[1]),
-      ]),
-    );
-  }
-  return new THREE.Mesh(new THREE.ExtrudeGeometry(ksztalt, { depth: grubosc, bevelEnabled: false }), mat);
-}
-
-/** Ściana z otworami jako grupa w układzie (u, v, w) lica; w niej też okładzina i stolarka otworów. */
-function sciana(s: ScianaBryly, otwory: OtworBryly[], okladziny: Okladzina[]): THREE.Group {
-  const grupa = new THREE.Group();
-  grupa.add(plyta(s.obrys, s.otwory, s.grubosc, material.sciany));
-  for (const o of okladziny) {
-    // Deska na licu zewnętrznym, od strony na zewnątrz ściany.
-    const deska = plyta(o.obrys, o.otwory, o.grubosc, material.okladzina);
-    deska.position.z = s.licoZewnetrzne === 0 ? -o.grubosc : s.licoZewnetrzne;
-    grupa.add(deska);
-  }
-
-  const [kx, kz] = s.kierunek;
-  grupa.matrixAutoUpdate = false;
-  grupa.matrix.makeBasis(new THREE.Vector3(kx, 0, kz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-kz, 0, kx));
-  grupa.matrix.setPosition(...s.poczatek);
-
-  // Stolarka osadzona 12 cm za licem zewnętrznym; jej układ ma z w stronę wnętrza.
-  const doWnetrza = s.licoZewnetrzne === 0 ? 1 : -1;
-  const w = s.licoZewnetrzne + doWnetrza * 0.12;
-  for (const o of otwory) {
-    const [u0, v0] = o.prostokat.od;
-    const [u1, v1] = o.prostokat.do;
-    const stolarka = new THREE.Group();
-    stolarka.position.set(u0, v0, w);
-    stolarka.scale.z = doWnetrza;
-    const czesci: Profil[] = ramaOkna(u1 - u0, v1 - v0);
-    const okuciaOkna: Okucie[] = [];
-    // W przejściu stoi skrzydło albo tafla przesuwna, które rysuje się osobno, bo się ruszają (zobacz `obiektDrzwi`).
-    const [p0, p1] = o.przejscie?.zakres ?? [u1, u1];
-    for (const [a, b] of ([[u0, p0], [p1, u1]] as const).filter(([a, b]) => b - a > 1e-6)) {
-      // Część stała przeszklenia albo okno: skrzydło z szybą, w części stałej obok przejścia bez klamki.
-      const skrzydlo = skrzydloOkna(b - a, v1 - v0);
-      czesci.push(...skrzydlo.czesci.map((c) => przesunProfil(c, a - u0)));
-      if (!o.przejscie) okuciaOkna.push(...skrzydlo.okucia);
-    }
-    // Słupek między częścią stałą a przejściem.
-    for (const u of [p0, p1].filter((u) => u > u0 + 1e-6 && u < u1 - 1e-6)) {
-      czesci.push(...ramaOkna(0.07, v1 - v0).slice(0, 1).map((c) => przesunProfil(c, u - u0 - 0.035)));
-    }
-    for (const c of czesci) stolarka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : material.stolarka));
-    // Klamka okienna: dźwignia w dół.
-    for (const k of okuciaOkna) stolarka.add(okucie(k, Math.PI / 2));
-    grupa.add(stolarka);
-  }
-  return grupa;
-}
-
-const przesunProfil = (p: Profil, dx: number): Profil => ({ ...p, od: [p.od[0] + dx, p.od[1], p.od[2]], do: [p.do[0] + dx, p.do[1], p.do[2]] });
-
-/** Profil stolarki z fazą na krawędziach; z ostrymi krawędziami (np. szyba) jako zwykły prostopadłościan. */
-function siatkaProfilu({ od, do: d, faza }: Profil, mat: THREE.Material): THREE.Mesh {
-  if (faza <= 0) return prostopadloscian(od, d, mat);
-  const [x, y, z] = [d[0] - od[0], d[1] - od[1], d[2] - od[2]];
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(x, y, z, 1, Math.min(faza, x / 2, y / 2, z / 2)), mat);
-  mesh.position.set((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
-  return mesh;
-}
-
-/**
- * Geometria części mebla albo posadzki w miejscu części; zaokrąglona, gdy ma promień zaokrąglenia (np. poduszki,
- * materac), a przy drobnej fazie (fronty, listwy) z jednym segmentem łuku. Płytki i podłoga mają deski wzdłuż x,
- * a blat i dębowe listwy kuchni usłojenie wzdłuż dłuższego boku.
- */
-function geometriaCzesci(c: CzescWnetrza): THREE.BufferGeometry {
-  const [x, y, z] = [c.do[0] - c.od[0], c.do[1] - c.od[1], c.do[2] - c.od[2]];
-  const geometria = c.zaokraglenie
-    ? new RoundedBoxGeometry(x, y, z, c.zaokraglenie <= 0.005 ? 1 : 3, Math.min(c.zaokraglenie, x / 2, y / 2, z / 2))
-    : metryczneUV(
-        new THREE.BoxGeometry(x, y, z),
-        x,
-        y,
-        z,
-        c.element === "plytki" || c.element === "podloga" || c.element === "posadzkaKuchni" ? "x" : c.element === "blat" ? (x >= z ? "x" : "z") : undefined,
-      );
-  return geometria.translate((c.od[0] + c.do[0]) / 2, (c.od[1] + c.do[1]) / 2, (c.od[2] + c.do[2]) / 2);
-}
-
-function czescWnetrza(c: CzescWnetrza): THREE.Mesh {
-  return new THREE.Mesh(geometriaCzesci(c), material[c.element]);
-}
-
-/** Części wnętrza scalone w jedną siatkę na materiał: meble z setek części (kuchnia) rysują się kilkoma wywołaniami. */
-function scaloneCzesci(czesci: CzescWnetrza[]): THREE.Group {
-  const wedlugElementu = new Map<ElementDomu, THREE.BufferGeometry[]>();
-  for (const c of czesci) {
-    const lista = wedlugElementu.get(c.element) ?? [];
-    // Zaokrąglone części nie mają indeksu wierzchołków, a scala się tylko geometrie jednego rodzaju.
-    const g = geometriaCzesci(c);
-    lista.push(g.index ? g.toNonIndexed() : g);
-    wedlugElementu.set(c.element, lista);
-  }
-  const grupa = new THREE.Group();
-  for (const [element, geometrie] of wedlugElementu) {
-    grupa.add(new THREE.Mesh(mergeGeometries(geometrie), material[element]));
-    for (const g of geometrie) g.dispose();
-  }
-  return grupa;
-}
-
-/** Gotowe modele okuć (ADR 0002): wczytywane przed budową Modelu, skalowane tylko proporcjonalnie. */
-const okucia: Record<Okucie["model"], THREE.Object3D> = { klamka: new THREE.Group(), zawias: new THREE.Group() };
-
-/**
- * Okucie w układzie elementu stolarki: klamka z rozetą na licu `strona`, dźwignią obróconą o `obrot` (0 to w stronę
- * zawiasów, czyli −x); zawias z osią pionową.
- */
-function okucie(o: Okucie, obrot = 0): THREE.Object3D {
-  const model = okucia[o.model].clone();
-  model.position.set(...o.polozenie);
-  if (o.model === "klamka") {
-    // Model klamki odchodzi od lica wzdłuż +z; na licu −z obraca się o 180° wokół osi y (dźwignia dalej ku zawiasom: lustro w x).
-    if (o.strona < 0) model.scale.set(1, 1, -1);
-    model.rotation.z = obrot;
-  }
-  return model;
-}
-
-/** Gotowe modele Wystroju (ADR 0002), ze środkiem podstawy w początku układu; wczytywane przed budową Modelu. */
-const modeleWystroju = new Map<string, THREE.Object3D>();
-
-/**
- * Wystrój kondygnacji: bryły z kodu, książki jako jedna siatka z kopiami (każda z kolorem grzbietu)
- * i kopie gotowych modeli przeskalowane proporcjonalnie.
- */
-function wystrojKondygnacji(elementy: ElementWystroju[]): THREE.Group {
-  const grupa = new THREE.Group();
-  for (const e of elementy) {
-    for (const c of e.czesci) grupa.add(czescWnetrza(c));
-    if (e.model) {
-      const model = modeleWystroju.get(e.model.nazwa)!.clone();
-      model.position.set(...e.model.polozenie);
-      model.scale.setScalar(e.model.skala);
-      model.rotation.y = e.model.obrot;
-      grupa.add(model);
-    }
-  }
-  const ksiazki = elementy.flatMap((e) => e.ksiazki);
-  if (ksiazki.length) {
-    const siatka = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), ksiazki.length);
-    const macierz = new THREE.Matrix4();
-    const kolor = new THREE.Color();
-    for (const [i, { od, do: d, kolor: grzbiet }] of ksiazki.entries()) {
-      macierz.makeScale(d[0] - od[0], d[1] - od[1], d[2] - od[2]).setPosition((od[0] + d[0]) / 2, (od[1] + d[1]) / 2, (od[2] + d[2]) / 2);
-      siatka.setMatrixAt(i, macierz);
-      siatka.setColorAt(i, kolor.set(grzbiet));
-    }
-    grupa.add(siatka);
-  }
-  return grupa;
-}
-
-/** Okno dachowe: ościeżnica i skrzydło z szybą, przez którą (z otworem w połaci) wpada światło na poddasze. */
-function oknoDachowe(o: OknoDachoweBryly): THREE.Group {
-  const grupa = new THREE.Group();
-  // Układ stolarki: x wzdłuż szerokości, y wzdłuż spadku (z grupy), z w dół połaci, w stronę wnętrza.
-  const stolarka = new THREE.Group();
-  stolarka.matrixAutoUpdate = false;
-  stolarka.matrix.makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0));
-  stolarka.matrix.setPosition(-o.szerokosc / 2, 0.04, -o.dlugosc / 2);
-  for (const c of [...ramaOkna(o.szerokosc, o.dlugosc), ...skrzydloOkna(o.szerokosc, o.dlugosc).czesci]) {
-    stolarka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : material.stolarka));
-  }
-  grupa.add(stolarka);
-  grupa.position.set(...o.srodek);
-  // Na połaci północnej spadek opada ku −z, na południowej ku +z.
-  grupa.rotation.x = (o.strona * o.nachylenie * Math.PI) / 180;
-  return grupa;
-}
-
-/** Stopień schodów: obrys w rzucie wyciągnięty od ±0,00 do wierzchu. */
-function stopien({ obrys, wierzch }: StopienSchodow, mat: THREE.Material): THREE.Mesh {
-  const ksztalt = new THREE.Shape(obrys.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const geometria = new THREE.ExtrudeGeometry(ksztalt, { depth: wierzch, bevelEnabled: false });
-  // Oś wyciągnięcia → y, a (x, −z) kształtu → (x, z) rzutu.
-  geometria.rotateX(-Math.PI / 2);
-  return new THREE.Mesh(geometria, mat);
-}
-
-/** Wnętrza parteru: ściany działowe z ościeżnicami i skrzydłami drzwi, podłoga, strop, schody, meble i schodek przed wejściem. */
-function wnetrza(w: Parter): THREE.Group {
-  const grupa = new THREE.Group();
-  for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
-  for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
-  grupa.add(prostopadloscian(w.podloga.od, w.podloga.do, material.podloga, "x"));
-  for (const s of w.schody) grupa.add(stopien(s, material.podloga));
-  grupa.add(scaloneCzesci(w.meble.flatMap((m) => m.czesci)));
-  for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
-  for (const s of w.przedWejsciem) grupa.add(prostopadloscian(s.od, s.do, material.cokol));
-  for (const r of w.rury) grupa.add(rura(r, material.akcenty));
-  return grupa;
-}
-
-/** Wnętrza poddasza: ściany działowe pod skosy, drzwi, podłoga, meble i barierka przy schodach. */
-function wnetrzaPoddasza(w: Poddasze): THREE.Group {
-  const grupa = new THREE.Group();
-  for (const s of w.scianyDzialowe) grupa.add(sciana(s, [], []));
-  for (const o of w.oscieznice) grupa.add(siatkaProfilu({ ...o, faza: 0.004, element: "stolarka" }, material.meble));
-  for (const s of w.podloga) grupa.add(prostopadloscian(s.od, s.do, material.podloga, "x"));
-  grupa.add(scaloneCzesci(w.meble.flatMap((m) => m.czesci)));
-  for (const p of w.posadzki) for (const c of p.czesci) grupa.add(czescWnetrza(c));
-  for (const b of w.barierki) grupa.add(prostopadloscian(b.od, b.do, material.meble));
-  return grupa;
-}
-
-/** Skosy poddasza od spodu dachu: obicie z desek, krokwie, jętki i tynk nad ściankami kolankowymi. */
-function skosy(w: Poddasze): THREE.Group {
-  const grupa = new THREE.Group();
-  for (const k of w.kliny) grupa.add(siatka(k, material.sciany));
-  for (const pas of w.obicie) grupa.add(siatka(pas, material.obicieSkosow));
-  for (const belkaDachu of [...w.krokwie, ...w.jetki]) grupa.add(belka(belkaDachu, material.krokwie));
-  return grupa;
-}
-
-/**
- * Skrzydło drzwi jako obiekt, który się rusza: obrotowe obraca się wokół osi zawiasu, a przesuwne przesuwa.
- * Zwraca obiekt do ruszania i siatkę do wskazywania kursorem.
- */
-function obiektDrzwi(s: SkrzydloDrzwi): { obiekt: THREE.Object3D; siatka: THREE.Object3D } {
-  const obiekt = new THREE.Group();
-  const { od, do: d } = s.zamkniete;
-  const [dx, dz] = [d[0] - od[0], d[2] - od[2]];
-  const wzdluzX = dx >= dz;
-  // Skrzydło w układzie stolarki: x od krawędzi z zawiasami (u drzwi przesuwnych: od strony, w którą odjeżdża),
-  // y w górę, z przez grubość skrzydła.
-  const [poczatekX, poczatekZ] =
-    s.ruch.rodzaj === "obrot" ? s.ruch.zawias : wzdluzX ? [s.ruch.przesuniecie[0] > 0 ? d[0] : od[0], od[2]] : [od[0], s.ruch.przesuniecie[1] > 0 ? d[2] : od[2]];
-  const srodek = [(od[0] + d[0]) / 2, (od[2] + d[2]) / 2];
-  const znak = (a: number) => (a >= 0 ? 1 : -1);
-  const osX = wzdluzX ? new THREE.Vector3(znak(srodek[0]! - poczatekX), 0, 0) : new THREE.Vector3(0, 0, znak(srodek[1]! - poczatekZ));
-  const osZ = wzdluzX ? new THREE.Vector3(0, 0, znak(srodek[1]! - poczatekZ)) : new THREE.Vector3(znak(srodek[0]! - poczatekX), 0, 0);
-  const siatka = new THREE.Group();
-  siatka.matrixAutoUpdate = false;
-  siatka.matrix.makeBasis(osX, new THREE.Vector3(0, 1, 0), osZ);
-  siatka.matrix.setPosition(poczatekX, od[1], poczatekZ);
-  const [szerokosc, grubosc] = wzdluzX ? [dx, dz] : [dz, dx];
-  const szklane = s.element === "szyby";
-  const { czesci, okucia: okuciaSkrzydla } = skrzydloDrzwi(szerokosc, d[1] - od[1], grubosc, szklane ? "szklane" : "pelne");
-  const rama = szklane ? material.stolarka : material[s.element];
-  for (const c of czesci) siatka.add(siatkaProfilu(c, c.element === "szyby" ? material.szyby : rama));
-  for (const o of okuciaSkrzydla) if (o.model === "klamka" || s.ruch.rodzaj === "obrot") siatka.add(okucie(o));
-  if (s.ruch.rodzaj === "obrot") {
-    const [x, z] = s.ruch.zawias;
-    obiekt.position.set(x, 0, z);
-    siatka.matrix.setPosition(0, od[1], 0);
-  }
-  obiekt.add(siatka);
-  return { obiekt, siatka };
-}
-
 /** Ustawia skrzydła według otwarcia od 0 (zamknięte) do 1 (otwarte). */
 function ustawDrzwi(czas: number) {
   if (!drzwi) return;
@@ -832,63 +502,6 @@ function ustawDrzwi(czas: number) {
   }
 }
 
-/** Rura jako walce między kolejnymi punktami łamanej, z kulami w załamaniach. */
-function rura({ punkty, srednica }: Rura, mat: THREE.Material): THREE.Group {
-  const grupa = new THREE.Group();
-  const r = srednica / 2;
-  for (const [i, p] of punkty.entries()) {
-    if (i === 0) continue;
-    const a = new THREE.Vector3(...punkty[i - 1]!);
-    const kierunek = new THREE.Vector3(...p).sub(a);
-    const walec = new THREE.Mesh(new THREE.CylinderGeometry(r, r, kierunek.length(), 12), mat);
-    walec.position.copy(a).addScaledVector(kierunek, 0.5);
-    walec.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kierunek.normalize());
-    grupa.add(walec);
-    if (i < punkty.length - 1) {
-      const kolano = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat);
-      kolano.position.set(...p);
-      grupa.add(kolano);
-    }
-  }
-  return grupa;
-}
-
-/** Nawierzchnia Dojazdu: siatka z przekrojów pasa, z teksturą w metrach wzdłuż i w poprzek drogi. */
-function nawierzchnia({ przekroje }: PasDojazdu, mat: THREE.Material): THREE.Mesh {
-  const naPrzekroj = przekroje[0]!.length;
-  const pozycje = new Float32Array(przekroje.length * naPrzekroj * 3);
-  const uv = new Float32Array(przekroje.length * naPrzekroj * 2);
-  let wzdluz = 0;
-  for (const [i, przekroj] of przekroje.entries()) {
-    if (i > 0) {
-      const [a, b] = [przekroje[i - 1]![naPrzekroj >> 1]!, przekroj[naPrzekroj >> 1]!];
-      wzdluz += Math.hypot(b[0] - a[0], b[2] - a[2]);
-    }
-    for (const [j, punkt] of przekroj.entries()) {
-      const k = i * naPrzekroj + j;
-      pozycje.set(punkt, k * 3);
-      uv.set([Math.hypot(punkt[0] - przekroj[0]![0], punkt[2] - przekroj[0]![2]), wzdluz], k * 2);
-    }
-  }
-  const indeksy: number[] = [];
-  for (let i = 0; i < przekroje.length - 1; i++) {
-    for (let j = 0; j < naPrzekroj - 1; j++) {
-      const a = i * naPrzekroj + j;
-      const [b, c, e] = [a + 1, a + naPrzekroj, a + naPrzekroj + 1];
-      indeksy.push(a, b, c, b, e, c);
-    }
-  }
-  const geometria = new THREE.BufferGeometry();
-  geometria.setAttribute("position", new THREE.BufferAttribute(pozycje, 3));
-  geometria.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  geometria.setIndex(indeksy);
-  geometria.computeVertexNormals();
-  // Nawierzchnia leży tuż nad terenem; przesunięcie głębi chroni przed migotaniem z nim.
-  // Na kopii, bo ten sam materiał mogą mieć elementy domu.
-  const naTerenie = Object.assign(mat.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  return new THREE.Mesh(geometria, naTerenie);
-}
-
 /** Czy Model z Okolicą jest zbudowany: dopiero wtedy płótno jest widoczne, a regulator mierzy płynność. */
 let modelGotowy = false;
 try {
@@ -897,74 +510,23 @@ try {
   // Abażury świecą po zmroku: mają własną kopię materiału, żeby nie świeciło nic, co dzieli z nimi wygląd.
   material.abazur = material.abazur.clone();
   material.led = material.led.clone();
-  const wczytywacz = new GLTFLoader();
-  const modeleOkuc = await Promise.all(
-    (Object.keys(okucia) as Okucie["model"][]).map(async (nazwa) => {
-      const plik = await wczytywacz.loadAsync(`${import.meta.env.BASE_URL}wystroj/okucia/${nazwa}.gltf`).catch(() => {
-        throw new Error(`Nie udało się wczytać modelu okucia „${nazwa}”.`);
-      });
-      return [nazwa, plik.scene] as const;
-    }),
-  );
-  for (const [nazwa, model] of modeleOkuc) okucia[nazwa] = model;
-  // Modele Wystroju: każdy osadzony środkiem podstawy w początku układu, żeby stawiać go na podłodze albo meblu.
-  const rozmiaryModeli: RozmiaryModeli = {};
-  await Promise.all(
-    [...new Set([...parametry.wystroj.parter, ...parametry.wystroj.poddasze].flatMap((e) => (e.rodzaj === "model" ? [e.model] : [])))].map(async (nazwa) => {
-      const plik = await wczytywacz.loadAsync(`${import.meta.env.BASE_URL}wystroj/${nazwa}/${nazwa}.gltf`).catch(() => {
-        throw new Error(`Nie udało się wczytać modelu Wystroju „${nazwa}”.`);
-      });
-      const pudlo = new THREE.Box3().setFromObject(plik.scene);
-      const [srodek, rozmiar] = [pudlo.getCenter(new THREE.Vector3()), pudlo.getSize(new THREE.Vector3())];
-      plik.scene.position.sub(new THREE.Vector3(srodek.x, pudlo.min.y, srodek.z));
-      modeleWystroju.set(nazwa, new THREE.Group().add(plik.scene));
-      rozmiaryModeli[nazwa] = [rozmiar.x, rozmiar.y, rozmiar.z];
-    }),
-  );
+  const { okucia, modeleWystroju, rozmiaryModeli } = await wczytajModele(parametry);
   const b = bryla(parametry);
-  const dom = new THREE.Group();
-  scena.add(dom);
-  for (const nazwa of SCIANY) {
-    dom.add(
-      sciana(
-        b.sciany[nazwa],
-        b.otwory.filter((o) => o.sciana === nazwa),
-        b.okladziny.filter((o) => o.sciana === nazwa),
-      ),
-    );
-  }
-  for (const pas of b.polacieZOtworami) zdejmowane.dach.add(siatka(pas, material.dach));
-  for (const podbitka of b.podbitki) zdejmowane.dach.add(siatka(podbitka, material.podbitka));
-  for (const r of [...b.rynny, ...b.rurySpustowe]) zdejmowane.dach.add(rura(r, material.rynny));
-  for (const o of b.oknaDachowe) zdejmowane.dach.add(oknoDachowe(o));
-  // Komin: ceglany nad spodem połaci, a we wnętrzach otynkowany trzon należy do swojej kondygnacji w Przekroju.
-  zdejmowane.dach.add(siatka(b.trzonKomina.nadDachem, material.komin));
-  dom.add(prostopadloscian(b.trzonKomina.parter.od, b.trzonKomina.parter.do, material.sciany));
-  zdejmowane.poddasze.add(siatka(b.trzonKomina.poddasze, material.sciany));
-  for (const element of b.wiazary) zdejmowane.dach.add(belka(element, material.wiazar));
-  for (const t of b.tarasy) dom.add(taras(t));
   const wn = parter(parametry, b);
-  dom.add(wnetrza(wn));
   const pd = poddasze(parametry, b);
-  zdejmowane.poddasze.add(wnetrzaPoddasza(pd));
   const ws = wystroj(parametry, rozmiaryModeli);
-  dom.add(wystrojKondygnacji(ws.parter));
-  zdejmowane.poddasze.add(wystrojKondygnacji(ws.poddasze));
-  for (const s of wn.strop) zdejmowane.poddasze.add(prostopadloscian(s.od, s.do, material.sciany));
-  // Ścianka między biegami schodów sięga od parteru do wierzchu barierki na poddaszu; ścina ją Przekrój „Parter”.
-  dom.add(prostopadloscian(pd.sciankaSchodow.od, pd.sciankaSchodow.do, material.sciany));
-  zdejmowane.dach.add(skosy(pd));
-  dom.add(zdejmowane.dach, zdejmowane.poddasze);
+  const zbudowany = zbudujDom(b, wn, pd, ws, { material, okucia, modeleWystroju });
+  const dom = zbudowany.dom;
+  scena.add(dom);
+  zdejmowane = { dach: zbudowany.dach, poddasze: zbudowany.poddasze };
   poziomPoddasza = pd.poziom;
   // Na starcie wszystkie drzwi są zamknięte; stan nie jest zapamiętywany między wczytaniami strony.
   const skrzydlaDrzwi = [...wn.drzwi, ...pd.drzwi];
-  const obiektyDrzwi = skrzydlaDrzwi.map(obiektDrzwi);
-  for (const [i, { obiekt }] of obiektyDrzwi.entries()) (i < wn.drzwi.length ? dom : zdejmowane.poddasze).add(obiekt);
   drzwi = {
     skrzydla: skrzydlaDrzwi,
     stan: stanDrzwi(skrzydlaDrzwi.length),
-    obiekty: obiektyDrzwi.map((d) => d.obiekt),
-    siatki: obiektyDrzwi.map((d) => d.siatka),
+    obiekty: zbudowany.drzwi.map((d) => d.obiekt),
+    siatki: zbudowany.drzwi.map((d) => d.siatka),
     dom,
   };
   // Teren Okolicy ze statycznych plików skryptu danych, w układzie domu.
