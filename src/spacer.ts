@@ -267,3 +267,16 @@ export function opisDomu(
     drzwi: [...wnetrza.drzwi, ...gora.drzwi],
   };
 }
+
+/**
+ * Kierunek chodu z wciśniętych klawiszy (`KeyboardEvent.code`: W, S, A, D albo strzałki) i wychylenia joysticka;
+ * `szybko`, gdy wciśnięty jest Shift.
+ */
+export function chodZKlawiszy(wcisniete: ReadonlySet<string>, wychylenie: { naprzod: number; wBok: number }) {
+  const klawisz = (...kody: string[]) => (kody.some((k) => wcisniete.has(k)) ? 1 : 0);
+  return {
+    naprzod: klawisz("KeyW", "ArrowUp") - klawisz("KeyS", "ArrowDown") + wychylenie.naprzod,
+    wBok: klawisz("KeyD", "ArrowRight") - klawisz("KeyA", "ArrowLeft") + wychylenie.wBok,
+    szybko: wcisniete.has("ShiftLeft") || wcisniete.has("ShiftRight"),
+  };
+}

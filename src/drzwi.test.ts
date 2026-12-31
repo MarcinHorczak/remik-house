@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
-import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, obrysSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
+import { CZAS_RUCHU, drzwiWZasiegu, moznaPrzelozyc, napisDrzwi, obrysSkrzydla, stanDrzwi, type SkrzydloDrzwi } from "./drzwi";
 import { wczytajParametry } from "./parametry";
 import { opisDomu } from "./spacer";
 
@@ -136,5 +136,18 @@ describe("drzwi w Spacerze", () => {
 
     expect(moznaPrzelozyc(wejscie, naSkrzydle, 1, 0)).toBe(false);
     expect(moznaPrzelozyc(wejscie, zDala, 1, 0)).toBe(true);
+  });
+});
+
+describe("napis przycisku drzwi", () => {
+  it("na komputerze podpowiada klawisz E, a na telefonie mówi, co zrobi stuknięcie", () => {
+    expect(napisDrzwi({ otwarte: false, dotyk: false, odsunSie: false })).toBe("E – otwórz");
+    expect(napisDrzwi({ otwarte: true, dotyk: false, odsunSie: false })).toBe("E – zamknij");
+    expect(napisDrzwi({ otwarte: false, dotyk: true, odsunSie: false })).toBe("Otwórz drzwi");
+    expect(napisDrzwi({ otwarte: true, dotyk: true, odsunSie: false })).toBe("Zamknij drzwi");
+  });
+
+  it("gdy skrzydło zahaczyłoby o oglądającego, prosi, żeby się odsunąć", () => {
+    expect(napisDrzwi({ otwarte: true, dotyk: true, odsunSie: true })).toBe("Odsuń się od skrzydła");
   });
 });

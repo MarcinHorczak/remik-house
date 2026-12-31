@@ -113,3 +113,13 @@ export function moznaPrzelozyc(s: SkrzydloDrzwi, stopy: Stopy, od: number, doOtw
   }
   return true;
 }
+
+/**
+ * Napis przycisku drzwi: na telefonie to główny sposób otwierania, na komputerze podpowiedź klawisza E.
+ * `odsunSie`, gdy skrzydło przed chwilą nie ruszyło, bo zahaczyłoby o oglądającego.
+ */
+export function napisDrzwi({ otwarte, dotyk, odsunSie }: { otwarte: boolean; dotyk: boolean; odsunSie: boolean }): string {
+  if (odsunSie) return "Odsuń się od skrzydła";
+  if (dotyk) return otwarte ? "Zamknij drzwi" : "Otwórz drzwi";
+  return otwarte ? "E – zamknij" : "E – otwórz";
+}

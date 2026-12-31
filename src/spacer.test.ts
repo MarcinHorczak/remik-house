@@ -3,7 +3,7 @@ import plik from "../model/parametry.json";
 import { bryla } from "./bryla";
 import { przeszkodaSkrzydla } from "./drzwi";
 import { wczytajParametry } from "./parametry";
-import { kierunekRuchu, krok, obrocWzrok, opisDomu, stopyNaStart, swiatSpaceru, wychylenieJoysticka, WYSOKOSC_OCZU, wzrokNaCel, type Stopy } from "./spacer";
+import { chodZKlawiszy, kierunekRuchu, krok, obrocWzrok, opisDomu, stopyNaStart, swiatSpaceru, wychylenieJoysticka, WYSOKOSC_OCZU, wzrokNaCel, type Stopy } from "./spacer";
 
 const plaski = () => -0.3;
 
@@ -350,5 +350,16 @@ describe("wejście w Spacer i granica Okolicy", () => {
     for (let i = 0; i < 30; i++) stopy = krok(swiat, stopy, [0.1, 0]);
 
     expect(stopy.x).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("chód z klawiatury i joysticka", () => {
+  it("W albo strzałka w górę idzie naprzód, A albo strzałka w lewo w lewo", () => {
+    expect(chodZKlawiszy(new Set(["KeyW", "ArrowLeft"]), { naprzod: 0, wBok: 0 })).toEqual({ naprzod: 1, wBok: -1, szybko: false });
+    expect(chodZKlawiszy(new Set(["ArrowUp", "KeyS"]), { naprzod: 0, wBok: 0 })).toEqual({ naprzod: 0, wBok: 0, szybko: false });
+  });
+
+  it("dodaje wychylenie joysticka, a Shift przyspiesza", () => {
+    expect(chodZKlawiszy(new Set(["ShiftRight", "KeyD"]), { naprzod: 0.5, wBok: 0 })).toEqual({ naprzod: 0.5, wBok: 1, szybko: true });
   });
 });
