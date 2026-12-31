@@ -1,27 +1,6 @@
 import { calkowita, STRONY_SWIATA, wczytajProstokat, wczytajPunkt, wczytajSkrzydlo, type Czytnik } from "./czytnik";
+import { RODZAJE_MEBLI, wczytajDodatki, zTylem } from "../meble";
 import { wczytajKuchnie } from "./kuchnia";
-
-export const RODZAJE_MEBLI = [
-  "szafa",
-  "szafka",
-  "stolik",
-  "lozko",
-  "sofa",
-  "fotel",
-  "stol",
-  "krzeslo",
-  "hoker",
-  "piec",
-  "prysznic",
-  "wanna",
-  "wc",
-  "umywalka",
-  "pralka",
-  "kociol",
-] as const;
-export type RodzajMebla = (typeof RODZAJE_MEBLI)[number];
-/** Meble, które mają oparcie, wezgłowie, zbiornik albo (Piec kuchenny) rurę do komina po stronie `tyl`. */
-export const MEBLE_Z_TYLEM: readonly RodzajMebla[] = ["lozko", "sofa", "fotel", "krzeslo", "wc", "piec"];
 
 export const OBROBKI_OTWORU = ["oscieznica", "tunel"] as const;
 export type ObrobkaOtworu = (typeof OBROBKI_OTWORU)[number];
@@ -67,8 +46,8 @@ function wczytajDrzwi(c: Czytnik, s: string, scianyDzialowe: ScianaDzialowa[]) {
 export type DrzwiWewnetrzne = ReturnType<typeof wczytajDrzwi>;
 
 /**
- * Uproszczony mebel w prostokącie od `od` do `do` na Rzucie; `wysokosc` zmienia domyślną wysokość mebla danego rodzaju,
- * a `rura` to średnica rury dymowej Pieca kuchennego (`piec`), która z płyty idzie w górę i kolanem do komina.
+ * Uproszczony mebel w prostokącie od `od` do `do` na Rzucie; `wysokosc` zmienia domyślną wysokość mebla danego rodzaju.
+ * Rodzaje, to, które wymagają `tyl`, i parametry tylko niektórych rodzajów (np. `rura` pieca) są w rejestrze mebli.
  */
 function wczytajMebel(c: Czytnik, s: string) {
   const nazwa = c.napis(`${s}.nazwa`);
@@ -79,9 +58,9 @@ function wczytajMebel(c: Czytnik, s: string) {
     nazwa,
     rodzaj,
     ...prostokat,
-    ...(MEBLE_Z_TYLEM.includes(rodzaj) || c.jest(`${s}.tyl`) ? { tyl: c.jeden(`${s}.tyl`, STRONY_SWIATA, opis) } : {}),
+    ...(zTylem(rodzaj) || c.jest(`${s}.tyl`) ? { tyl: c.jeden(`${s}.tyl`, STRONY_SWIATA, opis) } : {}),
     ...(c.jest(`${s}.wysokosc`) ? { wysokosc: c.liczba(`${s}.wysokosc`, "dodatnia", opis) } : {}),
-    ...(rodzaj === "piec" ? { rura: c.liczba(`${s}.rura`, "dodatnia", opis) } : {}),
+    ...wczytajDodatki(rodzaj, c, s, opis),
   };
 }
 export type Mebel = ReturnType<typeof wczytajMebel>;

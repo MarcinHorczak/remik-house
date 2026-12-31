@@ -11,18 +11,7 @@ export { STRONY_SWIATA, type PunktRzutuParteru, type Skrzydlo, type StronaSwiata
 export { RODZAJE_GORNYCH, RODZAJE_MODULOW, type CiagKuchenny, type Kuchnia, type Modul, type ModulGorny, type RodzajGornego, type RodzajModulu, type Slupek } from "./kuchnia";
 export type { WidokStartowyParametrow } from "./okolica";
 export type { Schody, Tarasy } from "./tarasy";
-export {
-  MEBLE_Z_TYLEM,
-  OBROBKI_OTWORU,
-  RODZAJE_MEBLI,
-  type DrzwiWewnetrzne,
-  type Mebel,
-  type ObrobkaOtworu,
-  type Pomieszczenie,
-  type RodzajMebla,
-  type ScianaDzialowa,
-  type SchodyParteru,
-} from "./wnetrza";
+export { OBROBKI_OTWORU, type DrzwiWewnetrzne, type Mebel, type ObrobkaOtworu, type Pomieszczenie, type ScianaDzialowa, type SchodyParteru } from "./wnetrza";
 export { ELEMENTY_DOMU, type ElementDomu, type Faktura, type Material } from "./wyglad";
 export type { ElementWystrojuParametrow, RodzajWystroju } from "./wystroj";
 

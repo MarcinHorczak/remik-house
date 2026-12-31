@@ -1,6 +1,6 @@
 import type { Bryla, Prostopadloscian, Punkt3, PunktSciany, Rura, ScianaBryly } from "./bryla";
 import { kuchnia } from "./kuchnia";
-import { piecKuchenny } from "./piecKuchenny";
+import { czesciMebla, ruryMebla } from "./meble";
 import type {
   DrzwiWewnetrzne,
   ElementDomu,
@@ -254,33 +254,16 @@ export function parter(p: Parametry, b: Bryla): Parter {
 }
 
 /**
- * Rury dymowe Pieców kuchennych parteru: z wylotu na płycie pionowo w górę, a potem kolanem poziomo do tyłu pieca,
- * aż w trzon komina. Rzuca błąd, gdy za wylotem nie ma komina.
+ * Rury z mebli parteru do komina (rura dymowa Pieca kuchennego, zobacz rejestr mebli). Rzuca błąd, gdy rura nie
+ * trafia w komin.
  */
 function ruryDymowe(p: Parametry, b: Bryla): Rura[] {
   const naRzut = naRzutDomu(p);
-  const { od: k0, do: k1 } = b.komin;
-  return p.parter.meble
-    .filter((m) => m.rodzaj === "piec")
-    .map((m) => {
-      const [x0, z0] = naRzut(m.od);
-      const [x1, z1] = naRzut(m.do);
-      const { wylot, doTylu } = piecKuchenny(x0, z0, x1, z1, m.tyl!, m.wysokosc ?? 0.92);
-      const [x, y, z] = wylot;
-      const r = m.rura! / 2;
-      const kolano = zaokraglij(y + 0.4);
-      // W poprzek kierunku rury rura musi zmieścić się w szerokości komina, a komin stać za piecem.
-      const [poprzek, a0, a1] = doTylu[0] !== 0 ? [z, k0[2], k1[2]] : [x, k0[0], k1[0]];
-      const lico = doTylu[0] > 0 ? k0[0] : doTylu[0] < 0 ? k1[0] : doTylu[1] > 0 ? k0[2] : k1[2];
-      const doLica = doTylu[0] !== 0 ? (lico - x) * doTylu[0] : (lico - z) * doTylu[1];
-      if (poprzek - r < a0 - EPS || poprzek + r > a1 + EPS || doLica <= 0 || k0[1] > kolano || k1[1] < kolano) {
-        throw new Error(`Rura dymowa pieca „${m.nazwa}” nie trafia w komin.`);
-      }
-      // Koniec rury chowa się w trzonie.
-      const wglab = doLica + 0.05;
-      const koniec: Punkt3 = [zaokraglij(x + doTylu[0] * wglab), kolano, zaokraglij(z + doTylu[1] * wglab)];
-      return { punkty: [wylot, [x, kolano, z], koniec], srednica: m.rura! };
-    });
+  return p.parter.meble.flatMap((m) => {
+    const [x0, z0] = naRzut(m.od);
+    const [x1, z1] = naRzut(m.do);
+    return ruryMebla(m, x0, z0, x1, z1, b.komin);
+  });
 }
 
 /** Otwór nad schodami z parametru parter.schody w rzucie: [x0, z0, x1, z1]. */
@@ -494,169 +477,4 @@ function przedWejsciem(p: Parametry, b: Bryla, teren: number): Prostopadloscian[
         return bryla3(L / 2, teren, a, L / 2 + zasieg, wierzch, bb);
     }
   });
-}
-
-/** Pas przy stronie `strona` prostokąta, głęboki na `glebokosc`. */
-function pasPrzy(strona: StronaSwiata, x0: number, z0: number, x1: number, z1: number, glebokosc: number): [number, number, number, number] {
-  switch (strona) {
-    case "polnoc":
-      return [x0, z0, x1, z0 + glebokosc];
-    case "poludnie":
-      return [x0, z1 - glebokosc, x1, z1];
-    case "zachod":
-      return [x0, z0, x0 + glebokosc, z1];
-    case "wschod":
-      return [x1 - glebokosc, z0, x1, z1];
-  }
-}
-const BOKI: Record<StronaSwiata, [StronaSwiata, StronaSwiata]> = {
-  polnoc: ["zachod", "wschod"],
-  poludnie: ["zachod", "wschod"],
-  wschod: ["polnoc", "poludnie"],
-  zachod: ["polnoc", "poludnie"],
-};
-const PRZECIWNA: Record<StronaSwiata, StronaSwiata> = { polnoc: "poludnie", poludnie: "polnoc", wschod: "zachod", zachod: "wschod" };
-
-type Prostokat = [x0: number, z0: number, x1: number, z1: number];
-
-/** Prostokąt z bokiem `strona` cofniętym o `d` do środka. */
-function bezPasa([x0, z0, x1, z1]: Prostokat, strona: StronaSwiata, d: number): Prostokat {
-  switch (strona) {
-    case "polnoc":
-      return [x0, z0 + d, x1, z1];
-    case "poludnie":
-      return [x0, z0, x1, z1 - d];
-    case "zachod":
-      return [x0 + d, z0, x1, z1];
-    case "wschod":
-      return [x0, z0, x1 - d, z1];
-  }
-}
-
-/** Prostokąt podzielony na `n` równych części wzdłuż x albo z, z odstępem `szczelina` między nimi. */
-function podzial([x0, z0, x1, z1]: Prostokat, os: "x" | "z", n: number, szczelina: number): Prostokat[] {
-  return Array.from({ length: n }, (_, i): Prostokat => {
-    const [a, b] = os === "x" ? [x0, x1] : [z0, z1];
-    const krok = (b - a + szczelina) / n;
-    const [p, q] = [a + i * krok, a + (i + 1) * krok - szczelina];
-    return os === "x" ? [p, z0, q, z1] : [x0, p, x1, q];
-  });
-}
-
-/**
- * Bryła mebla z prostopadłościanów w prostokącie (x0, z0)–(x1, z1) rzutu: z zaokrągleniami, osobnymi nogami,
- * poduszkami i pościelą, w stylu Wizualizacji (sosna, len, czarne akcenty, matowe fronty kuchni).
- */
-function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): CzescWnetrza[] {
-  const czesc = (r: Prostokat, y0: number, y1: number, element: ElementDomu, zaokraglenie = 0): CzescWnetrza => ({
-    ...bryla3(r[0], y0, r[1], r[2], y1, r[3]),
-    element,
-    ...(zaokraglenie > 0 ? { zaokraglenie } : {}),
-  });
-  const caly: Prostokat = [x0, z0, x1, z1];
-  const wglab = (d: number): Prostokat => [x0 + d, z0 + d, x1 - d, z1 - d];
-  /** Cztery nogi o przekroju `przekroj`, cofnięte o `wciecie` od narożników. */
-  const nogi = (y1: number, przekroj: number, element: ElementDomu, wciecie = 0) =>
-    [
-      [x0 + wciecie, z0 + wciecie],
-      [x1 - wciecie - przekroj, z0 + wciecie],
-      [x0 + wciecie, z1 - wciecie - przekroj],
-      [x1 - wciecie - przekroj, z1 - wciecie - przekroj],
-    ].map(([x, z]) => czesc([x!, z!, x! + przekroj, z! + przekroj], 0, y1, element));
-  const tyl = m.tyl ?? "polnoc";
-  const h = (domyslna: number) => m.wysokosc ?? domyslna;
-  /** Oś, wzdłuż której biegną boki mebla z oparciem (np. długość sofy). */
-  const wzdluz = tyl === "polnoc" || tyl === "poludnie" ? "x" : "z";
-  const dlugosc = wzdluz === "x" ? x1 - x0 : z1 - z0;
-
-  switch (m.rodzaj) {
-    case "szafa":
-      return [czesc(wglab(0.02), 0, 0.06, "akcenty"), czesc(caly, 0.06, h(2.2), "fronty", 0.006)];
-    case "szafka":
-      return [...nogi(0.08, 0.03, "akcenty", 0.03), czesc(caly, 0.08, h(0.5), "meble", 0.012)];
-    case "stolik":
-      return [...nogi(h(0.45) - 0.04, 0.03, "akcenty", 0.04), czesc(caly, h(0.45) - 0.04, h(0.45), "meble", 0.015)];
-    case "piec":
-      return piecKuchenny(x0, z0, x1, z1, tyl, h(0.92)).czesci;
-    case "umywalka":
-      return [czesc(caly, 0, h(0.85) - 0.06, "fronty", 0.006), czesc(caly, h(0.85) - 0.06, h(0.85), "ceramika", 0.02)];
-    case "pralka":
-    case "kociol":
-      return [czesc(caly, 0, h(0.85), "ceramika", 0.02)];
-    case "lozko": {
-      const przod = PRZECIWNA[tyl];
-      const naGlowie = bezPasa(wglab(0.05), przod, (wzdluz === "x" ? z1 - z0 : x1 - x0) - 0.55);
-      const poduszki = podzial(bezPasa(naGlowie, tyl, 0.06), wzdluz, dlugosc > 1.2 ? 2 : 1, 0.06);
-      const wezglowie = Math.max(h(1.0), 0.6);
-      return [
-        ...nogi(0.12, 0.06, "meble", 0.04),
-        czesc(caly, 0.12, 0.3, "meble", 0.02),
-        czesc(wglab(0.03), 0.3, 0.5, "posciel", 0.05),
-        // Kołdra przykrywa łóżko od nóg, bez części z poduszkami.
-        czesc(bezPasa(wglab(0.015), tyl, (wzdluz === "x" ? z1 - z0 : x1 - x0) * 0.32), 0.46, 0.56, "posciel", 0.05),
-        ...poduszki.map((r) => czesc(r, 0.5, Math.min(0.62, wezglowie), "posciel", 0.06)),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.08), 0.12, wezglowie, "tapicerka", 0.03),
-      ];
-    }
-    case "sofa":
-    case "fotel": {
-      const [bokA, bokB] = BOKI[tyl];
-      const siedzisko = bezPasa(bezPasa(bezPasa(caly, tyl, 0.2), bokA, 0.15), bokB, 0.15);
-      const oparcie = bezPasa(bezPasa(pasPrzy(tyl, x0, z0, x1, z1, 0.2), bokA, 0.15), bokB, 0.15);
-      const poduszki = podzial(siedzisko, wzdluz, Math.max(1, Math.round((dlugosc - 0.3) / 0.6)), 0.01);
-      return [
-        ...nogi(0.1, 0.04, "akcenty", 0.05),
-        czesc(caly, 0.1, 0.4, "tapicerka", 0.03),
-        czesc(oparcie, 0.4, h(0.8), "tapicerka", 0.06),
-        ...BOKI[tyl].map((bok) => czesc(pasPrzy(bok, x0, z0, x1, z1, 0.15), 0.4, 0.62, "tapicerka", 0.05)),
-        ...poduszki.map((r) => czesc(r, 0.4, 0.5, "tapicerka", 0.05)),
-      ];
-    }
-    case "stol":
-      return [...nogi(h(0.76) - 0.035, 0.06, "meble", 0.03), czesc(caly, h(0.76) - 0.035, h(0.76), "meble", 0.01)];
-    case "krzeslo": {
-      const [bokA, bokB] = BOKI[tyl];
-      const plecy = pasPrzy(tyl, x0, z0, x1, z1, 0.035);
-      return [
-        ...nogi(0.42, 0.035, "meble"),
-        czesc(caly, 0.42, 0.46, "meble", 0.01),
-        // Dwa słupki oparcia na tylnych nogach i deska oparcia między nimi.
-        ...[bokA, bokB].map((bok) => czesc(pasPrzy(bok, ...plecy, 0.035), 0.46, h(0.85), "meble")),
-        czesc(bezPasa(bezPasa(plecy, bokA, 0.035), bokB, 0.035), 0.62, h(0.85) - 0.02, "meble", 0.008),
-      ];
-    }
-    case "hoker": {
-      // Hoker do blatu kuchni: cztery stalowe nogi z podnóżkiem między nimi i dębowe siedzisko.
-      const [noga, wciecie, podnozek] = [0.022, 0.025, 0.24];
-      const [a, b, c, d] = [x0 + wciecie, z0 + wciecie, x1 - wciecie, z1 - wciecie];
-      return [
-        ...nogi(h(0.65) - 0.035, noga, "akcenty", wciecie),
-        czesc([a + noga, b, c - noga, b + 0.014], podnozek, podnozek + 0.014, "akcenty"),
-        czesc([a + noga, d - 0.014, c - noga, d], podnozek, podnozek + 0.014, "akcenty"),
-        czesc([a, b + noga, a + 0.014, d - noga], podnozek, podnozek + 0.014, "akcenty"),
-        czesc([c - 0.014, b + noga, c, d - noga], podnozek, podnozek + 0.014, "akcenty"),
-        czesc(caly, h(0.65) - 0.035, h(0.65), "blat", 0.012),
-      ];
-    }
-    case "prysznic":
-      return [czesc(caly, 0, 0.08, "ceramika", 0.02), czesc(wglab(0.01), 0.08, h(2.0), "szyby")];
-    case "wanna": {
-      // Wanna obudowana: dno, cztery ścianki z zaokrąglonym rantem, wnętrze puste.
-      const [g, w] = [0.07, h(0.55)];
-      return [
-        czesc(caly, 0, 0.12, "ceramika", 0.02),
-        czesc([x0, z0, x1, z0 + g], 0.12, w, "ceramika", 0.025),
-        czesc([x0, z1 - g, x1, z1], 0.12, w, "ceramika", 0.025),
-        czesc([x0, z0 + g, x0 + g, z1 - g], 0.12, w, "ceramika", 0.025),
-        czesc([x1 - g, z0 + g, x1, z1 - g], 0.12, w, "ceramika", 0.025),
-      ];
-    }
-    case "wc": {
-      const dlugoscWc = tyl === "wschod" || tyl === "zachod" ? x1 - x0 : z1 - z0;
-      return [
-        czesc(pasPrzy(PRZECIWNA[tyl], x0, z0, x1, z1, dlugoscWc - 0.18), 0, 0.42, "ceramika", 0.05),
-        czesc(pasPrzy(tyl, x0, z0, x1, z1, 0.18), 0, h(0.85), "ceramika", 0.03),
-      ];
-    }
-  }
 }
