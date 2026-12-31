@@ -1,11 +1,10 @@
+import { RODZAJE_GORNYCH, wczytajDodatkiGornego } from "../kuchnia/gorne";
+import { RODZAJE_MODULOW } from "../kuchnia/moduly";
 import { STRONY_SWIATA, wczytajProstokat, type Czytnik } from "./czytnik";
 
-/** Przeznaczenie Modułu pod blatem; `slepy` to narożnik zasłonięty sąsiednim Ciągiem kuchennym, bez frontu. */
-export const RODZAJE_MODULOW = ["szuflady", "drzwi", "cargo", "zmywarka", "zlew", "kuchenkaGazowa", "slepy"] as const;
-export type RodzajModulu = (typeof RODZAJE_MODULOW)[number];
-/** Przeznaczenie szafki górnej; `przerwa` to miejsce bez szafki (np. okno), z okładziną nad blatem do `okladzinaDo`. */
-export const RODZAJE_GORNYCH = ["drzwi", "przeszklona", "okap", "przerwa"] as const;
-export type RodzajGornego = (typeof RODZAJE_GORNYCH)[number];
+export type { RodzajGornego } from "../kuchnia/gorne";
+export type { RodzajModulu } from "../kuchnia/moduly";
+export { RODZAJE_GORNYCH, RODZAJE_MODULOW };
 
 /** Sprawdza, że szerokości w parametrze `s` sumują się do długości `dlugosc`. */
 function sumaSzerokosci(s: string, szerokosci: number[], dlugosc: number, opis: string) {
@@ -25,7 +24,7 @@ function wczytajModulGorny(c: Czytnik, m: string, opis: string) {
   return {
     rodzaj,
     szerokosc: c.liczba(`${m}.szerokosc`, "dodatnia", opis),
-    ...(rodzaj === "przerwa" ? { okladzinaDo: c.liczba(`${m}.okladzinaDo`, "dodatnia", opis) } : {}),
+    ...wczytajDodatkiGornego(rodzaj, c, m, opis),
   };
 }
 export type ModulGorny = ReturnType<typeof wczytajModulGorny>;

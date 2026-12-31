@@ -1,6 +1,6 @@
 # Remek House
 
-Trójwymiarowy Model domu na Działce (POC). Specyfikacja: [docs/spec.md](docs/spec.md), pojęcia: [GLOSSARY.md](GLOSSARY.md).
+Trójwymiarowy Model domu na Działce (POC). Specyfikacja: [docs/spec.md](docs/spec.md), pojęcia: [GLOSSARY.md](GLOSSARY.md), budowa kodu i jak dodać nowy rodzaj mebla czy Wystroju: [docs/architektura.md](docs/architektura.md).
 
 ## Zmiana Modelu
 
