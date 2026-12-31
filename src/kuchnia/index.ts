@@ -1,7 +1,8 @@
 import type { Punkt3, Rura } from "../bryla";
 import type { CiagKuchenny, Kuchnia, Parametry, Slupek } from "../parametry";
 import type { CzescWnetrza, MebelParteru, Posadzka } from "../parter";
-import { front, obrys, uklad, zaokraglij, type Uchwyt } from "./fronty";
+import { front, obrys, uklad, type Uchwyt } from "./fronty";
+import { zaokraglij } from "../zaokraglanie";
 import { gorne } from "./gorne";
 import { wpisModulu } from "./moduly";
 import { VERDI } from "./styl";

@@ -52,6 +52,11 @@ describe("rejestr mebli", () => {
     expect(() => wczytajParametry(zMeblem(mebelWPliku("piec", { tyl: "zachod" })))).toThrow("Parametr parter.meble[0].rura (próbny piec) musi być dodatnią liczbą");
   });
 
+  it("Piec kuchenny stoi tylko na parterze, bo tylko tam rura trafia w komin", () => {
+    const naPoddaszu = { ...plik, poddasze: { ...plik.poddasze, meble: [mebelWPliku("piec", { tyl: "zachod", rura: 0.13 })] } };
+    expect(() => wczytajParametry(naPoddaszu)).toThrow("Parametr poddasze.meble[0].rodzaj (próbny piec): Piec kuchenny może stać tylko na parterze.");
+  });
+
   describe.each(Object.entries(WYSOKOSCI))("%s", (rodzaj, wysokosc) => {
     const mebel = (dodatki: object = {}): Mebel => wczytajParametry(zMeblem(mebelWPliku(rodzaj, { ...wymagane(rodzaj), ...dodatki }))).parter.meble[0]!;
     const [x0, z0, x1, z1] = [1, 2, 2.2, 3.6];

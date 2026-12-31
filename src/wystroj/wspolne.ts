@@ -4,6 +4,7 @@ import type { Czytnik } from "../parametry/czytnik";
 import type { CzescWnetrza } from "../parter";
 import type { Przeszkoda } from "../spacer";
 import type { PunktRzutu } from "../tarasy";
+import { bryla3, zaokraglij } from "../zaokraglanie";
 
 /** Książka w regale: prostopadłościan z kolorem grzbietu (#rrggbb). */
 export interface Ksiazka extends Prostopadloscian {
@@ -70,12 +71,6 @@ export interface WpisWystroju<E> {
 /** Wpis rejestru Wystroju z typem elementu wyprowadzonym z jego funkcji `wczytaj` (ADR 0003). */
 export const wpisWystroju = <E>(wpis: WpisWystroju<E>): WpisWystroju<E> => wpis;
 
-export const EPS = 1e-6;
-export const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
-export const bryla3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Prostopadloscian => ({
-  od: [zaokraglij(x0), zaokraglij(y0), zaokraglij(z0)],
-  do: [zaokraglij(x1), zaokraglij(y1), zaokraglij(z1)],
-});
 export const czesc = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, element: ElementDomu, zaokraglenie = 0): CzescWnetrza => ({
   ...bryla3(x0, y0, z0, x1, y1, z1),
   element,

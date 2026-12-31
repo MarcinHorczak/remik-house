@@ -4,7 +4,8 @@ import { kondygnacjaPoddasza } from "../poddasze";
 import type { Przeszkoda } from "../spacer";
 import type { PunktRzutu } from "../tarasy";
 import { zbudujElement, type ElementWystrojuParametrow } from "./rejestr";
-import { EPS, prostokat, przesun, zaokraglij, type ElementWystroju, type KontekstWystroju, type RozmiaryModeli } from "./wspolne";
+import { prostokat, przesun, type ElementWystroju, type KontekstWystroju, type RozmiaryModeli } from "./wspolne";
+import { EPS, zaokraglij } from "../zaokraglanie";
 
 export type { ElementWystroju, Ksiazka, ModelWystroju, RozmiaryModeli } from "./wspolne";
 

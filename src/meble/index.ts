@@ -42,6 +42,9 @@ const wpis = (rodzaj: RodzajMebla): WpisMebla<DodatkiMebla> => MEBLE[rodzaj];
 /** Czy mebel rodzaju `rodzaj` wymaga strony `tyl`. */
 export const zTylem = (rodzaj: RodzajMebla): boolean => wpis(rodzaj).zTylem ?? false;
 
+/** Nazwa rodzaju, gdy może on stać tylko na parterze; `undefined` dla mebli, które mogą stać wszędzie. */
+export const tylkoNaParterze = (rodzaj: RodzajMebla): string | undefined => wpis(rodzaj).tylkoParter;
+
 /** Parametry tylko rodzaju `rodzaj` z pliku parametrów (np. rura pieca). */
 export const wczytajDodatki = (rodzaj: RodzajMebla, c: Czytnik, s: string, opis: string): DodatkiMebla => wpis(rodzaj).wczytaj?.(c, s, opis) ?? {};
 

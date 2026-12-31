@@ -114,6 +114,10 @@ export function drzwiNaScenie({
     podlacz(d: DrzwiModelu) {
       drzwi = { ...d, stan: stanDrzwi(d.skrzydla.length) };
     },
+    /** Czy jakieś drzwi są otwarte albo w ruchu. */
+    jakiesOtwarte(): boolean {
+      return drzwi !== null && drzwi.skrzydla.some((_, i) => drzwi!.stan.otwarcie(i, performance.now()) > 0);
+    },
     /** Obecne otwarcie drzwi `i` od 0 (zamknięte) do 1 (otwarte). */
     otwarcie(i: number): number {
       return drzwi ? drzwi.stan.otwarcie(i, performance.now()) : 0;

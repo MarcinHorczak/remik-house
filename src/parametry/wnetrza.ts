@@ -1,5 +1,5 @@
 import { calkowita, STRONY_SWIATA, wczytajProstokat, wczytajPunkt, wczytajSkrzydlo, type Czytnik } from "./czytnik";
-import { RODZAJE_MEBLI, wczytajDodatki, zTylem } from "../meble";
+import { RODZAJE_MEBLI, tylkoNaParterze, wczytajDodatki, zTylem } from "../meble";
 import { wczytajKuchnie } from "./kuchnia";
 
 export const OBROBKI_OTWORU = ["oscieznica", "tunel"] as const;
@@ -49,10 +49,12 @@ export type DrzwiWewnetrzne = ReturnType<typeof wczytajDrzwi>;
  * Uproszczony mebel w prostokącie od `od` do `do` na Rzucie; `wysokosc` zmienia domyślną wysokość mebla danego rodzaju.
  * Rodzaje, to, które wymagają `tyl`, i parametry tylko niektórych rodzajów (np. `rura` pieca) są w rejestrze mebli.
  */
-function wczytajMebel(c: Czytnik, s: string) {
+function wczytajMebel(c: Czytnik, s: string, k: string) {
   const nazwa = c.napis(`${s}.nazwa`);
   const opis = ` (${nazwa})`;
   const rodzaj = c.jeden(`${s}.rodzaj`, RODZAJE_MEBLI, opis);
+  const tylkoParter = tylkoNaParterze(rodzaj);
+  if (tylkoParter && k !== "parter") throw new Error(`Parametr ${s}.rodzaj${opis}: ${tylkoParter} może stać tylko na parterze.`);
   const prostokat = wczytajProstokat(c, s, opis);
   return {
     nazwa,
@@ -70,7 +72,7 @@ function wczytajWnetrze(c: Czytnik, k: string) {
   const pomieszczenia = c.lista(`${k}.pomieszczenia`, (s) => wczytajPomieszczenie(c, s));
   const scianyDzialowe = c.lista(`${k}.scianyDzialowe`, (s) => wczytajScianeDzialowa(c, s));
   const drzwi = c.lista(`${k}.drzwi`, (s) => wczytajDrzwi(c, s, scianyDzialowe));
-  const meble = c.lista(`${k}.meble`, (s) => wczytajMebel(c, s));
+  const meble = c.lista(`${k}.meble`, (s) => wczytajMebel(c, s, k));
   return { pomieszczenia, scianyDzialowe, drzwi, meble };
 }
 

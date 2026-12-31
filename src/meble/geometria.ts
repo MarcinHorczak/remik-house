@@ -1,16 +1,10 @@
-import type { Prostopadloscian } from "../bryla";
 import type { ElementDomu, Mebel, StronaSwiata } from "../parametry";
 import type { CzescWnetrza } from "../parter";
+import { bryla3 } from "../zaokraglanie";
 
 export type Prostokat = [x0: number, z0: number, x1: number, z1: number];
 
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 
-/** Prostopadłościan z narożnikami zaokrąglonymi do 0,1 mm. */
-export const bryla3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Prostopadloscian => ({
-  od: [zaokraglij(x0), zaokraglij(y0), zaokraglij(z0)],
-  do: [zaokraglij(x1), zaokraglij(y1), zaokraglij(z1)],
-});
 
 /** Pas przy stronie `strona` prostokąta, głęboki na `glebokosc`. */
 export function pasPrzy(strona: StronaSwiata, x0: number, z0: number, x1: number, z1: number, glebokosc: number): Prostokat {

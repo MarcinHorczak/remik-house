@@ -1,5 +1,6 @@
 import type { Belka, Prostopadloscian, Rura } from "./bryla";
 import type { Parametry, Schody } from "./parametry";
+import { EPS, zaokraglij } from "./zaokraglanie";
 
 /** Punkt w rzucie poziomym: [x, z] w układzie lokalnym domu. */
 export type PunktRzutu = [x: number, z: number];
@@ -46,7 +47,6 @@ export interface Zadaszenie {
   ruraSpustowa: Rura;
 }
 
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 
 const prostokat = (x0: number, z0: number, x1: number, z1: number): PunktRzutu[] =>
   (
@@ -58,7 +58,6 @@ const prostokat = (x0: number, z0: number, x1: number, z1: number): PunktRzutu[]
     ] as PunktRzutu[]
   ).map(([x, z]) => [zaokraglij(x), zaokraglij(z)]);
 
-const EPS = 1e-6;
 
 /** Zewnętrzna krawędź podestu, przy której stoją schodki: oś wzdłuż krawędzi i jej zakres. */
 interface Krawedz {

@@ -2,6 +2,7 @@ import { geometriaDachu, otworyOkienDachowych, pasyZOtworami, pryzmaPasa, type B
 import type { Parametry } from "./parametry";
 import { otworSchodow, wnetrze, wokolSchodow, wRzucie, type Kondygnacja, type Wnetrze } from "./parter";
 import { NAJNIZSZY_STROP, type Przeszkoda, type Skos } from "./spacer";
+import { EPS, bryla3, zaokraglij } from "./zaokraglanie";
 
 /** Wnętrza poddasza w układzie lokalnym bryły (x na wschód, z na południe, y w górę od ±0,00). */
 export interface Poddasze extends Wnetrze {
@@ -25,8 +26,6 @@ export interface Poddasze extends Wnetrze {
   skosy: Skos[];
 }
 
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
-const EPS = 1e-6;
 
 /**
  * Poddasze z parametrów: ściany działowe aż pod obicie skosów, drzwi, meble, podłoga, barierka przy schodach oraz skosy
@@ -141,7 +140,3 @@ export function kondygnacjaPoddasza(p: Parametry): Kondygnacja {
 }
 
 const punkt = (x: number, y: number, z: number): [number, number, number] => [zaokraglij(x), zaokraglij(y), zaokraglij(z)];
-const bryla3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Prostopadloscian => ({
-  od: punkt(x0, y0, z0),
-  do: punkt(x1, y1, z1),
-});

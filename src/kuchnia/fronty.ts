@@ -2,8 +2,8 @@ import type { Punkt3 } from "../bryla";
 import type { ElementDomu, Parametry, PunktRzutuParteru, StronaSwiata } from "../parametry";
 import type { CzescWnetrza } from "../parter";
 import type { StylFrontow } from "./styl";
+import { zaokraglij } from "../zaokraglanie";
 
-export const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 
 /**
  * Układ Ciągu kuchennego albo słupka w stylu `styl`: `a` biegnie wzdłuż ciągu od mniejszej współrzędnej, `d` w głąb

@@ -49,7 +49,7 @@ try {
   // Ujęcia kontrolne do zrzutów (ticket 26): tylko w `npm run dev`, w zbudowanej stronie tego kodu nie ma.
   if (import.meta.env.DEV) {
     const { zainstalujZrzuty } = await import("./dev/zrzuty");
-    zainstalujZrzuty({ obraz, canvas, widoki, panel, model, minutyStartowe: parametry.slonce.minuty, dopasujRozmiar });
+    zainstalujZrzuty({ obraz, canvas, widoki, panel, model, drzwi, spacer, dopasujRozmiar });
   }
 } catch (blad) {
   canvas.classList.remove("wczytywanie");

@@ -156,7 +156,9 @@ export function sterowanieSpaceru({
     },
     /** Przelot do Spaceru się skończył: oko nad stopami, na których można stanąć (zobacz `ujecieStartu`). */
     wyladuj(na: Ujecie) {
-      stopy = stopyNaStart(swiat!, na.miejsce[0], na.miejsce[2])!;
+      const nowe = stopyNaStart(swiat!, na.miejsce[0], na.miejsce[2]);
+      if (!nowe) throw new Error(`W miejscu [${na.miejsce[0]}, ${na.miejsce[2]}] nie da się stanąć w Spacerze.`);
+      stopy = nowe;
       wzrok = wzrokNaCel(na.miejsce, na.cel);
       oczy = stopy.y + WYSOKOSC_OCZU;
       ustawKamere();

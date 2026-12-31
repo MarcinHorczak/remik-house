@@ -18,13 +18,23 @@ const zapisZrzutow = (): Plugin => ({
         odpowiedz.end();
         return;
       }
+      /** Odpowiada błędem z opisem, żeby `zrzutyKontrolne` w przeglądarce go zgłosiło, zamiast czekać bez końca. */
+      const blad = (e: unknown) => {
+        odpowiedz.statusCode = 500;
+        odpowiedz.end(e instanceof Error ? e.message : String(e));
+      };
       const czesci: Buffer[] = [];
       zadanie.on("data", (c: Buffer) => czesci.push(c));
+      zadanie.on("error", blad);
       zadanie.on("end", () => {
-        const katalog = join(serwer.config.root, ".zrzuty", zestaw);
-        mkdirSync(katalog, { recursive: true });
-        writeFileSync(join(katalog, `${nazwa}.png`), Buffer.concat(czesci));
-        odpowiedz.end();
+        try {
+          const katalog = join(serwer.config.root, ".zrzuty", zestaw);
+          mkdirSync(katalog, { recursive: true });
+          writeFileSync(join(katalog, `${nazwa}.png`), Buffer.concat(czesci));
+          odpowiedz.end();
+        } catch (e) {
+          blad(e);
+        }
       });
     });
   },

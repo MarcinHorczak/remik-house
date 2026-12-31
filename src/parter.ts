@@ -16,6 +16,7 @@ import type {
 import type { SkrzydloDrzwi } from "./drzwi";
 import type { Przeszkoda } from "./spacer";
 import type { PunktRzutu } from "./tarasy";
+import { EPS, bryla3, zaokraglij } from "./zaokraglanie";
 
 /** Część bryły mebla albo innego elementu wnętrza z materiałem elementu domu i promieniem zaokrąglenia krawędzi. */
 export interface CzescWnetrza extends Prostopadloscian {
@@ -84,8 +85,6 @@ export interface Parter extends Wnetrze {
   swiatla: Punkt3[];
 }
 
-const EPS = 1e-6;
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 const GRUBOSC_SKRZYDLA = 0.04;
 const SZEROKOSC_OSCIEZNICY = 0.05;
 /** Tunel w Przejściu: grubość okładziny otworu oraz szerokość i grubość płaskich opasek na licach ściany. */
@@ -99,10 +98,6 @@ const prostokat = (x0: number, z0: number, x1: number, z1: number): PunktRzutu[]
   [zaokraglij(x1), zaokraglij(z1)],
   [zaokraglij(x0), zaokraglij(z1)],
 ];
-const bryla3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Prostopadloscian => ({
-  od: [zaokraglij(x0), zaokraglij(y0), zaokraglij(z0)],
-  do: [zaokraglij(x1), zaokraglij(y1), zaokraglij(z1)],
-});
 
 /**
  * Pas ściany w rzucie: biegnie wzdłuż osi `os` od `od` do `do`, a w poprzek zajmuje `poprzek`.

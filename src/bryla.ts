@@ -1,5 +1,6 @@
 import type { Otwor, Parametry, RodzajOtworu, Sciana, Skrzydlo } from "./parametry";
 import { tarasy, type Taras } from "./tarasy";
+import { EPS, zaokraglij } from "./zaokraglanie";
 
 /** Punkt przekroju poprzecznego: [z, y] w metrach; y = 0 to ±0,00 parteru. */
 export type Punkt = [z: number, y: number];
@@ -123,8 +124,6 @@ export interface Bryla {
   tarasy: Taras[];
 }
 
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
-const EPS = 1e-6;
 
 /** Przekrój dachu: spód połaci przechodzi przez zewnętrzną krawędź wierzchu ściany podłużnej. */
 export interface GeometriaDachu {

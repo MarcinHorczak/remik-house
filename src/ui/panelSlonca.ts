@@ -62,6 +62,8 @@ export function panelSlonca(obraz: Obraz, canvas: HTMLCanvasElement) {
   suwakDnia.max = String(dzienRoku(ROK, 12, 31));
 
   let model: OswietlanyModel | null = null;
+  /** Dzień roku i minuty suwaków na start, z parametrów. */
+  let startowe = { dzien: Number(suwakDnia.value), minuty: Number(suwakGodziny.value) };
 
   /** Ustawia słońce, światło nieba, lampy i tło według suwaków dnia i godziny. */
   function ustaw() {
@@ -91,11 +93,23 @@ export function panelSlonca(obraz: Obraz, canvas: HTMLCanvasElement) {
     /** Model jest zbudowany: suwaki startują od dnia i godziny z parametrów i pojawiają się na stronie. */
     podlacz(m: OswietlanyModel, start: { miesiac: number; dzien: number; minuty: number }) {
       model = m;
-      suwakDnia.value = String(dzienRoku(ROK, start.miesiac, start.dzien));
-      suwakGodziny.value = String(start.minuty);
+      startowe = { dzien: dzienRoku(ROK, start.miesiac, start.dzien), minuty: start.minuty };
+      suwakDnia.value = String(startowe.dzien);
+      suwakGodziny.value = String(startowe.minuty);
       formularz.addEventListener("input", ustaw);
       ustaw();
       formularz.hidden = false;
+    },
+    /** Dzień roku i minuty, od których suwaki startują (z parametrów). */
+    get startowe() {
+      return startowe;
+    },
+    /** Dzień roku suwaka; po zmianie trzeba wywołać `ustaw`. */
+    get dzien() {
+      return Number(suwakDnia.value);
+    },
+    set dzien(d: number) {
+      suwakDnia.value = String(d);
     },
     /** Godzina suwaka w minutach od północy; po zmianie trzeba wywołać `ustaw`. */
     get minuty() {

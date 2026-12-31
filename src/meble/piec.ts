@@ -2,9 +2,8 @@ import type { Punkt3 } from "../bryla";
 import type { Czytnik } from "../parametry/czytnik";
 import { piecKuchenny } from "../piecKuchenny";
 import type { WpisMebla } from "./wpis";
+import { EPS, zaokraglij } from "../zaokraglanie";
 
-const EPS = 1e-6;
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 
 /** Średnica rury dymowej Pieca kuchennego, która z płyty idzie w górę i kolanem do komina. */
 const wczytajRure = (c: Czytnik, s: string, opis: string) => ({ rura: c.liczba(`${s}.rura`, "dodatnia", opis) });
@@ -13,10 +12,11 @@ export type DodatkiMebla = Partial<ReturnType<typeof wczytajRure>>;
 
 /**
  * Piec kuchenny (MAJA 7,1 kW) z tyłem i rurą dymową po stronie `tyl`. Rura idzie z wylotu na płycie pionowo w górę,
- * a potem kolanem poziomo do tyłu pieca, aż w trzon komina.
+ * a potem kolanem poziomo do tyłu pieca, aż w trzon komina, więc piec stoi tylko na parterze.
  */
 export const piec: WpisMebla<DodatkiMebla> = {
   zTylem: true,
+  tylkoParter: "Piec kuchenny",
   wczytaj: wczytajRure,
   czesci: ({ x0, z0, x1, z1, tyl, h }) => piecKuchenny(x0, z0, x1, z1, tyl, h(0.92)).czesci,
   rura: ({ m, x0, z0, x1, z1, tyl, h }, { od: k0, do: k1 }) => {

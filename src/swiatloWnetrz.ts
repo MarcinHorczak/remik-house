@@ -1,5 +1,6 @@
 import { geometriaDachu, type Bryla, type Punkt3 } from "./bryla";
 import type { Parametry, Pomieszczenie } from "./parametry";
+import { EPS } from "./zaokraglanie";
 
 /** Pomieszczenie Modelu jako suma pudeł w układzie domu (x na wschód, y w górę od ±0,00, z na południe). */
 export interface PomieszczenieWnetrza {
@@ -37,7 +38,6 @@ export interface SwiatloWnetrz {
 export const ZAPAS = 0.05;
 /** Jak daleko za licem wewnętrznym okna szuka się pomieszczenia, które ono oświetla. */
 const W_GLAB = 0.3;
-const EPS = 1e-6;
 
 /** Pomieszczenia parteru i poddasza oraz okna, które je oświetlają. Rzuca błąd z nazwą pomieszczenia poza domem. */
 export function swiatloWnetrz(p: Parametry, b: Bryla): SwiatloWnetrz {

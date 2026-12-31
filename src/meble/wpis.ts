@@ -10,6 +10,8 @@ import type { GeometriaMebla } from "./geometria";
 export interface WpisMebla<D extends object = object> {
   /** Mebel ma oparcie, wezgłowie, zbiornik albo rurę do komina po stronie `tyl`, więc `tyl` jest wymagany. */
   zTylem?: boolean;
+  /** Nazwa rodzaju, gdy może on stać tylko na parterze (np. Piec kuchenny, którego rura trafia w komin parteru). */
+  tylkoParter?: string;
   /** Parametry tylko tego rodzaju, czytane po wspólnych (`nazwa`, `rodzaj`, `od`, `do`, `tyl`, `wysokosc`). */
   wczytaj?: (c: Czytnik, s: string, opis: string) => D;
   /** Części bryły w prostokącie mebla, od podłogi kondygnacji. */

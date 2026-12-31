@@ -1,6 +1,7 @@
 import type { Prostopadloscian, Punkt3 } from "./bryla";
 import type { ElementDomu, StronaSwiata } from "./parametry";
 import type { CzescWnetrza } from "./parter";
+import { zaokraglij } from "./zaokraglanie";
 
 /**
  * Piec kuchenny w stylu kuchni na drewno MAJA 7,1 kW: czarna stal na wygiętych nogach, płyta z dwiema fajerkami
@@ -15,7 +16,6 @@ export interface PiecKuchenny {
   doTylu: [number, number];
 }
 
-const zaokraglij = (x: number) => Math.round(x * 1e4) / 1e4;
 /** Reling i uchwyty wystają przed front korpusu, ale mieszczą się w prostokącie pieca. */
 const WYSTEP = 0.05;
 const KIERUNEK: Record<StronaSwiata, [number, number]> = { polnoc: [0, -1], poludnie: [0, 1], wschod: [1, 0], zachod: [-1, 0] };

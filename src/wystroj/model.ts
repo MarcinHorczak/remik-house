@@ -1,7 +1,8 @@
 import type { Punkt3 } from "../bryla";
 import { wczytajPrzelacznik, wczytajPunkt } from "../parametry/czytnik";
 import type { PunktRzutu } from "../tarasy";
-import { wpisWystroju, zaokraglij } from "./wspolne";
+import { wpisWystroju } from "./wspolne";
+import { zaokraglij } from "../zaokraglanie";
 
 /**
  * Gotowy model z public/wystroj (CC0, ADR 0002) postawiony środkiem podstawy w `miejsce`, `nad` m nad podłogą,

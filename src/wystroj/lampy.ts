@@ -1,6 +1,7 @@
 import type { Punkt3 } from "../bryla";
 import { wczytajPunkt } from "../parametry/czytnik";
-import { czesc, prostokat, wpisWystroju, zaokraglij } from "./wspolne";
+import { czesc, prostokat, wpisWystroju } from "./wspolne";
+import { zaokraglij } from "../zaokraglanie";
 
 /** Lampa stojąca w punkcie `miejsce`, wysoka na `wysokosc`: stopa, słupek i abażur, który świeci po zmroku. */
 export const lampaStojaca = wpisWystroju({

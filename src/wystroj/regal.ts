@@ -1,6 +1,7 @@
 import { calkowita, STRONY_SWIATA, wczytajProstokat, type StronaSwiata } from "../parametry/czytnik";
 import type { CzescWnetrza } from "../parter";
-import { bryla3, EPS, generator, przesun, prostokat, wRzucie, wpisWystroju, type Ksiazka } from "./wspolne";
+import { generator, przesun, prostokat, wRzucie, wpisWystroju, type Ksiazka } from "./wspolne";
+import { EPS, bryla3 } from "../zaokraglanie";
 
 /** Grubość płyt regału, wysokość cokołu i największy rozstaw przegród. */
 const REGAL = { plyta: 0.02, cokol: 0.06, maksPrzegroda: 0.8 };
