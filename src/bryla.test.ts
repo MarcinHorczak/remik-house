@@ -191,15 +191,38 @@ describe("okna dachowe", () => {
 });
 
 describe("komin", () => {
-  it("stoi w północnej połaci nad kominkiem i wystaje ponad kalenicę", () => {
+  it("stoi w północnej połaci przy Piecu kuchennym i wystaje ponad kalenicę", () => {
     const { komin } = bryla(zPliku);
 
-    // Kominek na Rzucie parteru: 7,90 m od narożnika zachodniego, 2,45 m od lica ściany północnej.
+    // Przewód na Rzucie parteru, w narożniku spiżarni: 7,90 m od narożnika zachodniego, 2,45 m od lica ściany północnej.
     expect((komin.od[0] + komin.do[0]) / 2).toBeCloseTo(7.9 - 6);
     expect((komin.od[2] + komin.do[2]) / 2).toBeCloseTo(-3.7 + 2.45);
     expect(komin.od[2]).toBeGreaterThan(-3.7);
     expect(komin.do[2]).toBeLessThan(0);
     expect(komin.do[1]).toBeCloseTo(7.695 + 0.4, 3);
+  });
+
+  it("ma trzon podzielony na kondygnacje: parter do wierzchu stropu, poddasze do spodu połaci, cegła nad nim", () => {
+    const { komin, trzonKomina: t } = bryla(zPliku);
+    const spod = (z: number) => 7.2 - Math.abs(z);
+
+    expect(t.parter.od).toEqual(komin.od);
+    expect(t.parter.do).toEqual([komin.do[0], 3, komin.do[2]]);
+    // Przekrój w (z, y), wyciągnięty wzdłuż x na szerokość komina.
+    expect(t.poddasze.dlugosc).toBeCloseTo(0.5);
+    expect(t.poddasze.srodekX).toBeCloseTo(1.9);
+    expect(t.poddasze.przekroj).toEqual([
+      [komin.od[2], 3],
+      [komin.do[2], 3],
+      [komin.do[2], expect.closeTo(spod(komin.do[2]), 4)],
+      [komin.od[2], expect.closeTo(spod(komin.od[2]), 4)],
+    ]);
+    expect(t.nadDachem.przekroj).toEqual([
+      [komin.od[2], expect.closeTo(spod(komin.od[2]), 4)],
+      [komin.do[2], expect.closeTo(spod(komin.do[2]), 4)],
+      [komin.do[2], komin.do[1]],
+      [komin.od[2], komin.do[1]],
+    ]);
   });
 
   it("odrzuca komin, który przechodzi przez kalenicę", () => {

@@ -1,5 +1,6 @@
 import type { Bryla, Prostopadloscian, Punkt3, PunktSciany, Rura, ScianaBryly } from "./bryla";
 import { kuchnia } from "./kuchnia";
+import { piecKuchenny } from "./piecKuchenny";
 import type {
   DrzwiWewnetrzne,
   ElementDomu,
@@ -247,9 +248,39 @@ export function parter(p: Parametry, b: Bryla): Parter {
     meble: [...w.meble, ...k.meble],
     posadzki: [...w.posadzki, k.posadzka],
     przedWejsciem: przedWejsciem(p, b, teren),
-    rury: k.rury,
+    rury: [...k.rury, ...ruryDymowe(p, b)],
     swiatla: k.swiatla,
   };
+}
+
+/**
+ * Rury dymowe Pieców kuchennych parteru: z wylotu na płycie pionowo w górę, a potem kolanem poziomo do tyłu pieca,
+ * aż w trzon komina. Rzuca błąd, gdy za wylotem nie ma komina.
+ */
+function ruryDymowe(p: Parametry, b: Bryla): Rura[] {
+  const naRzut = naRzutDomu(p);
+  const { od: k0, do: k1 } = b.komin;
+  return p.parter.meble
+    .filter((m) => m.rodzaj === "piec")
+    .map((m) => {
+      const [x0, z0] = naRzut(m.od);
+      const [x1, z1] = naRzut(m.do);
+      const { wylot, doTylu } = piecKuchenny(x0, z0, x1, z1, m.tyl!, m.wysokosc ?? 0.92);
+      const [x, y, z] = wylot;
+      const r = m.rura! / 2;
+      const kolano = zaokraglij(y + 0.4);
+      // W poprzek kierunku rury rura musi zmieścić się w szerokości komina, a komin stać za piecem.
+      const [poprzek, a0, a1] = doTylu[0] !== 0 ? [z, k0[2], k1[2]] : [x, k0[0], k1[0]];
+      const lico = doTylu[0] > 0 ? k0[0] : doTylu[0] < 0 ? k1[0] : doTylu[1] > 0 ? k0[2] : k1[2];
+      const doLica = doTylu[0] !== 0 ? (lico - x) * doTylu[0] : (lico - z) * doTylu[1];
+      if (poprzek - r < a0 - EPS || poprzek + r > a1 + EPS || doLica <= 0 || k0[1] > kolano || k1[1] < kolano) {
+        throw new Error(`Rura dymowa pieca „${m.nazwa}” nie trafia w komin.`);
+      }
+      // Koniec rury chowa się w trzonie.
+      const wglab = doLica + 0.05;
+      const koniec: Punkt3 = [zaokraglij(x + doTylu[0] * wglab), kolano, zaokraglij(z + doTylu[1] * wglab)];
+      return { punkty: [wylot, [x, kolano, z], koniec], srednica: m.rura! };
+    });
 }
 
 /** Otwór nad schodami z parametru parter.schody w rzucie: [x0, z0, x1, z1]. */
@@ -545,10 +576,8 @@ function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): 
       return [...nogi(0.08, 0.03, "akcenty", 0.03), czesc(caly, 0.08, h(0.5), "meble", 0.012)];
     case "stolik":
       return [...nogi(h(0.45) - 0.04, 0.03, "akcenty", 0.04), czesc(caly, h(0.45) - 0.04, h(0.45), "meble", 0.015)];
-    case "kominek":
-      return [czesc(caly, 0, h(1.1), "komin")];
     case "piec":
-      return [czesc(caly, 0, h(0.85), "komin")];
+      return piecKuchenny(x0, z0, x1, z1, tyl, h(0.92)).czesci;
     case "umywalka":
       return [czesc(caly, 0, h(0.85) - 0.06, "fronty", 0.006), czesc(caly, h(0.85) - 0.06, h(0.85), "ceramika", 0.02)];
     case "pralka":
@@ -611,6 +640,17 @@ function czesciMebla(m: Mebel, x0: number, z0: number, x1: number, z1: number): 
     }
     case "prysznic":
       return [czesc(caly, 0, 0.08, "ceramika", 0.02), czesc(wglab(0.01), 0.08, h(2.0), "szyby")];
+    case "wanna": {
+      // Wanna obudowana: dno, cztery ścianki z zaokrąglonym rantem, wnętrze puste.
+      const [g, w] = [0.07, h(0.55)];
+      return [
+        czesc(caly, 0, 0.12, "ceramika", 0.02),
+        czesc([x0, z0, x1, z0 + g], 0.12, w, "ceramika", 0.025),
+        czesc([x0, z1 - g, x1, z1], 0.12, w, "ceramika", 0.025),
+        czesc([x0, z0 + g, x0 + g, z1 - g], 0.12, w, "ceramika", 0.025),
+        czesc([x1 - g, z0 + g, x1, z1 - g], 0.12, w, "ceramika", 0.025),
+      ];
+    }
     case "wc": {
       const dlugoscWc = tyl === "wschod" || tyl === "zachod" ? x1 - x0 : z1 - z0;
       return [

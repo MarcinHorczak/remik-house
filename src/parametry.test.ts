@@ -272,7 +272,7 @@ describe("wnętrza parteru w pliku parametrów", () => {
       expect.arrayContaining(["drzwi łazienki", "drzwi wiatrołapu", "drzwi pokoju"]),
     );
     expect(p.parter.meble.map((m) => m.rodzaj)).toEqual(
-      expect.arrayContaining(["lozko", "sofa", "stol", "hoker", "kominek", "prysznic", "wc"]),
+      expect.arrayContaining(["lozko", "sofa", "stol", "hoker", "piec", "prysznic", "wc"]),
     );
     expect(p.parter.kuchnia.ciagi.map((c) => c.nazwa)).toEqual(["ciąg północny", "ciąg wschodni", "półwysep"]);
     expect(p.parter.schody.stopnieWBiegu).toBeGreaterThan(0);
@@ -326,11 +326,13 @@ describe("wnętrza poddasza w pliku parametrów", () => {
     expect(() => wczytajParametry(zly)).toThrow(/poddasze\.drzwi\[0\]\.obrobka.*drzwi sypialni/);
   });
 
-  it("mają pomieszczenia z Rzutu poddasza: sypialnię, biblioteczkę i WC, a skosy krokwie i jętki", () => {
+  it("mają pomieszczenia poddasza: sypialnię z garderobą, biblioteczkę i łazienkę, a skosy krokwie i jętki", () => {
     const p = wczytajParametry(plik);
 
-    expect(p.poddasze.drzwi.map((d) => d.nazwa)).toEqual(["drzwi sypialni", "drzwi WC", "przejście do biblioteczki"]);
-    expect(p.poddasze.meble.map((m) => m.rodzaj)).toEqual(expect.arrayContaining(["lozko", "fotel", "stol", "wc", "umywalka"]));
+    // Każde pomieszczenie ma wejście: nie ma zamkniętych, pustych schowków.
+    expect(p.poddasze.pomieszczenia.map((r) => r.nazwa)).toEqual(["sypialnia", "garderoba", "korytarz i schody", "łazienka", "biblioteczka"]);
+    expect(p.poddasze.drzwi.map((d) => d.nazwa)).toEqual(["drzwi sypialni", "przejście do garderoby", "drzwi łazienki na poddaszu", "przejście do biblioteczki"]);
+    expect(p.poddasze.meble.map((m) => m.rodzaj)).toEqual(expect.arrayContaining(["lozko", "fotel", "stol", "wc", "umywalka", "prysznic", "wanna"]));
     expect(p.poddasze.skosy.krokwie.maksRozstaw).toBeGreaterThan(0);
     expect(p.wyglad.obicieSkosow.faktura).toBe("deska");
   });

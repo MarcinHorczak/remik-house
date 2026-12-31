@@ -177,11 +177,37 @@ describe("Wystrój reszty domu", () => {
     }
   });
 
-  it("w łazience i WC jest lustro i ręcznik", () => {
-    for (const [k, nazwa] of [["parter", "łazienka"], ["poddasze", "WC"]] as const) {
+  it("w obu łazienkach jest lustro i ręcznik", () => {
+    for (const [k, nazwa] of [["parter", "łazienka"], ["poddasze", "łazienka"]] as const) {
       const r = rodzaje(w_pomieszczeniu(k, nazwa));
       expect(r).toContain("lustro");
       expect(r).toContain("recznik");
     }
+  });
+});
+
+describe("Wystrój garderoby i salonu", () => {
+  const w = wystroj(zPliku, ROZMIARY);
+
+  it("w garderobie wiszą ubrania na wieszaku pod wyższą częścią skosu, a na zabudowie stoją kosze", () => {
+    const ubrania = w.poddasze.find((e) => e.nazwa === "ubrania w garderobie")!;
+    const tkaniny = ubrania.czesci.filter((c) => c.element !== "akcenty");
+    expect(tkaniny.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(tkaniny.map((c) => c.element)).size).toBeGreaterThanOrEqual(3);
+    expect(ubrania.przeszkoda).toBeDefined();
+    expect(w.poddasze.filter((e) => e.nazwa.includes("kosz na zabudowie")).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("w salonie, w miejscu po kominku, stoi stojak z polanami w czarnej ramie", () => {
+    const polana = w.parter.find((e) => e.nazwa === "polana w salonie")!;
+    expect(polana.czesci.filter((c) => c.element === "krokwie").length).toBeGreaterThanOrEqual(12);
+    expect(polana.czesci.some((c) => c.element === "akcenty")).toBe(true);
+    expect(Math.max(...polana.czesci.map((c) => c.do[1]))).toBeLessThanOrEqual(0.7 + 1e-9);
+  });
+
+  it("odrzuca wieszak, który nie mieści się pod skosem", () => {
+    expect(() =>
+      zmien((d) => Object.assign(d.wystroj.poddasze.find((e: { nazwa: string }) => e.nazwa === "ubrania w garderobie"), { od: [4.0, 0.6], do: [7.5, 1.0] })),
+    ).toThrow(/Wystrój „ubrania w garderobie” nie mieści się pod skosem/);
   });
 });

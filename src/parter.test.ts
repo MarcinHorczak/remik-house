@@ -207,6 +207,18 @@ describe("kuchnia na parterze", () => {
     expect(swiatla.every(([, y]) => y > 0.9 && y < zPliku.parter.kuchnia.gorne.spod)).toBe(true);
   });
 
+  it("ma kuchenkę gazową w ciągu wschodnim: stalową, równo z blatem, z rusztami, a blat ma na nią przerwę", () => {
+    const czesci = ciag("ciąg wschodni").czesci;
+    const stal = czesci.filter((c) => c.element === "stal");
+    expect(stal.length).toBeGreaterThanOrEqual(5);
+    // W zakresie kuchenki (v 0,95–1,55) nie ma blatu ani frontów Modułu; okładzina ściany i szafki górne są nad blatem.
+    const [z0, z1] = [0.95 - 3.7, 1.55 - 3.7];
+    const wZakresie = (c: { od: number[]; do: number[] }) => c.od[2]! > z0 + 0.001 && c.do[2]! < z1 - 0.001;
+    expect(czesci.filter((c) => wZakresie(c) && (c.element === "blat" || c.element === "frontyKuchni")).filter((c) => c.do[1] > 0.2 && c.do[1] <= 0.9)).toHaveLength(0);
+    expect(Math.max(...stal.map((c) => c.do[1]))).toBeCloseTo(0.9 - 0.004, 3);
+    expect(czesci.filter((c) => wZakresie(c) && c.element === "akcenty" && c.od[1] > 0.9).length).toBeGreaterThanOrEqual(12);
+  });
+
   it("odrzuca szafki górne, które nie mieszczą się pod stropem", () => {
     expect(() => zmien((d) => (d.parter.kuchnia.gorne.spod = 2.65))).toThrow(/nie mieszczą się pod stropem/);
   });
@@ -216,5 +228,44 @@ describe("kuchnia na parterze", () => {
     const przesun = (d: Record<string, any>) => Object.assign(d.parter.kuchnia.ciagi[2], { od: [9.9, 2.3], do: [11.9, 3.2] });
 
     expect(() => zmien(przesun)).toThrow(/Kuchnia: „półwysep” wychodzi poza wnętrze domu/);
+  });
+});
+
+describe("Piec kuchenny", () => {
+  const w = parter(zPliku, bryla(zPliku));
+  const piec = w.meble.find((m) => m.nazwa === "piec kuchenny")!;
+  const komin = bryla(zPliku).komin;
+
+  it("ma wymiary kuchni MAJA 7,1 kW: 0,84 × 0,52 × 0,92 m, z płytą, relingiem, szybkami i nogami", () => {
+    const czesci = piec.czesci;
+    const [xs, zs] = [czesci.flatMap((c) => [c.od[0], c.do[0]]), czesci.flatMap((c) => [c.od[2], c.do[2]])];
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.52, 2);
+    expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(0.84, 2);
+    expect(Math.max(...czesci.map((c) => c.do[1]))).toBeCloseTo(0.92 + 0.04, 2);
+    expect(new Set(czesci.map((c) => c.element))).toEqual(new Set(["akcenty", "zeliwo", "stal", "plyta"]));
+    // Nogi: korpus nie stoi na podłodze.
+    expect(czesci.filter((c) => c.od[1] === 0)).toHaveLength(4);
+  });
+
+  it("ma rurę dymową z wylotu na płycie w górę i kolanem w trzon komina", () => {
+    const rura = w.rury.find((r) => r.srednica === 0.13)!;
+    const [wylot, kolano, koniec] = rura.punkty as [[number, number, number], [number, number, number], [number, number, number]];
+
+    // Wylot z prawej strony patrząc na front, czyli od północy, z tyłu płyty.
+    expect(wylot[1]).toBeCloseTo(0.96);
+    expect(wylot[2]).toBeLessThan((piec.obrys[0]![1] + piec.obrys[2]![1]) / 2);
+    expect([kolano[0], kolano[2]]).toEqual([wylot[0], wylot[2]]);
+    expect(kolano[1]).toBeCloseTo(1.36);
+    expect(koniec[1]).toBe(kolano[1]);
+    expect(koniec[0]).toBeLessThan(komin.do[0]);
+    expect(koniec[0]).toBeGreaterThan(komin.od[0]);
+    expect(koniec[2] - 0.065).toBeGreaterThanOrEqual(komin.od[2]);
+    expect(koniec[2] + 0.065).toBeLessThanOrEqual(komin.do[2]);
+  });
+
+  it("odrzuca piec, którego rura nie trafia w komin", () => {
+    expect(() =>
+      zmien((d) => Object.assign(d.parter.meble.find((m: { nazwa: string }) => m.nazwa === "piec kuchenny"), { od: [8.35, 2.6], do: [8.87, 3.44] })),
+    ).toThrow(/Rura dymowa pieca „piec kuchenny” nie trafia w komin/);
   });
 });

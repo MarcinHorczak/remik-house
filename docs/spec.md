@@ -25,7 +25,12 @@ Pliki w [docs/projekt/](projekt/):
 
 **Gdy źródła się różnią:** o geometrii (wymiary, układ ścian, położenie otworów) decyduje Rzut, a o wyglądzie (materiały, kolory, detale) i o Wystroju decyduje Wizualizacja. Wyjątki:
 - w szczycie wschodnim są dwa wysokie okna, tak jak na Wizualizacji, a w szczycie zachodnim jedno okno, tak jak na Rzucie;
-- w biblioteczce wzdłuż obu ścianek kolankowych stoją regały z książkami, tak jak na Wizualizacji, choć Rzut ich nie pokazuje. Szafy z Rzutu przy ścianie działowej zostają.
+- w biblioteczce wzdłuż obu ścianek kolankowych stoją regały z książkami, tak jak na Wizualizacji, choć Rzut ich nie pokazuje. Szafy z Rzutu przy ścianie działowej zostają;
+- komin stoi w połaci północnej, tak jak wynika z Rzutu, choć Wizualizacja pokazuje go w połaci południowej;
+- w domu nie ma kominka ani przewodu kominowego w kotłowni, choć Rzut je pokazuje. Jedynym paleniskiem jest Piec kuchenny w miejscu „pieca kuchennego” z Rzutu;
+- „szafy” i pomieszczenie z oknem dachowym na północ od korytarza poddasza to jedna garderoba sypialni z wejściem z sypialni. Pod skosem stoi w niej niska zabudowa zamiast dwóch pełnych szaf z Rzutu;
+- WC na poddaszu i pomieszczenie z oknem dachowym na południe od niego to jedna łazienka z prysznicem, WC, umywalką i wanną;
+- płytę w ciągu kuchennym zastępuje kuchenka gazowa z piekarnikiem.
 
 ## Dom
 
@@ -37,7 +42,7 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
 - Ścianka kolankowa: 0,50 m. Dach: 45°, kalenica ok. 8 m nad terenem.
 - ±0,00 parteru = średnia wysokość terenu pod obrysem domu + 0,30 m. Teren pod domem i tarasami jest lokalnie wyrównany.
 - Okapy: ok. 0,5 m wzdłuż dłuższych ścian i ok. 0,4 m przy szczytach, z drewnianą podbitką. W szczycie ozdobny drewniany wiązar.
-- Komin z ciemnej cegły w północnej połaci, nad kominkiem.
+- Komin z ciemnej cegły w północnej połaci, z jednym przewodem od Pieca kuchennego. We wnętrzach trzon jest otynkowany, a w Przekroju należy do swojej kondygnacji.
 - Okna dachowe zgodnie z Rzutem poddasza.
 
 **Tarasy**
@@ -54,13 +59,15 @@ Wszystkie wartości poniżej są parametrami, które można zmienić.
 - Ściany działowe, drzwi, schody i podłogi.
 - Skosy poddasza z odsłoniętymi krokwiami i jętkami, obite deską.
 - Meble ustawione według symboli z Rzutu, z zaokrągleniami, poduszkami, pościelą i tapicerką w osobnym materiale.
-- Styl całego domu jak na Wizualizacji biblioteczki: ciepła biel ścian, podłoga z jasnej deski dębowej, drewno sosnowe, len i beże, czarne akcenty. W łazience, WC, kotłowni i wiatrołapie płytki, w kuchni matowe jasne fronty.
+- Styl całego domu jak na Wizualizacji biblioteczki: ciepła biel ścian, podłoga z jasnej deski dębowej, drewno sosnowe, len i beże, czarne akcenty. W łazienkach, kotłowni, wiatrołapie i wokół Pieca kuchennego płytki, w kuchni matowe jasne fronty.
 - Wystrój:
   - biblioteczka: pełny, jak na Wizualizacji (regały z książkami, dywan, fotel z kocem, pufa, lampy, rośliny, kosze);
-  - salon: dywan, lampa stojąca, rośliny, poduszki, obraz;
+  - salon: dywan, lampa stojąca, rośliny, poduszki, obraz, stojak z polanami w miejscu po kominku;
   - sypialnie: dywan, lampki nocne;
   - kuchnia: kilka drobiazgów na blacie;
-  - łazienki: lustro, ręczniki.
+  - łazienki: lustro, ręczniki;
+  - garderoba: kosze i pudła na zabudowie, wieszaki z ubraniami.
+- Piec kuchenny: kuchnia na drewno MAJA 7,1 kW (Komin-Expert), 0,84 × 0,52 × 0,92 m, frontem na wschód, z wylotem po stronie północnej i rurą do komina. Bez ognia w palenisku. Dokładne odległości od ścian i mebli ustala instalator według instrukcji producenta.
 - Lampy z Wystroju same włączają się po zmroku (według suwaka Słońca) ciepłym światłem, bez własnych cieni.
 
 ## Ustawienie na Działce

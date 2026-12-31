@@ -238,9 +238,16 @@ describe("Spacer po parterze", () => {
     const przyBarierce = idz(naRzucie(4.36, 3.4, poziomPoddasza), 20, [0, 0.1]);
     expect(v(przyBarierce)).toBeLessThan(4.09);
     expect(przyBarierce.y).toBeCloseTo(poziomPoddasza);
-    // Ściana WC zatrzymuje na poddaszu, choć na parterze pod nią jest salon, a drzwiami WC się wchodzi.
+    // Ściana łazienki zatrzymuje na poddaszu, choć na parterze pod nią jest salon, a drzwiami łazienki się wchodzi.
     expect(v(idz(naRzucie(5.5, 3.4, poziomPoddasza), 20, [0, 0.1]))).toBeLessThan(4.06);
     expect(v(idz(naRzucie(6.6, 3.4, poziomPoddasza), 20, [0, 0.1]))).toBeGreaterThan(4.3);
+  });
+
+  it("z sypialni wchodzi się Przejściem do garderoby, obok łóżka, a ściana sypialni obok Przejścia zatrzymuje", () => {
+    const u = (stopy: Stopy) => stopy.x + p.obrys.dlugosc / 2;
+    // Między łóżkiem a ścianą sypialni, na wysokości Przejścia (v 1,5–2,2).
+    expect(u(idz(naRzucie(2.6, 1.85, poziomPoddasza), 30, [0.1, 0]))).toBeGreaterThan(3.6);
+    expect(u(idz(naRzucie(2.6, 2.8, poziomPoddasza), 30, [0.1, 0]))).toBeLessThan(3.0);
   });
 
   it("na poddaszu pod skos niższy niż ok. 1,6 m się nie wchodzi", () => {

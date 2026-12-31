@@ -937,7 +937,10 @@ try {
   for (const podbitka of b.podbitki) zdejmowane.dach.add(siatka(podbitka, material.podbitka));
   for (const r of [...b.rynny, ...b.rurySpustowe]) zdejmowane.dach.add(rura(r, material.rynny));
   for (const o of b.oknaDachowe) zdejmowane.dach.add(oknoDachowe(o));
-  zdejmowane.dach.add(prostopadloscian(b.komin.od, b.komin.do, material.komin));
+  // Komin: ceglany nad spodem połaci, a we wnętrzach otynkowany trzon należy do swojej kondygnacji w Przekroju.
+  zdejmowane.dach.add(siatka(b.trzonKomina.nadDachem, material.komin));
+  dom.add(prostopadloscian(b.trzonKomina.parter.od, b.trzonKomina.parter.do, material.sciany));
+  zdejmowane.poddasze.add(siatka(b.trzonKomina.poddasze, material.sciany));
   for (const element of b.wiazary) zdejmowane.dach.add(belka(element, material.wiazar));
   for (const t of b.tarasy) dom.add(taras(t));
   const wn = parter(parametry, b);

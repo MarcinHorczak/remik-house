@@ -108,8 +108,13 @@ export interface Bryla {
   /** Rury spustowe od rynny pod okapem do ściany i wzdłuż niej do wyrównanego terenu. */
   rurySpustowe: Rura[];
   oknaDachowe: OknoDachoweBryly[];
-  /** Trzon komina od ±0,00 (kominek na parterze) ponad dach. */
+  /** Komin od ±0,00 (przy Piecu kuchennym na parterze) ponad dach: obrys do Spaceru i do sprawdzania okien dachowych. */
   komin: Prostopadloscian;
+  /**
+   * Komin według kondygnacji, do rysowania i Przekroju: otynkowany trzon na parterze (do wierzchu stropu) i na poddaszu
+   * (do spodu połaci, przekrój w (z, y) wyciągnięty wzdłuż x), a nad spodem połaci cegła aż do wylotu.
+   */
+  trzonKomina: { parter: Prostopadloscian; poddasze: Pryzma; nadDachem: Pryzma };
   /** Belki ozdobnych wiązarów w obu szczytach. */
   wiazary: Belka[];
   kalenica: { os: "x"; /** Wierzch kalenicy nad ±0,00. */ wysokosc: number };
@@ -433,6 +438,26 @@ export function bryla(p: Parametry): Bryla {
     ],
   };
 
+  const [kx0, kx1, kz0, kz1] = [komin.od[0], komin.do[0], komin.od[2], komin.do[2]];
+  const strop = p.parter.wysokoscWSwietle + p.strop.grubosc;
+  const spodPolaci = (z: number) => zaokraglij(szczyt - Math.abs(z) * tg);
+  const pryzmaKomina = (przekroj: Punkt[]): Pryzma => ({ przekroj, dlugosc: zaokraglij(kx1 - kx0), srodekX: zaokraglij((kx0 + kx1) / 2) });
+  const trzonKomina = {
+    parter: { od: komin.od, do: [kx1, strop, kz1] as Punkt3 },
+    poddasze: pryzmaKomina([
+      [kz0, strop],
+      [kz1, strop],
+      [kz1, spodPolaci(kz1)],
+      [kz0, spodPolaci(kz0)],
+    ]),
+    nadDachem: pryzmaKomina([
+      [kz0, spodPolaci(kz0)],
+      [kz1, spodPolaci(kz1)],
+      [kz1, komin.do[1]],
+      [kz0, komin.do[1]],
+    ]),
+  };
+
   sprawdzOknaDachowe(p);
 
   // Wiązar na końcu wysięgu dachu, tuż pod podbitką: dwie krokwie wzdłuż krawędzi dachu, jętka i słupek pod kalenicą.
@@ -474,6 +499,7 @@ export function bryla(p: Parametry): Bryla {
     rurySpustowe,
     oknaDachowe,
     komin,
+    trzonKomina,
     wiazary,
     kalenica: { os: "x", wysokosc: szczyt + gruboscWPionie },
     teren: -p.parter.nadTerenem,

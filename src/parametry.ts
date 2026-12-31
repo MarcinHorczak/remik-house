@@ -100,9 +100,9 @@ export type RodzajMebla =
   | "stol"
   | "krzeslo"
   | "hoker"
-  | "kominek"
   | "piec"
   | "prysznic"
+  | "wanna"
   | "wc"
   | "umywalka"
   | "pralka"
@@ -117,16 +117,16 @@ const RODZAJE_MEBLI: readonly RodzajMebla[] = [
   "stol",
   "krzeslo",
   "hoker",
-  "kominek",
   "piec",
   "prysznic",
+  "wanna",
   "wc",
   "umywalka",
   "pralka",
   "kociol",
 ];
-/** Meble, które mają oparcie, wezgłowie albo zbiornik po stronie `tyl`. */
-export const MEBLE_Z_TYLEM: readonly RodzajMebla[] = ["lozko", "sofa", "fotel", "krzeslo", "wc"];
+/** Meble, które mają oparcie, wezgłowie, zbiornik albo (Piec kuchenny) rurę do komina po stronie `tyl`. */
+export const MEBLE_Z_TYLEM: readonly RodzajMebla[] = ["lozko", "sofa", "fotel", "krzeslo", "wc", "piec"];
 
 /** Uproszczony mebel w prostokącie od `od` do `do` na Rzucie; `wysokosc` zmienia domyślną wysokość mebla danego rodzaju. */
 export interface Mebel {
@@ -136,11 +136,13 @@ export interface Mebel {
   do: PunktRzutuParteru;
   tyl?: StronaSwiata;
   wysokosc?: number;
+  /** Średnica rury dymowej Pieca kuchennego (`piec`), która z płyty idzie w górę i kolanem do komina. */
+  rura?: number;
 }
 
 /** Przeznaczenie Modułu pod blatem; `slepy` to narożnik zasłonięty sąsiednim Ciągiem kuchennym, bez frontu. */
-export type RodzajModulu = "szuflady" | "drzwi" | "cargo" | "zmywarka" | "zlew" | "plyta" | "slepy";
-const RODZAJE_MODULOW: readonly RodzajModulu[] = ["szuflady", "drzwi", "cargo", "zmywarka", "zlew", "plyta", "slepy"];
+export type RodzajModulu = "szuflady" | "drzwi" | "cargo" | "zmywarka" | "zlew" | "kuchenkaGazowa" | "slepy";
+const RODZAJE_MODULOW: readonly RodzajModulu[] = ["szuflady", "drzwi", "cargo", "zmywarka", "zlew", "kuchenkaGazowa", "slepy"];
 /** Przeznaczenie szafki górnej; `przerwa` to miejsce bez szafki (np. okno), z okładziną nad blatem do `okladzinaDo`. */
 export type RodzajGornego = "drzwi" | "przeszklona" | "okap" | "przerwa";
 const RODZAJE_GORNYCH: readonly RodzajGornego[] = ["drzwi", "przeszklona", "okap", "przerwa"];
@@ -291,7 +293,9 @@ export type ElementDomu =
   | "dywan"
   | "abazur"
   | "lustro"
-  | "recznik";
+  | "recznik"
+  | "zeliwo"
+  | "stal";
 export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "sciany",
   "okladzina",
@@ -327,10 +331,12 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
   "abazur",
   "lustro",
   "recznik",
+  "zeliwo",
+  "stal",
 ];
 
 /**
- * Element Wystroju z punktami jak na Rzucie. Regały, dywany, pufy, koce, obrazy, lustra, ręczniki i lampy powstają w kodzie
+ * Element Wystroju z punktami jak na Rzucie. Regały, dywany, wieszaki z ubraniami, stojaki z polanami, pufy, koce, obrazy, lustra, ręczniki i lampy powstają w kodzie
  * (`od`–`do` to prostokąt w rzucie, `nad` to spód nad podłogą kondygnacji), a `model` to gotowy model CC0
  * z public/wystroj (ADR 0002) postawiony środkiem podstawy w `miejsce`, przeskalowany proporcjonalnie do `wysokosc`
  * i obrócony o `obrot` stopni w lewo (patrząc z góry). Lampy i modele ze `swiatlo` świecą po zmroku.
@@ -338,6 +344,7 @@ export const ELEMENTY_DOMU: readonly ElementDomu[] = [
 export type ElementWystrojuParametrow =
   | { nazwa: string; rodzaj: "regal"; od: PunktRzutuParteru; do: PunktRzutuParteru; tyl: StronaSwiata; wysokosc: number; polki: number }
   | { nazwa: string; rodzaj: "dywan"; od: PunktRzutuParteru; do: PunktRzutuParteru }
+  | { nazwa: string; rodzaj: "wieszak" | "polana"; od: PunktRzutuParteru; do: PunktRzutuParteru; wysokosc: number }
   | { nazwa: string; rodzaj: "koc" | "lustro" | "recznik" | "pufa" | "obraz"; od: PunktRzutuParteru; do: PunktRzutuParteru; nad: number; wysokosc: number }
   | { nazwa: string; rodzaj: "lampaStojaca"; miejsce: PunktRzutuParteru; wysokosc: number }
   | { nazwa: string; rodzaj: "lampkaNocna"; miejsce: PunktRzutuParteru; nad: number }
@@ -352,7 +359,7 @@ export type ElementWystrojuParametrow =
       swiatlo: boolean;
     };
 export type RodzajWystroju = ElementWystrojuParametrow["rodzaj"];
-const RODZAJE_WYSTROJU: readonly RodzajWystroju[] = ["regal", "dywan", "koc", "pufa", "obraz", "lustro", "recznik", "lampaStojaca", "lampkaNocna", "model"];
+const RODZAJE_WYSTROJU: readonly RodzajWystroju[] = ["regal", "dywan", "wieszak", "polana", "koc", "pufa", "obraz", "lustro", "recznik", "lampaStojaca", "lampkaNocna", "model"];
 
 /** Parametry Modelu, wczytywane z model/parametry.json (ADR 0001). Wymiary w metrach, kąty w stopniach. */
 export interface Parametry {
@@ -408,7 +415,7 @@ export interface Parametry {
   okap: { wzdluzScian: number; przySzczytach: number; gruboscPodbitki: number };
   otwory: Otwor[];
   oknaDachowe: OknoDachowe[];
-  /** Komin nad kominkiem: środek `srodek` m od narożnika zachodniego i `odScianyPolnocnej` m od lica ściany północnej. */
+  /** Komin przy Piecu kuchennym: środek `srodek` m od narożnika zachodniego i `odScianyPolnocnej` m od lica ściany północnej. */
   komin: { srodek: number; odScianyPolnocnej: number; szerokosc: number; glebokosc: number; nadKalenice: number };
   /** Ozdobny wiązar w szczytach: przekrój kwadratowej belki i odległość jętki pod spodem kalenicy. */
   wiazar: { belka: number; jetkaPodKalenica: number };
@@ -634,6 +641,9 @@ function wczytajWystroj(c: Czytnik): Parametry["wystroj"] {
         }
         case "dywan":
           return { nazwa, rodzaj, ...prostokat() };
+        case "wieszak":
+        case "polana":
+          return { nazwa, rodzaj, ...prostokat(), wysokosc: liczba("wysokosc") };
         case "koc":
         case "lustro":
         case "recznik":
@@ -751,6 +761,7 @@ function wczytajWnetrze(c: Czytnik, k: string): Pick<Parametry["parter"], "pomie
     }
     if (MEBLE_Z_TYLEM.includes(rodzaj) || c.wartosc(`${s}.tyl`) !== undefined) mebel.tyl = c.jeden(`${s}.tyl`, STRONY_SWIATA, opis);
     if (c.wartosc(`${s}.wysokosc`) !== undefined) mebel.wysokosc = c.liczba(`${s}.wysokosc`, "dodatnia", opis);
+    if (rodzaj === "piec") mebel.rura = c.liczba(`${s}.rura`, "dodatnia", opis);
     return mebel;
   });
   return { pomieszczenia, scianyDzialowe, drzwi, meble };

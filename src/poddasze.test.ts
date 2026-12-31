@@ -81,7 +81,7 @@ describe("poddasze", () => {
   });
 
   it("do biblioteczki prowadzi Przejście 1,0 × 2,05 m bez skrzydła, z tunelem i opaskami, które nie zachodzą na szafy", () => {
-    // Ściana „korytarz i WC–biblioteczka”: oś x 8,07, grubość 0,13, czyli lica w 8,005 i 8,135 na Rzucie.
+    // Ściana „korytarz i łazienka–biblioteczka”: oś x 8,07, grubość 0,13, czyli lica w 8,005 i 8,135 na Rzucie.
     // Otwór 2,91–3,91 w z; szafy w biblioteczce kończą się w 2,82 i zaczynają w 4,00.
     expect(pd.drzwi.map((d) => d.nazwa)).not.toContain("drzwi biblioteczki");
     expect(pd.drzwi.map((d) => d.nazwa)).not.toContain("przejście do biblioteczki");
@@ -103,8 +103,8 @@ describe("poddasze", () => {
     }
   });
 
-  it("WC na poddaszu ma płytki na podłodze poddasza", () => {
-    expect(pd.posadzki.map((p) => p.nazwa)).toEqual(["WC"]);
+  it("łazienka na poddaszu ma płytki na podłodze poddasza", () => {
+    expect(pd.posadzki.map((p) => p.nazwa)).toEqual(["łazienka"]);
     expect(pd.posadzki[0]!.czesci.every((c) => c.od[1] >= pd.poziom + 0.01)).toBe(true);
   });
 });

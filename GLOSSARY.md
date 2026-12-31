@@ -35,8 +35,12 @@ Rząd szafek kuchennych z **Rzutu** pod wspólnym blatem, przy ścianie albo jak
 _Avoid_: zabudowa, kuchnia, blat
 
 **Moduł**:
-Pojedyncza szafka **Ciągu kuchennego** o jednej szerokości i jednym przeznaczeniu (szuflady, drzwi, zlew, płyta, zmywarka, przeszklenie).
+Pojedyncza szafka **Ciągu kuchennego** o jednej szerokości i jednym przeznaczeniu (szuflady, drzwi, zlew, kuchenka gazowa, zmywarka, przeszklenie).
 _Avoid_: segment, szafka, element
+
+**Piec kuchenny**:
+Wolnostojąca kuchnia na drewno z paleniskiem, piekarnikiem i płytą do gotowania, podłączona do komina. Jedyne palenisko w domu.
+_Avoid_: kuchnia, kuchnia węglowa, westfalka, piec, kominek
 
 **Przekrój**:
 Wybór, ile domu widać: całość, dom bez dachu (widać poddasze) albo dom bez dachu i poddasza (widać parter).

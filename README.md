@@ -10,7 +10,7 @@ Model powstaje z jednego pliku parametrów: [model/parametry.json](model/paramet
 
 - `otwory`: okna i drzwi w ścianach. `sciana` to `polnocna`, `poludniowa`, `wschodnia` albo `zachodnia`, jak na Rzucie (północ u góry). `srodek` to odległość środka otworu od narożnika na licu zewnętrznym: w ścianach północnej i południowej od narożnika zachodniego, w szczytach od narożnika północnego. `parapet` to spód otworu nad ±0,00. `rodzaj`: `okno`, `drzwi` (pełne skrzydło) albo `przeszklenie` (szkło do podłogi).
 - `oknaDachowe`: `polac` to `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego, a `odSciany` to odległość środka okna w poziomie od lica ściany pod okapem. `dlugosc` mierzy się wzdłuż spadku dachu.
-- `komin`: `srodek` liczy się od narożnika zachodniego, a `odScianyPolnocnej` od lica ściany północnej.
+- `komin`: komin przy Piecu kuchennym, w połaci północnej. `srodek` liczy się od narożnika zachodniego, a `odScianyPolnocnej` od lica ściany północnej. We wnętrzach trzon jest otynkowany i w Przekroju należy do swojej kondygnacji, a nad połacią jest z cegły.
 
 - `przejscie` (opcjonalne): część otworu sięgającego podłogi, przez którą wchodzi się Spacerem. `srodek` i `szerokosc` liczy się jak w otworze. Ze `skrzydlo` przejście zamyka skrzydło obracające się o 90°: `zawias` to koniec otworu przy zawiasach, a `otwieraDo` to strona ściany, w którą się otwiera (`polnoc`, `poludnie`, `wschod`, `zachod`). Bez `skrzydlo` to drzwi przesuwne, których tafla odsuwa się za dłuższą część stałą otworu. Otwór bez `przejscie` jest zamknięty. Gdy przesuwasz otwór z przejściem, przesuń też jego `przejscie.srodek`.
 
@@ -28,7 +28,8 @@ Położenia na Rzucie parteru zapisuje się jako `[u, v]`: `u` to odległość o
 - `parter.scianyDzialowe`: ściana od ±0,00 do stropu wzdłuż osi od `od` do `do` (pozioma albo pionowa na Rzucie), grubości `grubosc`.
 - `parter.drzwi`: drzwi w ścianie działowej `sciana` (jej `nazwa`). `srodek` to `u` środka drzwi w ścianie poziomej albo `v` w pionowej. `skrzydlo` jak w `przejscie` otworu; bez niego to samo Przejście z ościeżnicą. `obrobka: "tunel"` (tylko bez `skrzydlo`) zamiast ościeżnicy daje tunel na całą grubość ściany z płaskimi opaskami po obu stronach.
 - `parter.schody`: schody dwubiegowe zabiegowe w prostokącie od `od` do `do`. Bieg wschodni zaczyna się od północy i prowadzi na południe, cztery stopnie zabiegowe zawracają przy ścianie południowej, a bieg zachodni prowadzi na północ, na poddasze. Każdy bieg ma `stopnieWBiegu` stopni, a podniesienia są równe; ostatnie prowadzi na podłogę poddasza. Strop i podłoga poddasza mają nad schodami otwór.
-- `parter.meble`: mebel w prostokącie od `od` (narożnik północno-zachodni) do `do`. `rodzaj`: `szafa`, `szafka`, `stolik`, `zabudowa`, `lodowka`, `lozko`, `sofa`, `fotel`, `stol`, `krzeslo`, `hoker`, `kominek`, `piec`, `prysznic`, `wc`, `umywalka`, `pralka` albo `kociol`. Łóżko, sofa, fotel, krzesło i WC potrzebują `tyl`: strony wezgłowia, oparcia albo zbiornika. `wysokosc` zmienia domyślną wysokość.
+- `parter.meble`: mebel w prostokącie od `od` (narożnik północno-zachodni) do `do`. `rodzaj`: `szafa`, `szafka`, `stolik`, `zabudowa`, `lodowka`, `lozko`, `sofa`, `fotel`, `stol`, `krzeslo`, `hoker`, `piec`, `prysznic`, `wanna`, `wc`, `umywalka`, `pralka` albo `kociol`. Łóżko, sofa, fotel, krzesło, WC i piec potrzebują `tyl`: strony wezgłowia, oparcia, zbiornika albo (piec) tyłu z rurą do komina. `wysokosc` zmienia domyślną wysokość.
+- `piec`: Piec kuchenny w stylu kuchni na drewno MAJA 7,1 kW (0,84 × 0,52 × 0,92 m), z paleniskiem po lewej i piekarnikiem po prawej, patrząc na front. `rura` to średnica rury dymowej: wychodzi z płyty z prawej z tyłu, 0,4 m w górę i kolanem w stronę `tyl` do komina. Gdy rura nie trafia w komin, strona i testy pokażą błąd.
 - `parter.przedWejsciem`: podest na wysokości ±0,00 przed otworem `otwor` (z przejściem), `szerokosc` wzdłuż ściany i `glebokosc` od jej lica, ze stopniami jak przy tarasach.
 
 Przykład: żeby przesunąć sofę o 30 cm na wschód, zwiększ o `0.3` oba `u` jej `od` i `do`. Gdy ściana, drzwi albo mebel wyjdą poza wnętrze domu, strona i testy pokażą błąd z nazwą.
@@ -43,7 +44,7 @@ Podłoga poddasza leży na stropie, 3,00 m nad ±0,00. Położenia zapisuje się
 - `poddasze.skosy.krokwie`: odsłonięte krokwie pod obiciem, o przekroju `przekroj` i w równych odstępach nie większych niż `maksRozstaw`. Na oknach dachowych i na kominie krokwi nie ma.
 - `poddasze.skosy.jetki`: jętki między parami krokwi, o przekroju `przekroj`, spodem `nadPodloga` m nad podłogą poddasza (co najmniej 1,9 m, żeby dało się pod nimi przejść).
 
-Okna dachowe mają otwory w połaci i w obiciu, więc wpada przez nie światło. Stanowisko schodów na Rzucie poddasza jest narysowane ok. 0,45 m dalej na wschód niż na Rzucie parteru; w Modelu otwór schodów i ściany wokół niego stoją nad schodami z parteru, a WC sięga do ściany schodów.
+Okna dachowe mają otwory w połaci i w obiciu, więc wpada przez nie światło. Stanowisko schodów na Rzucie poddasza jest narysowane ok. 0,45 m dalej na wschód niż na Rzucie parteru; w Modelu otwór schodów i ściany wokół niego stoją nad schodami z parteru, a łazienka sięga do ściany schodów. Garderoba i łazienka zastępują zamknięte pomieszczenia z Rzutu (zobacz spec).
 
 Przykład: żeby jętki były wyżej, zwiększ `poddasze.skosy.jetki.nadPodloga`, np. do `2.8`.
 
@@ -53,6 +54,8 @@ Przykład: żeby jętki były wyżej, zwiększ `poddasze.skosy.jetki.nadPodloga`
 
 - `regal`: regał z książkami w prostokącie `od`–`do`, plecami do strony `tyl`, o wysokości `wysokosc` i z `polki` rzędami książek. Książki różnią się grubością, wysokością i kolorem grzbietu z listy `wystroj.grzbietyKsiazek`, a przy każdym wczytaniu są takie same. Regały w biblioteczce stoją wzdłuż ścianek kolankowych, czego nie ma na Rzucie.
 - `dywan`: dywan w prostokącie `od`–`do`; chodzi się po nim w Spacerze.
+- `wieszak`: wieszak z ubraniami w prostokącie `od`–`do`, z drążkiem wzdłuż dłuższego boku na wysokości `wysokosc`. Ubrania różnią się długością, grubością i kolorem, a przy każdym wczytaniu są takie same.
+- `polana`: stojak z polanami w czarnej ramie, w prostokącie `od`–`do`, wysoki na `wysokosc`.
 - `pufa`, `koc`, `obraz`, `lustro`, `recznik`: bryły w prostokącie `od`–`do`, od wysokości `nad` nad podłogą (pufa stoi na podłodze), o wysokości `wysokosc`. Koc przewiesza się przez podłokietnik. Obraz, lustro i ręcznik wiszą na ścianie: ich prostokąt jest cienki i dotyka lica ściany.
 - `lampaStojaca` (w punkcie `miejsce`, o wysokości `wysokosc`) i `lampkaNocna` (w punkcie `miejsce` na meblu wysokości `nad`).
 - `model`: gotowy model z [public/wystroj](public/wystroj) (CC0, katalog o nazwie `model`), postawiony środkiem podstawy w `miejsce`, `nad` m nad podłogą (np. na blacie, `0.9`), przeskalowany proporcjonalnie do wysokości `wysokosc` i obrócony o `obrot` stopni. Z `"swiatlo": true` świeci jak lampa.
@@ -74,7 +77,7 @@ Gdy dach tarasu zasłania okno w szczycie albo schodki nie mieszczą się przy k
 ### Materiały, okładzina i rynny
 
 - `wyglad.materialy`: nazwane materiały. `kolor` w zapisie `#rrggbb`, `faktura` to `gladka`, `tynk`, `rabek` (blacha na rąbek), `deska` (okładzina bez łączeń), `deskaTarasowa` (z łączeniami czołowymi), `drewno`, `cegla`, `szklo` albo `kruszywo`. Przy `rabek`, `deska`, `deskaTarasowa` i `cegla` trzeba podać `rozstaw` w metrach: odstęp rąbków, szerokość deski albo wysokość warstwy cegły. Deski tarasów biegną równolegle do ściany, przy której leży taras.
-- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`, `dojazd`, `podloga`, `meble`, `tapicerka`, `ceramika`, `obicieSkosow`, `krokwie`). Szyby są przezroczyste: przez okna widać wnętrza z zewnątrz i Okolicę z wnętrz.
+- `wyglad.elementy`: który materiał ma każdy element (`sciany`, `okladzina`, `dach`, `rynny`, `stolarka`, `szyby`, `podbitka`, `wiazar`, `komin`, `podesty`, `slupy`, `dachTarasu`, `cokol`, `dojazd`, `podloga`, `meble`, `tapicerka`, `ceramika`, `obicieSkosow`, `krokwie`, `zeliwo` i `stal` dla Pieca kuchennego i kuchenki gazowej, i inne z pliku parametrów). Szyby są przezroczyste: przez okna widać wnętrza z zewnątrz i Okolicę z wnętrz.
 - `okladzina`: pionowa deska na fragmencie ściany południowej od `poludniowa.od` do `poludniowa.do` m od narożnika zachodniego w trójkącie szczytu zachodniego od `szczytZachodniOd` m nad ±0,00, a na szczycie wschodnim od dachu tarasu w górę.
 - `rynny.rurySpustowe`: rury przy ścianie `polnocna` albo `poludniowa`, `srodek` liczy się od narożnika zachodniego.
 

@@ -113,6 +113,13 @@ function element(p: Parametry, e: ElementWystrojuParametrow, k: Kondygnacja, roz
       const [x1, z1] = naRzut(e.do);
       return { ...pusty, czesci: naKondygnacje([czesc(x0, 0.01, z0, x1, 0.022, z1, "dywan", 0.005)]) };
     }
+    case "wieszak":
+    case "polana": {
+      const [x0, z0] = naRzut(e.od);
+      const [x1, z1] = naRzut(e.do);
+      const czesci = (e.rodzaj === "wieszak" ? wieszak : polana)(e.nazwa, x0, z0, x1, z1, e.wysokosc);
+      return { ...pusty, czesci: naKondygnacje(czesci), przeszkoda: naPodlodze(prostokat(x0, z0, x1, z1), e.wysokosc) };
+    }
     case "koc": {
       // Koc przewieszony przez podłokietnik: wierzch na podłokietniku i zwisy wzdłuż obu dłuższych boków aż do `nad`.
       const [x0, z0] = naRzut(e.od);
@@ -300,6 +307,68 @@ function regal(
     }
   }
   return { czesci, ksiazki };
+}
+
+/**
+ * Prostopadłościany w prostokącie rzutu w układzie (a wzdłuż dłuższego boku, w w poprzek od jego początku).
+ */
+function wzdluzDluzszego(x0: number, z0: number, x1: number, z1: number) {
+  const wzdluzX = x1 - x0 >= z1 - z0;
+  const [a0, a1, glebokosc] = wzdluzX ? [x0, x1, z1 - z0] : [z0, z1, x1 - x0];
+  const pudlo = (a: number, b: number, w0: number, w1: number, y0: number, y1: number, element: ElementDomu, zaokraglenie = 0) =>
+    wzdluzX ? czesc(a, y0, z0 + w0, b, y1, z0 + w1, element, zaokraglenie) : czesc(x0 + w0, y0, a, x0 + w1, y1, b, element, zaokraglenie);
+  return { a0, a1, glebokosc, pudlo };
+}
+
+/** Elementy, których kolory mają ubrania na wieszaku: len, biel lnu, szałwia, juta i czerń. */
+const UBRANIA: readonly ElementDomu[] = ["tapicerka", "posciel", "recznik", "dywan", "akcenty", "posciel", "tapicerka"];
+
+/**
+ * Wieszak na ubrania: dwa czarne słupki ze stopkami na końcach dłuższego boku i drążek pod wierzchem, a na nim
+ * ubrania różnej długości i grubości (zawsze takie same dla tej samej nazwy).
+ */
+function wieszak(nazwa: string, x0: number, z0: number, x1: number, z1: number, h: number): CzescWnetrza[] {
+  const { a0, a1, glebokosc: g, pudlo } = wzdluzDluzszego(x0, z0, x1, z1);
+  const [s, w] = [0.025, g / 2];
+  const czesci: CzescWnetrza[] = [];
+  for (const a of [a0, a1 - s]) {
+    czesci.push(pudlo(a, a + s, w - s / 2, w + s / 2, 0, h, "akcenty"), pudlo(a, a + s, 0, g, 0, 0.025, "akcenty", 0.008));
+  }
+  czesci.push(pudlo(a0, a1, w - 0.012, w + 0.012, h - 0.04, h - 0.016, "akcenty", 0.01));
+  const losuj = generator(nazwa);
+  let a = a0 + 0.07;
+  while (true) {
+    const grubosc = 0.025 + losuj() * 0.03;
+    if (a + grubosc > a1 - 0.07) break;
+    const dlugosc = 0.55 + losuj() * 0.5;
+    const element = UBRANIA[Math.floor(losuj() * UBRANIA.length)]!;
+    czesci.push(pudlo(a, a + grubosc, 0.03, g - 0.03, Math.max(0.15, h - 0.05 - dlugosc), h - 0.05, element, 0.01));
+    a += grubosc + 0.012 + losuj() * 0.02;
+  }
+  return czesci;
+}
+
+/** Stojak na drewno: czarna rama z dwoma bokami i podstawą, a w niej polana ułożone warstwami do wierzchu. */
+function polana(nazwa: string, x0: number, z0: number, x1: number, z1: number, h: number): CzescWnetrza[] {
+  const { a0, a1, glebokosc: g, pudlo } = wzdluzDluzszego(x0, z0, x1, z1);
+  const s = 0.02;
+  const czesci: CzescWnetrza[] = [];
+  for (const a of [a0, a1 - s]) {
+    for (const w of [0, g - s]) czesci.push(pudlo(a, a + s, w, w + s, 0, h, "akcenty"));
+    czesci.push(pudlo(a, a + s, 0, g, 0.04, 0.04 + s, "akcenty"));
+  }
+  for (const w of [0, g - s]) czesci.push(pudlo(a0, a1, w, w + s, 0.04, 0.04 + s, "akcenty"));
+  const losuj = generator(nazwa);
+  const srednica = 0.09;
+  let y = 0.06;
+  for (let warstwa = 0; y + srednica <= h - 0.02; warstwa++, y += srednica - 0.01) {
+    const przesuniecie = warstwa % 2 === 0 ? 0 : srednica / 2;
+    for (let w = s + 0.005 + przesuniecie; w + srednica <= g - s; w += srednica + 0.005) {
+      const [k0, k1] = [a0 + s + 0.01 + losuj() * 0.04, a1 - s - 0.01 - losuj() * 0.04];
+      czesci.push(pudlo(k0, k1, w, w + srednica, y, y + srednica, "krokwie", 0.04));
+    }
+  }
+  return czesci;
 }
 
 /** Powtarzalny generator liczb z [0, 1) z ziarnem z nazwy (mulberry32), żeby regał wyglądał tak samo przy każdym wczytaniu. */

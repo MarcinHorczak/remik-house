@@ -35,7 +35,7 @@
       { "nazwa": "wiatrołap–spiżarnia", "od": [6.86, 0.35], "do": [6.86, 2.745], "grubosc": 0.12 },
       { "nazwa": "spiżarnia–kuchnia", "od": [8.08, 0.35], "do": [8.08, 2.15], "grubosc": 0.12 },
       { "nazwa": "północna strona holu", "od": [0.35, 2.745], "do": [8.14, 2.745], "grubosc": 0.12 },
-      { "nazwa": "przy kominku", "od": [8.07, 2.745], "do": [8.07, 3.41], "grubosc": 0.13 },
+      { "nazwa": "za piecem kuchennym", "od": [8.07, 2.745], "do": [8.07, 3.41], "grubosc": 0.13 },
       { "nazwa": "pokój–hol i schody", "od": [3.025, 2.745], "do": [3.025, 7.05], "grubosc": 0.13 },
       { "nazwa": "schody–salon", "od": [4.88, 4.09], "do": [4.88, 7.05], "grubosc": 0.2 }
     ],
@@ -63,8 +63,7 @@
       { "nazwa": "hoker środkowo-zachodni", "rodzaj": "hoker", "od": [10.205, 3.0], "do": [10.555, 3.35] },
       { "nazwa": "hoker środkowo-wschodni", "rodzaj": "hoker", "od": [10.685, 3.0], "do": [11.035, 3.35] },
       { "nazwa": "hoker wschodni", "rodzaj": "hoker", "od": [11.165, 3.0], "do": [11.515, 3.35] },
-      { "nazwa": "piec kuchenny", "rodzaj": "piec", "od": [8.15, 2.05], "do": [8.75, 3.2] },
-      { "nazwa": "kominek", "rodzaj": "kominek", "od": [7.05, 2.81], "do": [8.0, 3.41] },
+      { "nazwa": "piec kuchenny", "rodzaj": "piec", "od": [8.35, 2.2], "do": [8.87, 3.04], "tyl": "zachod", "rura": 0.13 },
       { "nazwa": "stół", "rodzaj": "stol", "od": [9.55, 5.0], "do": [10.8, 5.87] },
       { "nazwa": "krzesło północno-zachodnie", "rodzaj": "krzeslo", "od": [9.7, 4.55], "do": [10.1, 4.95], "tyl": "polnoc" },
       { "nazwa": "krzesło północno-wschodnie", "rodzaj": "krzeslo", "od": [10.25, 4.55], "do": [10.65, 4.95], "tyl": "polnoc" },
@@ -113,7 +112,7 @@
           "przod": "zachod",
           "moduly": [
             { "rodzaj": "slepy", "szerokosc": 0.6 },
-            { "rodzaj": "plyta", "szerokosc": 0.6 },
+            { "rodzaj": "kuchenkaGazowa", "szerokosc": 0.6 },
             { "rodzaj": "szuflady", "szerokosc": 0.75 }
           ],
           "gorne": {
@@ -144,38 +143,40 @@
   "poddasze": {
     "pomieszczenia": [
       { "nazwa": "sypialnia", "prostokaty": [{ "od": [0.35, 0.35], "do": [2.96, 7.05] }] },
-      { "nazwa": "szafy", "prostokaty": [{ "od": [3.09, 0.35], "do": [4.78, 2.21] }] },
-      { "nazwa": "schowek", "prostokaty": [{ "od": [4.9, 0.35], "do": [8.0, 2.21] }] },
+      { "nazwa": "garderoba", "prostokaty": [{ "od": [3.09, 0.35], "do": [8.0, 2.21] }] },
       { "nazwa": "korytarz i schody", "prostokaty": [{ "od": [3.09, 2.33], "do": [8.0, 4.06] }, { "od": [3.09, 4.06], "do": [4.78, 7.05] }] },
-      { "nazwa": "WC", "prostokaty": [{ "od": [4.9, 4.18], "do": [8.0, 5.39] }], "posadzka": "plytki" },
-      { "nazwa": "schowek południowy", "prostokaty": [{ "od": [4.9, 5.51], "do": [8.0, 7.05] }] },
+      { "nazwa": "łazienka", "prostokaty": [{ "od": [4.9, 4.18], "do": [8.0, 7.05] }], "posadzka": "plytki" },
       { "nazwa": "biblioteczka", "prostokaty": [{ "od": [8.135, 0.35], "do": [11.65, 7.05] }] }
     ],
     "scianyDzialowe": [
       { "nazwa": "sypialnia–schody i korytarz", "od": [3.025, 0.35], "do": [3.025, 7.05], "grubosc": 0.13 },
-      { "nazwa": "korytarz–schowek", "od": [3.025, 2.27], "do": [8.07, 2.27], "grubosc": 0.12 },
-      { "nazwa": "szafy–schowek", "od": [4.84, 0.35], "do": [4.84, 2.27], "grubosc": 0.12 },
-      { "nazwa": "schody–WC", "od": [4.84, 4.06], "do": [4.84, 7.05], "grubosc": 0.12 },
-      { "nazwa": "korytarz–WC", "od": [4.84, 4.12], "do": [8.07, 4.12], "grubosc": 0.12 },
-      { "nazwa": "WC–schowek południowy", "od": [4.84, 5.45], "do": [8.07, 5.45], "grubosc": 0.12 },
-      { "nazwa": "korytarz i WC–biblioteczka", "od": [8.07, 0.35], "do": [8.07, 7.05], "grubosc": 0.13 }
+      { "nazwa": "korytarz–garderoba", "od": [3.025, 2.27], "do": [8.07, 2.27], "grubosc": 0.12 },
+      { "nazwa": "schody–łazienka", "od": [4.84, 4.06], "do": [4.84, 7.05], "grubosc": 0.12 },
+      { "nazwa": "korytarz–łazienka", "od": [4.84, 4.12], "do": [8.07, 4.12], "grubosc": 0.12 },
+      { "nazwa": "korytarz i łazienka–biblioteczka", "od": [8.07, 0.35], "do": [8.07, 7.05], "grubosc": 0.13 }
     ],
     "drzwi": [
       { "nazwa": "drzwi sypialni", "sciana": "sypialnia–schody i korytarz", "srodek": 3.39, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "poludnie", "otwieraDo": "zachod" } },
-      { "nazwa": "drzwi WC", "sciana": "korytarz–WC", "srodek": 6.6, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "wschod", "otwieraDo": "poludnie" } },
-      { "nazwa": "przejście do biblioteczki", "sciana": "korytarz i WC–biblioteczka", "srodek": 3.41, "szerokosc": 1.0, "wysokosc": 2.05, "obrobka": "tunel" }
+      { "nazwa": "przejście do garderoby", "sciana": "sypialnia–schody i korytarz", "srodek": 1.85, "szerokosc": 0.7, "wysokosc": 1.95 },
+      { "nazwa": "drzwi łazienki na poddaszu", "sciana": "korytarz–łazienka", "srodek": 6.6, "szerokosc": 0.8, "wysokosc": 2.05, "skrzydlo": { "zawias": "wschod", "otwieraDo": "poludnie" } },
+      { "nazwa": "przejście do biblioteczki", "sciana": "korytarz i łazienka–biblioteczka", "srodek": 3.41, "szerokosc": 1.0, "wysokosc": 2.05, "obrobka": "tunel" }
     ],
     "meble": [
-      { "nazwa": "łóżko", "rodzaj": "lozko", "od": [1.15, 0.38], "do": [2.6, 2.45], "tyl": "polnoc", "wysokosc": 0.55 },
-      { "nazwa": "szafka nocna zachodnia", "rodzaj": "szafka", "od": [0.7, 0.38], "do": [1.1, 0.78], "wysokosc": 0.45 },
-      { "nazwa": "szafka nocna wschodnia", "rodzaj": "szafka", "od": [2.62, 0.38], "do": [2.95, 0.78], "wysokosc": 0.45 },
+      { "nazwa": "łóżko", "rodzaj": "lozko", "od": [0.8, 0.38], "do": [2.25, 2.45], "tyl": "polnoc", "wysokosc": 0.55 },
+      { "nazwa": "szafka nocna zachodnia", "rodzaj": "szafka", "od": [0.36, 0.38], "do": [0.76, 0.78], "wysokosc": 0.45 },
+      { "nazwa": "szafka nocna wschodnia", "rodzaj": "szafka", "od": [2.27, 0.38], "do": [2.6, 0.78], "wysokosc": 0.45 },
       { "nazwa": "szafa w sypialni", "rodzaj": "szafa", "od": [2.45, 4.1], "do": [2.955, 5.3] },
       { "nazwa": "biurko w sypialni", "rodzaj": "stol", "od": [0.55, 6.15], "do": [1.8, 6.7] },
       { "nazwa": "krzesło w sypialni", "rodzaj": "krzeslo", "od": [0.95, 5.65], "do": [1.35, 6.05], "tyl": "polnoc" },
       { "nazwa": "szafa w korytarzu zachodnia", "rodzaj": "szafa", "od": [3.09, 2.33], "do": [4.78, 2.82] },
       { "nazwa": "szafa w korytarzu wschodnia", "rodzaj": "szafa", "od": [4.9, 2.33], "do": [7.6, 2.82] },
-      { "nazwa": "umywalka w WC", "rodzaj": "umywalka", "od": [4.91, 4.4], "do": [5.36, 5.0] },
+      { "nazwa": "zabudowa garderoby zachodnia", "rodzaj": "szafa", "od": [3.09, 0.45], "do": [4.7, 1.0], "wysokosc": 0.9 },
+      { "nazwa": "zabudowa garderoby środkowa", "rodzaj": "szafa", "od": [4.73, 0.45], "do": [6.35, 1.0], "wysokosc": 0.9 },
+      { "nazwa": "zabudowa garderoby wschodnia", "rodzaj": "szafa", "od": [6.38, 0.45], "do": [8.0, 1.0], "wysokosc": 0.9 },
+      { "nazwa": "prysznic na poddaszu", "rodzaj": "prysznic", "od": [4.9, 4.18], "do": [5.8, 5.08] },
       { "nazwa": "WC na poddaszu", "rodzaj": "wc", "od": [7.43, 4.4], "do": [8.0, 4.8], "tyl": "wschod" },
+      { "nazwa": "umywalka na poddaszu", "rodzaj": "umywalka", "od": [7.55, 4.95], "do": [8.0, 5.55] },
+      { "nazwa": "wanna", "rodzaj": "wanna", "od": [5.75, 5.75], "do": [7.45, 6.5] },
       { "nazwa": "szafa w biblioteczce północna", "rodzaj": "szafa", "od": [8.14, 2.1], "do": [8.7, 2.82] },
       { "nazwa": "szafa w biblioteczce południowa", "rodzaj": "szafa", "od": [8.14, 4.0], "do": [8.7, 5.3] },
       { "nazwa": "fotel", "rodzaj": "fotel", "od": [10.5, 1.8], "do": [11.3, 2.6], "tyl": "wschod" },
@@ -320,7 +321,7 @@
       "dlugosc": 1.4
     },
     {
-      "nazwa": "okno dachowe schowka",
+      "nazwa": "okno dachowe garderoby",
       "polac": "polnocna",
       "srodek": 6.6,
       "odSciany": 1.4,
@@ -344,7 +345,7 @@
       "dlugosc": 1.4
     },
     {
-      "nazwa": "okno dachowe przy WC",
+      "nazwa": "okno dachowe łazienki",
       "polac": "poludniowa",
       "srodek": 6.6,
       "odSciany": 1.4,
@@ -557,7 +558,9 @@
       "granitCzarny": { "kolor": "#262626", "faktura": "gladka" },
       "czarneSzklo": { "kolor": "#101112", "faktura": "polysk" },
       "swiatloLed": { "kolor": "#fff3dc", "faktura": "gladka" },
-      "jasneKafle": { "kolor": "#efece7", "faktura": "plytki", "rozstaw": 0.6 }
+      "jasneKafle": { "kolor": "#efece7", "faktura": "plytki", "rozstaw": 0.6 },
+      "stalWypolerowana": { "kolor": "#c4c7c9", "faktura": "polysk" },
+      "czarnaStal": { "kolor": "#2e2f30", "faktura": "gladka" }
     },
     "elementy": {
       "sciany": "tynk",
@@ -593,7 +596,9 @@
       "dywan": "juta",
       "abazur": "abazur",
       "lustro": "lustro",
-      "recznik": "szalwia"
+      "recznik": "szalwia",
+      "zeliwo": "czarnaStal",
+      "stal": "stalWypolerowana"
     }
   },
   "wystroj": {
@@ -608,6 +613,7 @@
       { "nazwa": "misa na blacie", "rodzaj": "model", "model": "wooden_bowl_01", "miejsce": [9.4, 0.65], "nad": 0.9, "wysokosc": 0.08 },
       { "nazwa": "wazon na blacie", "rodzaj": "model", "model": "ceramic_vase_01", "miejsce": [10.6, 0.62], "nad": 0.9, "wysokosc": 0.25 },
       { "nazwa": "roślina na wyspie", "rodzaj": "model", "model": "potted_plant_04", "miejsce": [11.25, 2.9], "nad": 0.9, "wysokosc": 0.3 },
+      { "nazwa": "polana w salonie", "rodzaj": "polana", "od": [7.2, 2.85], "do": [7.95, 3.25], "wysokosc": 0.7 },
       { "nazwa": "dywan w pokoju", "rodzaj": "dywan", "od": [1.3, 4.25], "do": [2.55, 6.45] },
       { "nazwa": "lampka nocna północna w pokoju", "rodzaj": "lampkaNocna", "miejsce": [0.57, 4.3], "nad": 0.5 },
       { "nazwa": "lampka nocna południowa w pokoju", "rodzaj": "lampkaNocna", "miejsce": [0.57, 6.4], "nad": 0.5 },
@@ -633,10 +639,15 @@
       { "nazwa": "kosz przy biurku", "rodzaj": "model", "model": "wicker_basket_01", "miejsce": [11.2, 6.25], "wysokosc": 0.12 },
       { "nazwa": "kosz przy szafie", "rodzaj": "model", "model": "wicker_basket_02", "miejsce": [8.5, 1.05], "wysokosc": 0.3 },
       { "nazwa": "dywan w sypialni", "rodzaj": "dywan", "od": [0.8, 2.2], "do": [2.9, 3.6] },
-      { "nazwa": "lampka nocna zachodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [0.9, 0.6], "nad": 0.45 },
-      { "nazwa": "lampka nocna wschodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [2.78, 0.6], "nad": 0.45 },
-      { "nazwa": "lustro w WC", "rodzaj": "lustro", "od": [4.9, 4.45], "do": [4.92, 4.95], "nad": 1.0, "wysokosc": 0.6 },
-      { "nazwa": "ręcznik w WC", "rodzaj": "recznik", "od": [5.6, 5.36], "do": [6.0, 5.39], "nad": 0.8, "wysokosc": 0.5 }
+      { "nazwa": "lampka nocna zachodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [0.56, 0.6], "nad": 0.45 },
+      { "nazwa": "lampka nocna wschodnia w sypialni", "rodzaj": "lampkaNocna", "miejsce": [2.43, 0.6], "nad": 0.45 },
+      { "nazwa": "lustro w łazience na poddaszu", "rodzaj": "lustro", "od": [7.98, 5.0], "do": [8.0, 5.5], "nad": 1.0, "wysokosc": 0.6 },
+      { "nazwa": "ręcznik w łazience na poddaszu", "rodzaj": "recznik", "od": [4.9, 5.3], "do": [4.93, 5.8], "nad": 0.9, "wysokosc": 0.5 },
+      { "nazwa": "ubrania w garderobie", "rodzaj": "wieszak", "od": [4.0, 1.75], "do": [7.5, 2.15], "wysokosc": 1.75 },
+      { "nazwa": "kosz na zabudowie zachodniej", "rodzaj": "model", "model": "wicker_basket_02", "miejsce": [3.6, 0.82], "nad": 0.9, "wysokosc": 0.14 },
+      { "nazwa": "kosz na zabudowie środkowej", "rodzaj": "model", "model": "wicker_basket_01", "miejsce": [5.5, 0.82], "nad": 0.9, "wysokosc": 0.1 },
+      { "nazwa": "drugi kosz na zabudowie środkowej", "rodzaj": "model", "model": "wicker_basket_01", "miejsce": [6.1, 0.82], "nad": 0.9, "wysokosc": 0.1, "obrot": 20 },
+      { "nazwa": "kosz na zabudowie wschodniej", "rodzaj": "model", "model": "wicker_basket_02", "miejsce": [7.2, 0.82], "nad": 0.9, "wysokosc": 0.14 }
     ]
   }
 }
