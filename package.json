@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "okolica": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/pobierz-okolice.ts",
-    "okucia": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/okucia.ts"
+    "okucia": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/okucia.ts",
+    "zrzuty": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/porownaj-zrzuty.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

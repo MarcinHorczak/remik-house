@@ -54,6 +54,11 @@ export class PrzyciemnienieNaroznikow extends Pass {
     this.ustaw(tryb);
   }
 
+  /** Obecne ustawienie przyciemnienia. */
+  get ustawione(): Przyciemnienie {
+    return this.tryb;
+  }
+
   ustaw(tryb: Przyciemnienie) {
     this.tryb = tryb;
     this.enabled = tryb !== "brak";

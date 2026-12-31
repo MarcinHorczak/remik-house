@@ -1056,6 +1056,77 @@ try {
   formularzSlonca.hidden = false;
   modelGotowy = true;
   canvas.classList.remove("wczytywanie");
+  // Ujęcia kontrolne do zrzutów (ticket 26): tylko w `npm run dev`, w zbudowanej stronie tego kodu nie ma.
+  if (import.meta.env.DEV) {
+    const { ROZMIAR_ZRZUTU, UJECIA_KONTROLNE } = await import("./ujeciaKontrolne");
+    /** Rysuje ujęcie kontrolne w stałym rozmiarze i jakości i zwraca obraz PNG; potem przywraca widok oglądającego. */
+    const zrzut = async (u: (typeof UJECIA_KONTROLNE)[number]): Promise<Blob> => {
+      const zapis = {
+        miejsce: kamera.position.clone(),
+        obrot: kamera.quaternion.clone(),
+        pole: kamera.fov,
+        przekroj,
+        minuty: suwakGodziny.value,
+        pikseleNaPunkt: renderer.getPixelRatio(),
+        przyciemnienie: przyciemnienie.ustawione,
+        ekspozycja: renderer.toneMappingExposure,
+      };
+      const { szerokosc, wysokosc } = ROZMIAR_ZRZUTU;
+      renderer.setPixelRatio(1);
+      kompozytor.setPixelRatio(1);
+      przyciemnienie.ustaw(jakosc.przyciemnienie);
+      renderer.setSize(szerokosc, wysokosc, false);
+      kompozytor.setSize(szerokosc, wysokosc);
+      kamera.aspect = szerokosc / wysokosc;
+      kamera.fov = poleWidzenia(u.tryb, kamera.aspect);
+      kamera.updateProjectionMatrix();
+      ustawPrzekroj(u.przekroj);
+      suwakGodziny.value = String(u.minuty ?? parametry.slonce.minuty);
+      ustawSlonce(geo, obrot);
+      const ujecie =
+        u.kamera === "start"
+          ? start!
+          : u.kamera === "zGory"
+            ? ujecieZGory({ ...obrysZWejsciem!, podloga: przekroj === "parter" ? 0 : poziomPoddasza, proporcja: kamera.aspect })
+            : u.kamera;
+      kamera.position.set(...ujecie.miejsce);
+      kamera.lookAt(...ujecie.cel);
+      kamera.updateMatrixWorld();
+      const wPomieszczeniu = u.tryb === "spacer" && pomieszczenieOczu!(ujecie.miejsce) >= 0;
+      renderer.toneMappingExposure = wPomieszczeniu ? EKSPOZYCJA.wnetrze : EKSPOZYCJA.zewnatrz;
+      kompozytor.render();
+      // Bufor płótna WebGL jest czytelny tylko zaraz po rysowaniu, w tym samym zadaniu.
+      const adres = canvas.toDataURL("image/png");
+      kamera.position.copy(zapis.miejsce);
+      kamera.quaternion.copy(zapis.obrot);
+      ustawPrzekroj(zapis.przekroj);
+      suwakGodziny.value = zapis.minuty;
+      ustawSlonce(geo, obrot);
+      renderer.setPixelRatio(zapis.pikseleNaPunkt);
+      kompozytor.setPixelRatio(zapis.pikseleNaPunkt);
+      przyciemnienie.ustaw(zapis.przyciemnienie);
+      renderer.toneMappingExposure = zapis.ekspozycja;
+      dopasujRozmiar();
+      kamera.fov = zapis.pole;
+      kamera.updateProjectionMatrix();
+      return (await fetch(adres)).blob();
+    };
+    /** Zapisuje zrzuty wszystkich ujęć kontrolnych w `.zrzuty/<zestaw>/` (przez serwer Vite) i zwraca ich nazwy. */
+    Object.assign(window, {
+      zrzutyKontrolne: async (zestaw: string) => {
+        const zapisane: string[] = [];
+        for (const u of UJECIA_KONTROLNE) {
+          const odpowiedz = await fetch(`/__zrzut?zestaw=${encodeURIComponent(zestaw)}&nazwa=${encodeURIComponent(u.nazwa)}`, {
+            method: "POST",
+            body: await zrzut(u),
+          });
+          if (!odpowiedz.ok) throw new Error(`Nie udało się zapisać zrzutu „${u.nazwa}” (${odpowiedz.status}).`);
+          zapisane.push(u.nazwa);
+        }
+        return zapisane;
+      },
+    });
+  }
 } catch (blad) {
   canvas.classList.remove("wczytywanie");
   const komunikat = document.createElement("p");

@@ -42,6 +42,18 @@ _Avoid_: segment, szafka, element
 Wolnostojąca kuchnia na drewno z paleniskiem, piekarnikiem i płytą do gotowania, podłączona do komina. Jedyne palenisko w domu.
 _Avoid_: kuchnia, kuchnia węglowa, westfalka, piec, kominek
 
+**Orbita**:
+Oglądanie **Modelu** z zewnątrz przez obracanie i przybliżanie wokół domu.
+_Avoid_: widok zewnętrzny, tryb kamery, orbit
+
+**Spacer**:
+Oglądanie **Modelu** z wysokości oczu, chodząc po **Działce**, **Okolicy** i wnętrzach, bez przechodzenia przez ściany.
+_Avoid_: tryb pierwszoosobowy, chodzenie, FPP
+
+**Widok startowy**:
+Ujęcie z narożnika wschodniego **Działki** na wysokości oczu, skierowane na dom. Od niego zaczyna się **Orbita** i **Spacer**.
+_Avoid_: widok domyślny, kamera startowa
+
 **Przekrój**:
 Wybór, ile domu widać: całość, dom bez dachu (widać poddasze) albo dom bez dachu i poddasza (widać parter).
 _Avoid_: piętro, warstwa, cięcie
